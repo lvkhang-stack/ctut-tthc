@@ -33,13 +33,13 @@ const BOLD_FONT_CANDIDATES = [
   '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
 ];
 
-/** Vị trí mặc định khung Số văn bản + Mã QR: góc dưới bên trái trang cuối, cách lề dưới ~15.5mm an toàn khi in A4 */
+/** Vị trí mặc định khung Số văn bản + Mã QR: góc dưới bên trái trang cuối, cách lề dưới ~36.5mm an toàn khi in A4 */
 export const DEFAULT_VERIFY_BADGE_PLACEMENT = {
   page: 1,
   xRatio: 0.055,
-  yRatio: 0.892,
-  widthRatio: 0.31,
-  heightRatio: 0.056,
+  yRatio: 0.825,
+  widthRatio: 0.295,
+  heightRatio: 0.052,
 };
 
 const toAsciiFallback = (value) =>
