@@ -218,7 +218,7 @@ export function DashboardStatsGrid({
             icon: <ClockCircleOutlined className="text-amber-600 dark:text-amber-400" />,
             colorClass: 'bg-amber-50 dark:bg-amber-950/40',
             label: 'đang chờ cán bộ xử lý',
-            to: '/workflows/pending',
+            to: '/reports',
           },
           {
             title: 'Hoàn tất tháng này',

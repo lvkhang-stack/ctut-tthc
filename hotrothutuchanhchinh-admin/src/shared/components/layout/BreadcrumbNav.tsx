@@ -9,6 +9,7 @@ const routeLabels: Record<string, string> = {
   dashboard: 'Tổng quan',
 
   forms: 'Biểu mẫu',
+  'bulk-issue': 'Cấp đơn đồng loạt',
   'bulk-import': 'Nhập đơn từ Excel',
 
   workflows: 'Quy trình',
@@ -16,22 +17,31 @@ const routeLabels: Record<string, string> = {
   pending: 'Hồ sơ chờ xử lý',
 
   processed: 'Hồ sơ đã xử lý',
+  'assistant-monitor': 'Theo dõi đơn đơn vị',
+
+  'document-numbers': 'Sổ số văn bản',
 
   requests: 'Danh sách yêu cầu',
 
   notifications: 'Thông báo',
 
   reports: 'Báo cáo & Thống kê',
+  assistant: 'Thống kê đơn vị',
 
   users: 'Người dùng',
 
   account: 'Tài khoản',
 
+  settings: 'Cài đặt',
+
   organization: 'Tổ chức',
+  'don-vi': 'Đơn vị',
+  'lop-sinh-vien': 'Lớp & Sinh viên',
+  quyen: 'Quản lý quyền',
 
 };
 
-
+const NON_ROUTABLE_PREFIXES = new Set(['workflows', 'organization']);
 
 export function BreadcrumbNav() {
 
@@ -49,7 +59,7 @@ export function BreadcrumbNav() {
 
       title:
 
-        i === segments.length - 1 ? (
+        i === segments.length - 1 || NON_ROUTABLE_PREFIXES.has(seg) ? (
 
           routeLabels[seg] ?? seg
 

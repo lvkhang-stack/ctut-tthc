@@ -147,7 +147,8 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
 
   const canSearchPending =
     (staff && !isAssistant(role)) || role === ROLES.PHONG_ASSISTANT;
-  const canSearchProcessed = staff && !isAssistant(role);
+  const canSearchProcessed =
+    (staff && !isAssistant(role)) || role === ROLES.PHONG_ASSISTANT;
 
   if (canSearchPending || canSearchProcessed) {
     tasks.push(

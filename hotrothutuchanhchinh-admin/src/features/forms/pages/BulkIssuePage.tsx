@@ -463,13 +463,19 @@ export function BulkIssuePage() {
                 icon={<ThunderboltOutlined />}
                 onClick={() =>
                   navigate(
-                    currentUserIsAssistant ? '/workflows/assistant-monitor' : '/workflows/pending',
+                    currentUserIsAssistant
+                      ? '/workflows/assistant-monitor'
+                      : currentUser?.role === ROLES.ADMIN
+                        ? '/reports'
+                        : '/workflows/pending',
                   )
                 }
               >
                 {currentUserIsAssistant
                   ? 'Theo dõi tiến độ lô hồ sơ'
-                  : 'Xem trong Quản lý quy trình'}
+                  : currentUser?.role === ROLES.ADMIN
+                    ? 'Xem báo cáo & thống kê'
+                    : 'Xem hồ sơ chờ ký'}
               </Button>,
               <Button key="close" onClick={() => setExecuteResult(null)}>
                 Đóng thông báo

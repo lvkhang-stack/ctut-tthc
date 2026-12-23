@@ -7,6 +7,7 @@ import { setNotifications, setUnreadCount } from '../store/notificationsSlice';
 import { notificationApi } from '../services/notificationApi';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
+import { isAdmin } from '@/shared/constants/roleGroups';
 import type { Notification } from '../types/notifications.types';
 
 const TYPE_META: Record<string, { text: string; color: string }> = {
@@ -25,6 +26,7 @@ export function NotificationBell() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { unreadCount } = useAppSelector((state) => state.notifications);
+  const currentUserRole = useAppSelector((state) => state.auth.user?.role);
   const [bellItems, setBellItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -77,13 +79,17 @@ export function NotificationBell() {
       }
     }
     setOpen(false);
-    if (item.targetPath) {
+    const adminUser = isAdmin(currentUserRole);
+    const effectiveType = item.displayType || item.type;
+    if (
+      item.targetPath &&
+      !(adminUser && (item.targetPath.startsWith('/workflows/pending') || item.targetPath.startsWith('/workflows/processed')))
+    ) {
       navigate(item.targetPath);
       return;
     }
-    const effectiveType = item.displayType || item.type;
     if (effectiveType === 'signature_required' || effectiveType === 'deadline_warning') {
-      navigate('/workflows/pending');
+      navigate(adminUser ? '/reports' : '/workflows/pending');
     } else if (
       item.isHandled ||
       effectiveType === 'submission_approved' ||
@@ -92,7 +98,13 @@ export function NotificationBell() {
       effectiveType === 'submission_cancelled' ||
       effectiveType === 'submission_in_progress'
     ) {
-      navigate('/workflows/processed');
+      navigate(
+        adminUser
+          ? effectiveType === 'submission_approved'
+            ? '/document-numbers'
+            : '/reports'
+          : '/workflows/processed',
+      );
     } else {
       navigate('/notifications');
     }

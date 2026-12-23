@@ -7,6 +7,11 @@ const UNICODE_FONT_CANDIDATES = [
   'C:\\Windows\\Fonts\\arial.ttf',
   'C:\\Windows\\Fonts\\tahoma.ttf',
   'C:\\Windows\\Fonts\\times.ttf',
+  '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf',
+  '/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf',
+  '/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf',
+  '/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Regular.ttf',
+  '/usr/share/fonts/liberation-serif/LiberationSerif-Regular.ttf',
   '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf',
@@ -17,19 +22,24 @@ const BOLD_FONT_CANDIDATES = [
   'C:\\Windows\\Fonts\\arialbd.ttf',
   'C:\\Windows\\Fonts\\tahomabd.ttf',
   'C:\\Windows\\Fonts\\timesbd.ttf',
+  '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf',
+  '/usr/share/fonts/liberation-sans-fonts/LiberationSans-Bold.ttf',
+  '/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf',
+  '/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Bold.ttf',
+  '/usr/share/fonts/liberation-serif/LiberationSerif-Bold.ttf',
   '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf',
   '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
 ];
 
-/** Vị trí mặc định khung Số văn bản + Mã QR: góc dưới bên trái trang cuối (tránh đè chữ ký bên phải) */
+/** Vị trí mặc định khung Số văn bản + Mã QR: góc dưới bên trái trang cuối, cách lề dưới ~15.5mm an toàn khi in A4 */
 export const DEFAULT_VERIFY_BADGE_PLACEMENT = {
   page: 1,
-  xRatio: 0.045,
+  xRatio: 0.055,
   yRatio: 0.892,
-  widthRatio: 0.37,
-  heightRatio: 0.088,
+  widthRatio: 0.31,
+  heightRatio: 0.056,
 };
 
 const toAsciiFallback = (value) =>
@@ -110,8 +120,8 @@ const drawBadgeOnPage = async ({
     borderWidth: 0.75,
   });
 
-  const pad = Math.max(4, Math.min(height * 0.09, 6));
-  const qrSize = Math.max(24, height - pad * 2);
+  const pad = Math.max(3.5, Math.min(height * 0.085, 5));
+  const qrSize = Math.max(22, height - pad * 2);
   page.drawImage(qrImage, {
     x: x + pad,
     y: y + (height - qrSize) / 2,
@@ -119,7 +129,7 @@ const drawBadgeOnPage = async ({
     height: qrSize,
   });
 
-  const textX = x + pad + qrSize + 6;
+  const textX = x + pad + qrSize + 5;
   const maxTextW = Math.max(40, width - (textX - x) - pad);
 
   const safeDraw = (text, opts, isBold = false) => {
@@ -127,8 +137,8 @@ const drawBadgeOnPage = async ({
     const chosen = isBold ? boldFont : font;
     let size = opts.size;
     try {
-      while (size > 5.8 && chosen.widthOfTextAtSize(val, size) > maxTextW) {
-        size -= 0.4;
+      while (size > 5.5 && chosen.widthOfTextAtSize(val, size) > maxTextW) {
+        size -= 0.3;
       }
       page.drawText(val, { ...opts, size, font: chosen });
     } catch {
@@ -137,26 +147,24 @@ const drawBadgeOnPage = async ({
     }
   };
 
-  const topY = y + height - pad;
+  const innerH = height - pad * 2;
+  const lineStep = Math.max(9.5, Math.min(11.5, innerH / 3.2));
+  const firstBaseline = y + height - pad - Math.max(9, (innerH - lineStep * 2) / 2 + 2);
+
   safeDraw(
     `Số: ${documentNumber || '—'}`,
-    { x: textX, y: topY - 11, size: 8.6, color: rgb(0.06, 0.21, 0.45) },
+    { x: textX, y: firstBaseline, size: 8.0, color: rgb(0.06, 0.21, 0.45) },
     true,
   );
   safeDraw(
     `Ngày cấp: ${formatVnDate(issuedAt)}`,
-    { x: textX, y: topY - 23, size: 7.4, color: rgb(0.2, 0.25, 0.33) },
+    { x: textX, y: firstBaseline - lineStep, size: 7.0, color: rgb(0.2, 0.25, 0.33) },
     false,
   );
   safeDraw(
-    'Quét mã QR để xem bản ký số gốc',
-    { x: textX, y: topY - 35, size: 6.8, color: rgb(0.32, 0.39, 0.49) },
+    'Quét QR xem bản ký số',
+    { x: textX, y: firstBaseline - lineStep * 2, size: 6.5, color: rgb(0.32, 0.39, 0.49) },
     false,
-  );
-  safeDraw(
-    'CTUT — Ký số điện tử hợp pháp',
-    { x: textX, y: y + pad + 2, size: 6.5, color: rgb(0.09, 0.46, 0.26) },
-    true,
   );
 };
 

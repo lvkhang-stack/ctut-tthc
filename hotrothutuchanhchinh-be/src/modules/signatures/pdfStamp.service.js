@@ -14,6 +14,11 @@ const UNICODE_FONT_CANDIDATES = [
   'C:\\Windows\\Fonts\\arial.ttf',
   'C:\\Windows\\Fonts\\tahoma.ttf',
   'C:\\Windows\\Fonts\\times.ttf',
+  '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf',
+  '/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf',
+  '/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf',
+  '/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Regular.ttf',
+  '/usr/share/fonts/liberation-serif/LiberationSerif-Regular.ttf',
   '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf',
@@ -25,6 +30,11 @@ const BOLD_FONT_CANDIDATES = [
   'C:\\Windows\\Fonts\\arialbd.ttf',
   'C:\\Windows\\Fonts\\tahomabd.ttf',
   'C:\\Windows\\Fonts\\timesbd.ttf',
+  '/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf',
+  '/usr/share/fonts/liberation-sans-fonts/LiberationSans-Bold.ttf',
+  '/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf',
+  '/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Bold.ttf',
+  '/usr/share/fonts/liberation-serif/LiberationSerif-Bold.ttf',
   '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf',
@@ -33,6 +43,8 @@ const BOLD_FONT_CANDIDATES = [
 
 const ITALIC_FONT_CANDIDATES = [
   'C:\\Windows\\Fonts\\timesi.ttf',
+  '/usr/share/fonts/liberation-serif-fonts/LiberationSerif-Italic.ttf',
+  '/usr/share/fonts/liberation-serif/LiberationSerif-Italic.ttf',
   '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf',
   '/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf',
 ];
