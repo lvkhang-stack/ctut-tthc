@@ -145,12 +145,12 @@ const extractPlaceholders = async (buffer) => {
 };
 
 const run = async () => {
-  if (!config.mongodb?.uri) {
+  if (!config.mongoUri) {
     console.error('❌ Thiếu MONGO_URI trong .env');
     process.exit(1);
   }
 
-  await mongoose.connect(config.mongodb.uri);
+  await mongoose.connect(config.mongoUri);
   console.log('[SeedForms] Đã kết nối MongoDB');
 
   const targetTemplatesDir = path.join(getUploadRoot(), 'word-templates');
