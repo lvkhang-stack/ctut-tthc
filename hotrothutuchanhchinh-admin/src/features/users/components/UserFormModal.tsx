@@ -333,6 +333,14 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
     isStudent ? ctutEmailRule : standardEmailRule,
   ];
 
+  const roleSelectOptions =
+    editingUser?.role === ROLES.STUDENT
+      ? USER_ROLE_OPTIONS
+      : USER_ROLE_OPTIONS.map((group) => ({
+          ...group,
+          options: group.options.filter((opt) => opt.value !== ROLES.STUDENT),
+        })).filter((group) => group.options.length > 0);
+
   return (
     <Modal
       open={open}
@@ -375,11 +383,17 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
             name="role"
             label={<span className="text-[var(--app-text-muted)] font-semibold text-xs">Vai trò hệ thống</span>}
             rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
+            extra={
+              !editingUser
+                ? 'Tài khoản sinh viên được tạo tự động khi nhập Excel tại Lớp & Sinh viên.'
+                : undefined
+            }
           >
             <Select
               placeholder="Chọn vai trò"
               className="h-10 rounded-lg"
-              options={USER_ROLE_OPTIONS}
+              disabled={editingUser?.role === ROLES.STUDENT}
+              options={roleSelectOptions}
             />
           </Form.Item>
 
