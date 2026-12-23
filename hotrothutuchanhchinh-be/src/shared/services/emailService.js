@@ -45,17 +45,21 @@ const deliverEmail = async ({ to, subject, html, text }) => {
     return;
   }
 
-  // Render free tier chặn cổng SMTP — không thử Gmail trên production (tránh treo 2 phút)
-  if (config.nodeEnv === 'production') {
+  // Chỉ chặn SMTP trên Render free tier (process.env.RENDER === 'true'); máy chủ riêng dùng SMTP bình thường
+  if (process.env.RENDER === 'true' && !isSmtpConfigured()) {
     throw new Error(
       'Chưa cấu hình BREVO_API_KEY trên Render. Render free tier không gửi được qua Gmail SMTP.',
     );
   }
 
-  const from = config.smtp.from || config.smtp.user;
+  const rawFrom = config.smtp.from || config.smtp.user;
+  const from = rawFrom.includes('<') ? rawFrom : `"CTUT e-Portal" <${rawFrom}>`;
   const transport = getMailTransporter();
+  if (!transport) {
+    throw new Error('Chưa cấu hình SMTP_HOST / SMTP_USER / SMTP_PASS trong .env');
+  }
   await transport.sendMail({
-    from: `"CTUT e-Portal" <${from}>`,
+    from,
     to,
     subject,
     html,
