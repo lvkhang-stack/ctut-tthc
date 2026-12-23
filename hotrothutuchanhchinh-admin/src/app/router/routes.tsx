@@ -1,4 +1,4 @@
-import { Suspense, lazy, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import { MainLayout } from '@/shared/components/layout/MainLayout';
@@ -7,6 +7,7 @@ import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleGuard } from './RoleGuard';
 import { RouteAccessGuard } from './RouteAccessGuard';
+import { RouteErrorFallback, lazyWithRetry } from './RouteErrorFallback';
 
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForceChangePasswordPage } from '@/features/auth/pages/ForceChangePasswordPage';
@@ -15,73 +16,73 @@ import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
 
 import { ROLES } from '@/shared/constants/roles';
 
-const DashboardPage = lazy(() =>
+const DashboardPage = lazyWithRetry(() =>
   import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
-const FormsListPage = lazy(() =>
+const FormsListPage = lazyWithRetry(() =>
   import('@/features/forms/pages/FormsListPage').then((m) => ({ default: m.FormsListPage })),
 );
-const BulkFormImportPage = lazy(() =>
+const BulkFormImportPage = lazyWithRetry(() =>
   import('@/features/forms/pages/BulkFormImportPage').then((m) => ({
     default: m.BulkFormImportPage,
   })),
 );
-const BulkIssuePage = lazy(() =>
+const BulkIssuePage = lazyWithRetry(() =>
   import('@/features/forms/pages/BulkIssuePage').then((m) => ({
     default: m.BulkIssuePage,
   })),
 );
-const PendingApprovalsPage = lazy(() =>
+const PendingApprovalsPage = lazyWithRetry(() =>
   import('@/features/workflows/pages/PendingApprovalsPage').then((m) => ({
     default: m.PendingApprovalsPage,
   })),
 );
-const ProcessedApprovalsPage = lazy(() =>
+const ProcessedApprovalsPage = lazyWithRetry(() =>
   import('@/features/workflows/pages/ProcessedApprovalsPage').then((m) => ({
     default: m.ProcessedApprovalsPage,
   })),
 );
-const AssistantMonitorPage = lazy(() =>
+const AssistantMonitorPage = lazyWithRetry(() =>
   import('@/features/workflows/pages/AssistantMonitorPage').then((m) => ({
     default: m.AssistantMonitorPage,
   })),
 );
-const NotificationsPage = lazy(() =>
+const NotificationsPage = lazyWithRetry(() =>
   import('@/features/notifications/pages/NotificationsPage').then((m) => ({
     default: m.NotificationsPage,
   })),
 );
-const ReportsPage = lazy(() =>
+const ReportsPage = lazyWithRetry(() =>
   import('@/features/reports/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 );
-const AssistantReportsPage = lazy(() =>
+const AssistantReportsPage = lazyWithRetry(() =>
   import('@/features/reports/pages/AssistantReportsPage').then((m) => ({
     default: m.AssistantReportsPage,
   })),
 );
-const UsersPage = lazy(() =>
+const UsersPage = lazyWithRetry(() =>
   import('@/features/users/pages/UsersPage').then((m) => ({ default: m.UsersPage })),
 );
-const AccountSettingsPage = lazy(() =>
+const AccountSettingsPage = lazyWithRetry(() =>
   import('@/features/account/pages/AccountSettingsPage').then((m) => ({
     default: m.AccountSettingsPage,
   })),
 );
-const DonViPage = lazy(() =>
+const DonViPage = lazyWithRetry(() =>
   import('@/features/organization/pages/DonViPage').then((m) => ({ default: m.DonViPage })),
 );
-const LopSinhVienPage = lazy(() =>
+const LopSinhVienPage = lazyWithRetry(() =>
   import('@/features/organization/pages/LopSinhVienPage').then((m) => ({
     default: m.LopSinhVienPage,
   })),
 );
-const QuyenPage = lazy(() =>
+const QuyenPage = lazyWithRetry(() =>
   import('@/features/organization/pages/QuyenPage').then((m) => ({ default: m.QuyenPage })),
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('@/features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
-const DocumentNumbersPage = lazy(() =>
+const DocumentNumbersPage = lazyWithRetry(() =>
   import('@/features/documentNumbers/pages/DocumentNumbersPage').then((m) => ({
     default: m.DocumentNumbersPage,
   })),
@@ -105,6 +106,7 @@ export const router = createBrowserRouter(
   [
   {
     path: '/',
+    errorElement: <RouteErrorFallback />,
     element: (
       <ProtectedRoute>
         <MainLayout />
