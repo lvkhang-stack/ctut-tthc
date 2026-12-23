@@ -9,6 +9,8 @@ logs/
 npm-debug.log*
 uploads/**/*
 !uploads/.gitkeep
+!uploads/word-templates/
+!uploads/word-templates/*.docx
 coverage/
 .vscode/
 .idea/
