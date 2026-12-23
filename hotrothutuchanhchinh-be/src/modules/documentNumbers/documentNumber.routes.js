@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../../shared/middlewares/auth.js';
+import { authenticate } from '../../shared/middlewares/authenticate.js';
+import { authorize } from '../../shared/middlewares/authorize.js';
 import { asyncHandler } from '../../shared/utils/asyncHandler.js';
 import { ROLES } from '../../config/roles.js';
 import * as controller from './documentNumber.controller.js';
