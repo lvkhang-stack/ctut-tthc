@@ -1,0 +1,29 @@
+# Dependencies & Build outputs
+node_modules/
+dist/
+coverage/
+logs/
+*.log
+
+# Environment secrets (NEVER commit)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Local dev data & temporary files
+.local-mongo-data/
+temp/
+tmp/
+release/
+TAI_KHOAN_DANG_NHAP.txt
+
+# Runtime uploaded user files (keep word-templates/)
+hotrothutuchanhchinh-be/uploads/submissions/
+hotrothutuchanhchinh-be/uploads/signatures/
+hotrothutuchanhchinh-be/uploads/generated/
+hotrothutuchanhchinh-be/uploads/attachments/
+hotrothutuchanhchinh-be/uploads/avatars/
+hotrothutuchanhchinh-be/uploads/signature-images/
+hotrothutuchanhchinh-be/uploads/temp/
+hotrothutuchanhchinh-be/uploads/tmp/

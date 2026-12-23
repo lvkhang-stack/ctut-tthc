@@ -1,0 +1,65 @@
+# Deploy backend: https://render.com → New Blueprint hoặc Web Service
+# Lưu ý production: nên chọn gói Starter trở lên (tránh free tier ngủ đông và mất ổ đĩa tạm).
+
+services:
+  - type: web
+    name: hotrothutuchanhchinh-be
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: ADMIN_PORTAL_URL
+        sync: false
+      - key: STUDENT_PORTAL_URL
+        sync: false
+      - key: CORS_ALLOW_VERCEL_PREVIEWS
+        value: "false"
+      - key: CORS_VERCEL_PROJECT_PREFIX
+        sync: false
+      - key: ALLOW_MOCK_SIGNATURES
+        value: "false"
+      # Email — ưu tiên Brevo HTTP API (cloud hosting thường chặn cổng SMTP 25/587)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Lưu trữ file bền vững (bắt buộc trên Render/Railway vì ổ đĩa bị xóa mỗi lần redeploy)
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Google OAuth2 (phải trùng VITE_GOOGLE_CLIENT_ID ở Admin & Student FE)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Ký số VNPT SmartCA (Gateway sp769)
+      - key: SMARTCA_API_BASE
+        value: https://gwsca.vnpt.vn/sca/sp769
+      - key: SMARTCA_CLIENT_ID
+        sync: false
+      - key: SMARTCA_CLIENT_SECRET
+        sync: false
+      - key: SMARTCA_MOBILE_CODE
+        sync: false

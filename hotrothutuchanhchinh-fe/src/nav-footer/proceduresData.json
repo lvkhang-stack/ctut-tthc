@@ -1,0 +1,77 @@
+[
+  {
+    "id": "baoluu",
+    "title": "Đơn xin tạm nghỉ học (Bảo lưu kết quả)",
+    "purpose": "Sinh viên xin tạm dừng học tập trong một thời gian (tính theo học kỳ).",
+    "icon": "fa-regular fa-clock",
+    "steps": [
+      { "step": 1, "role": "Sinh viên", "action": "Sinh viên điền thông tin cá nhân, lý do tạm nghỉ học.", "icon": "fa-solid fa-user-edit" },
+      { "step": 2, "role": "Phụ huynh", "action": "Phụ huynh sinh viên ký xác nhận đồng ý.", "icon": "fa-solid fa-users" },
+      { "step": 3, "role": "Cố vấn học tập (CVHT)", "action": "Cố vấn học tập (CVHT) xem xét tình hình học tập và ký ý kiến.", "icon": "fa-solid fa-user-tie" },
+      { "step": 4, "role": "Ban chủ nhiệm Khoa", "action": "Khoa (Ban chủ nhiệm Khoa) duyệt thông qua.", "icon": "fa-solid fa-school" },
+      { "step": 5, "role": "Phòng CTCT - QLSV - KN", "action": "Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp kiểm tra, đối chiếu quy chế và ký duyệt bước cuối trước khi trình Ban Giám hiệu ra Quyết định.", "icon": "fa-solid fa-file-signature" }
+    ]
+  },
+  {
+    "id": "hoclai",
+    "title": "Đơn xin học lại sau thời gian tạm nghỉ",
+    "purpose": "Sinh viên hết thời gian bảo lưu kết quả học tập, muốn trở lại trường tiếp tục học tập.",
+    "icon": "fa-solid fa-graduation-cap",
+    "steps": [
+      { "step": 1, "role": "Sinh viên", "action": "Sinh viên điền đơn, cung cấp thông tin về Quyết định tạm nghỉ học trước đó (Số quyết định, ngày ký).", "icon": "fa-solid fa-user-edit" },
+      { "step": 2, "role": "Phụ huynh", "action": "Phụ huynh sinh viên ký xác nhận.", "icon": "fa-solid fa-users" },
+      { "step": 3, "role": "Cố vấn học tập (CVHT)", "action": "Cố vấn học tập (CVHT) tiếp nhận lại sinh viên vào lớp và ký ý kiến.", "icon": "fa-solid fa-user-tie" },
+      { "step": 4, "role": "Khoa", "action": "Khoa duyệt phân phối lớp học.", "icon": "fa-solid fa-school" },
+      { "step": 5, "role": "Phòng CTCT - QLSV - KN", "action": "Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp duyệt để cập nhật lại trạng thái \"Đang học\" trên hệ thống quản lý cho sinh viên.", "icon": "fa-solid fa-circle-check" }
+    ]
+  },
+  {
+    "id": "thoihoc",
+    "title": "Đơn xin thôi học",
+    "purpose": "Sinh viên tự nguyện xin rút hẳn học tịch tại trường.",
+    "icon": "fa-solid fa-user-minus",
+    "steps": [
+      { "step": 1, "role": "Sinh viên", "action": "Sinh viên điền đơn, nêu rõ lý do thôi học.", "icon": "fa-solid fa-user-edit" },
+      { "step": 2, "role": "Phụ huynh", "action": "Phụ huynh sinh viên bắt buộc phải ký ý kiến đồng ý (đây là quy định cốt lõi đối với việc thôi học).", "icon": "fa-solid fa-users" },
+      { "step": 3, "role": "Cố vấn học tập (CVHT)", "action": "Cố vấn học tập (CVHT) gặp gỡ, động viên, xác nhận tình huống và ký ý kiến.", "icon": "fa-solid fa-user-tie" },
+      { "step": 4, "role": "Khoa", "action": "Khoa ký xác nhận thông qua.", "icon": "fa-solid fa-school" },
+      { "step": 5, "role": "Phòng CTCT - QLSV - KN", "action": "Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp thẩm định hồ sơ, hoàn tất thủ tục xóa tên và trình Ban Giám hiệu quyết định.", "icon": "fa-solid fa-file-invoice" }
+    ]
+  },
+  {
+    "id": "capthe",
+    "title": "Đơn xin cấp lại thẻ sinh viên",
+    "purpose": "Sinh viên làm lại thẻ tích hợp thẻ ngân hàng do bị mất hoặc hư hỏng.",
+    "icon": "fa-solid fa-id-card",
+    "steps": [
+      { "step": 1, "role": "Sinh viên", "action": "Sinh viên điền đơn (Cần ghi rõ số tài khoản ngân hàng liên kết).", "icon": "fa-solid fa-user-edit" },
+      { "step": 2, "role": "Cố vấn học tập (CVHT)", "action": "Cố vấn học tập ký xác nhận sinh viên này đang học tại lớp.", "icon": "fa-solid fa-user-tie" },
+      { "step": 3, "role": "Phòng CTCT - QLSV - KN", "action": "Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp ký xác nhận thông tin.", "icon": "fa-solid fa-shield-halved" },
+      { "step": 4, "role": "Ban Giám hiệu", "action": "Ban Giám hiệu nhà trường phê duyệt.", "icon": "fa-solid fa-user-shield" },
+      { "step": 5, "role": "Vietcombank", "action": "Ngân hàng TMCP Ngoại thương (Vietcombank) Chi nhánh Cần Thơ phê duyệt phát hành lại thẻ cứng.", "icon": "fa-solid fa-building-columns" }
+    ]
+  },
+  {
+    "id": "hoancanh",
+    "title": "Giấy xác nhận Hoàn cảnh khó khăn (HCKK CTUT)",
+    "purpose": "Xác nhận hoàn cảnh khó khăn để sinh viên làm hồ sơ miễn giảm học phí, học bổng hoặc trợ cấp xã hội.",
+    "icon": "fa-solid fa-house-chimney-crack",
+    "steps": [
+      { "step": 1, "role": "Sinh viên", "action": "Sinh viên khai báo thông tin cá nhân và tóm tắt hoàn cảnh khó khăn.", "icon": "fa-solid fa-user-edit" },
+      { "step": 2, "role": "UBND / Địa phương", "action": "Ủy ban nhân dân (UBND) / Địa phương nơi sinh viên thường trú ký và đóng dấu xác nhận hoàn cảnh này là đúng sự thật.", "icon": "fa-solid fa-map-location-dot" },
+      { "step": 3, "role": "CVHT / Khoa", "action": "Cố vấn học tập hoặc Khoa ký xác nhận ghi nhận.", "icon": "fa-solid fa-user-tie" },
+      { "step": 4, "role": "Phòng CTCT - QLSV - KN", "action": "Nộp về Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp để xử lý chế độ.", "icon": "fa-solid fa-clipboard-check" }
+    ]
+  },
+  {
+    "id": "thuctap",
+    "title": "Giấy giới thiệu thực tập tốt nghiệp",
+    "purpose": "Giới thiệu sinh viên đến các cơ quan, doanh nghiệp bên ngoài để thực tập tốt nghiệp.",
+    "icon": "fa-solid fa-building-user",
+    "steps": [
+      { "step": 1, "role": "Sinh viên / Hệ thống", "action": "Sinh viên khai báo thông tin thực tập trên Cổng dịch vụ và hệ thống tự động tạo giấy giới thiệu từ dữ liệu hồ sơ.", "icon": "fa-solid fa-laptop-code" },
+      { "step": 2, "role": "Lãnh đạo Khoa / Phòng", "action": "Lãnh đạo Khoa hoặc Phòng chức năng (thừa lệnh Hiệu trưởng) ký số ban hành giấy giới thiệu.", "icon": "fa-solid fa-signature" },
+      { "step": 3, "role": "Doanh nghiệp", "action": "Sinh viên nộp giấy giới thiệu đã ký số đến Đơn vị/Doanh nghiệp thực tập để đơn vị tiếp nhận và xác nhận.", "icon": "fa-solid fa-building" }
+    ]
+  }
+]

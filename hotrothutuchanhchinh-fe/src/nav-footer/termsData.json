@@ -1,0 +1,70 @@
+{
+  "legalBases": {
+    "title": "Cơ sở pháp lý áp dụng",
+    "description": "Điều khoản sử dụng này được xây dựng và điều chỉnh trực tiếp bởi các văn bản pháp luật hiện hành của Nhà nước Việt Nam bao gồm:",
+    "items": [
+      {
+        "bold": "Luật Giao dịch điện tử 2023 (Số: 20/2023/QH15):",
+        "text": " Quy định về giá trị pháp lý của thông điệp dữ liệu, hợp đồng điện tử và chữ ký điện tử."
+      },
+      {
+        "bold": "Nghị định 13/2023/NĐ-CP của Chính phủ:",
+        "text": " Quy định về Bảo vệ dữ liệu cá nhân và các biện pháp bảo mật thông tin bắt buộc đối với hệ thống thông tin."
+      },
+      {
+        "bold": "Luật An ninh mạng 2018 (Số: 24/2018/QH14):",
+        "text": " Quy định phòng ngừa, phát hiện, ngăn chặn và xử lý hành vi xâm phạm an ninh mạng."
+      },
+      {
+        "bold": "Luật Bảo vệ quyền lợi người tiêu dùng 2023 (Số: 19/2023/QH15):",
+        "text": " Đảm bảo sự công bằng trong các điều khoản theo mẫu của hệ thống cung cấp dịch vụ công."
+      },
+      {
+        "bold": "Nghị định 52/2013/NĐ-CP & Nghị định 85/2021/NĐ-CP:",
+        "text": " Quy định về thương mại điện tử, thanh toán và bảo vệ thông tin giao dịch trực tuyến."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": 1,
+      "title": "1. Thỏa thuận sử dụng & Giá trị pháp lý (Luật Giao dịch điện tử 2023)",
+      "description": "Bằng việc nhấn nút xác nhận nộp hồ sơ hoặc ký số trên giao diện web, sinh viên và các bên liên quan thừa nhận:",
+      "list": [
+        "Hành vi \"Click đồng ý\" hoặc xác thực qua OTP có giá trị cam kết pháp lý tương đương với việc ký hợp đồng bằng văn bản giấy.",
+        "Toàn bộ thông điệp dữ liệu hồ sơ được khởi tạo, gửi đi và lưu trữ trên hệ thống này được pháp luật thừa nhận có giá trị như bản gốc.",
+        "Chữ ký điện tử của Ban Giám Hiệu, Khoa và các phòng ban trên kết quả phê duyệt là hợp pháp và có hiệu lực thi hành trực tiếp."
+      ]
+    },
+    {
+      "id": 2,
+      "title": "2. Bảo vệ thông tin và dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP)",
+      "description": "Hệ thống thiết lập quy chế bảo vệ dữ liệu nghiêm ngặt để bảo vệ quyền riêng tư của sinh viên:",
+      "list": [
+        "Hệ thống chỉ thu thập các dữ liệu cá nhân tối thiểu phục vụ cho mục đích xử lý thủ tục hành chính. Sinh viên có quyền truy cập, chỉnh sửa, yêu cầu xóa hoặc hạn chế xử lý dữ liệu cá nhân của mình trên hệ thống.",
+        "Việc chuyển giao thông tin sinh viên cho bên thứ ba (như gửi hồ sơ xin phát hành lại thẻ sinh viên cứng sang Ngân hàng Vietcombank) bắt buộc phải dựa trên sự đồng ý rõ ràng và tự nguyện của sinh viên trong biểu mẫu nộp đơn.",
+        "Ban quản trị cam kết áp dụng các giải pháp kỹ thuật bảo mật, tường lửa và mã hóa để ngăn ngừa việc rò rỉ, truy cập trái phép hoặc mất mát dữ liệu cá nhân của sinh viên."
+      ]
+    },
+    {
+      "id": 3,
+      "title": "3. An toàn thông tin & Hành vi cấm (Luật An ninh mạng 2018)",
+      "description": "Nhằm bảo vệ hệ thống vận hành an toàn, sinh viên tuyệt đối không được thực hiện các hành vi sau:",
+      "list": [
+        "Sử dụng tài khoản của người khác, giả mạo danh tính, hoặc cố tình làm giả chữ ký của Phụ huynh, Cố vấn học tập, Cơ quan địa phương.",
+        "Tải lên hệ thống các tệp tin chứa mã độc, virus, hoặc thực hiện hành vi tấn công từ chối dịch vụ (DDoS) phá hoại máy chủ một cửa.",
+        "Sử dụng thông tin hoặc tài liệu tải xuống từ hệ thống vào mục đích tuyên truyền sai sự thật, xúc phạm uy tín của Nhà trường, Khoa hoặc các cá nhân khác trên môi trường mạng."
+      ]
+    },
+    {
+      "id": 4,
+      "title": "4. Quyền lợi người dùng & Mẫu điều khoản hợp lý (Luật Bảo vệ quyền lợi người tiêu dùng 2023)",
+      "text": "Chúng tôi cam kết các điều khoản sử dụng được thiết kế công bằng, minh bạch. Mọi quy trình từ chối hồ sơ hoặc yêu cầu làm lại đơn từ của sinh viên đều được hệ thống ghi nhận lịch sử xử lý cụ thể kèm theo lý do từ chối rõ ràng từ phía cán bộ duyệt (CVHT, Khoa, Phòng ban). Sinh viên có quyền khiếu nại thông qua kênh phản hồi chính thức của Khoa nếu nhận thấy hồ sơ của mình bị xử lý không thỏa đáng hoặc sai quy chế."
+    },
+    {
+      "id": 5,
+      "title": "5. Giao dịch tài chính & Liên kết ngân hàng (Nghị định 52/2013/NĐ-CP & Nghị định 85/2021/NĐ-CP)",
+      "text": "Trong tương lai, nếu hệ thống tích hợp các cổng thanh toán trực tuyến (như nộp phí cấp lại thẻ sinh viên hoặc đóng lệ phí dịch vụ công), toàn bộ thông tin thanh toán của sinh viên sẽ được xử lý bảo mật trực tiếp thông qua hạ tầng thanh toán của ngân hàng đối tác liên kết (Vietcombank Chi nhánh Cần Thơ) đạt chứng chỉ bảo mật quốc tế PCI DSS. Hệ thống không lưu trữ thông tin số thẻ hay mật khẩu ngân hàng của sinh viên. Các chính sách về miễn giảm phí dịch vụ, hoàn trả giao dịch lỗi sẽ được công khai minh bạch ngay tại giao diện thanh toán."
+    }
+  ]
+}

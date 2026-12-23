@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+!.env.example
+.local-mongo-data
+uploads
+temp
+logs
+tests
+coverage
+.git
+.gitignore
+README.md
