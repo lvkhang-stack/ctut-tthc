@@ -384,7 +384,7 @@ export function WorkflowStepConfig() {
 
   const handleSave = async () => {
     if (steps.length === 0) {
-      message.warning('Quy trình cần ít nhất một bước ký/duyệt (ví dụ Trưởng khoa / Cố vấn)');
+      message.warning('Quy trình cần ít nhất một bước ký/duyệt (ví dụ Chuyên viên phòng, Trưởng phòng, Phó Hiệu trưởng)');
       return;
     }
     for (const step of steps) {

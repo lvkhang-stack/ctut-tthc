@@ -58,7 +58,7 @@ import {
   previewSinhVienMa,
 } from '../utils/orgCodePreview';
 
-import type { BoMon, GiangVien, Khoa, Lop, SinhVien } from '../types/organization.types';
+import type { BoMon, Khoa, Lop, SinhVien } from '../types/organization.types';
 import { refName } from '../types/organization.types';
 
 const toDayjs = (value?: string | null) => (value ? dayjs(value) : null);
@@ -86,11 +86,6 @@ export function LopSinhVienPage() {
   const [lops, setLops] = useState<Lop[]>([]);
 
   const [sinhViens, setSinhViens] = useState<SinhVien[]>([]);
-
-  const [giangViens, setGiangViens] = useState<GiangVien[]>([]);
-
-  /** Khoa dùng để lọc danh sách cố vấn trong modal lớp (có thể khác khoa đang quản lý lớp). */
-  const [advisorKhoaId, setAdvisorKhoaId] = useState<string>();
 
   const [khoaId, setKhoaId] = useState<string>();
 
@@ -304,13 +299,6 @@ export function LopSinhVienPage() {
   const requiredMsg = (label: string) => ({ required: true, message: `Vui lòng nhập ${label}` });
   const requiredSelectMsg = (label: string) => ({ required: true, message: `Vui lòng chọn ${label}` });
 
-  const formatCoVan = (lop: Lop) => {
-    const coVan = lop.coVanId;
-    if (!coVan || typeof coVan === 'string') return '—';
-    if (!coVan.maGV && !coVan.fullName) return '—';
-    return `${coVan.maGV || '—'} - ${coVan.fullName || '—'}`;
-  };
-
   const openLopDetail = async (lop: Lop) => {
     setLopDetailModal({ open: true, lop });
     setLopDetailStudentCount(null);
@@ -342,32 +330,19 @@ export function LopSinhVienPage() {
       setLops(list);
       setSelectedLop((prev) => {
         if (prev && list.some((l) => l._id === prev._id)) return prev;
-        return list[0] ?? null;
+        return null;
       });
     } catch (err) {
       message.error(getApiErrorMessage(err, 'Không tải được danh sách lớp'));
     }
   }, [khoaId, boMonId]);
 
-  const loadGiangViensForAdvisorKhoa = useCallback(async () => {
-    if (!advisorKhoaId) {
-      setGiangViens([]);
-      return;
-    }
-    try {
-      const res = await organizationApi.giangViens.list({ khoaId: advisorKhoaId, limit: 500 });
-      setGiangViens(res.data.data);
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không tải được danh sách cố vấn'));
-    }
-  }, [advisorKhoaId]);
-
   const loadSinhViens = useCallback(async () => {
-    if (!selectedLop) { setSinhViens([]); return; }
     setLoading(true);
     try {
       const res = await organizationApi.sinhViens.list({
-        lopId: selectedLop._id,
+        ...(selectedLop ? { lopId: selectedLop._id } : {}),
+        ...(!selectedLop && khoaId ? { khoaId } : {}),
         search: search || undefined,
         limit: 200,
         isActive: 'all',
@@ -378,10 +353,9 @@ export function LopSinhVienPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedLop, search]);
+  }, [selectedLop, khoaId, search]);
 
   useEffect(() => { loadLops(); }, [loadLops]);
-  useEffect(() => { void loadGiangViensForAdvisorKhoa(); }, [loadGiangViensForAdvisorKhoa]);
   useEffect(() => { loadSinhViens(); }, [loadSinhViens]);
 
   /** Deep-link từ thanh tìm kiếm header: ?lopId=&q= */
@@ -518,33 +492,12 @@ export function LopSinhVienPage() {
   const openCreateLopModal = () => {
     if (!requireKhoa('thêm lớp')) return;
     lopForm.resetFields();
-    setAdvisorKhoaId(khoaId);
     void loadAllLopCodes();
     setLopModal({ open: true });
   };
 
   const openEditLopModal = (lop: Lop) => {
-    const lopKhoaId =
-      typeof lop.khoaId === 'object' && lop.khoaId
-        ? lop.khoaId._id
-        : typeof lop.khoaId === 'string'
-          ? lop.khoaId
-          : khoaId;
-    const coVan = lop.coVanId;
-    const coVanObj = typeof coVan === 'object' && coVan ? coVan : null;
-    // Nếu cố vấn thuộc khoa khác, ưu tiên khoa của cố vấn để list đủ GV khi sửa.
-    const coVanKhoaId =
-      coVanObj && typeof coVanObj.khoaId === 'object' && coVanObj.khoaId
-        ? coVanObj.khoaId._id
-        : typeof coVanObj?.khoaId === 'string'
-          ? coVanObj.khoaId
-          : undefined;
-
-    setAdvisorKhoaId(coVanKhoaId || lopKhoaId);
-    lopForm.setFieldsValue({
-      ...lop,
-      coVanId: coVanObj?._id || (typeof coVan === 'string' ? coVan : undefined),
-    });
+    lopForm.setFieldsValue({ ...lop });
     void loadAllLopCodes();
     setLopModal({ open: true, editing: lop });
   };
@@ -555,7 +508,6 @@ export function LopSinhVienPage() {
     code: string;
     name: string;
     academicYear?: string;
-    coVanId?: string;
   }) => {
 
     const editingKhoaId = lopModal.editing
@@ -583,7 +535,6 @@ export function LopSinhVienPage() {
         code: String(values.code || '').trim().toUpperCase(),
         name: String(values.name).trim(),
         academicYear: values.academicYear ? String(values.academicYear).trim() : '',
-        coVanId: values.coVanId || null,
         khoaId: targetKhoaId,
         ...(targetBoMonId ? { boMonId: targetBoMonId } : {}),
       };
@@ -1020,7 +971,7 @@ export function LopSinhVienPage() {
               >
                 <Space wrap className="mb-3 w-full">
                   <Select
-                    placeholder="Chọn lớp"
+                    placeholder="Tất cả các lớp"
                     style={{ width: 260 }}
                     allowClear
                     value={selectedLop?._id}
@@ -1032,11 +983,10 @@ export function LopSinhVienPage() {
                   />
                   <Input
                     prefix={<SearchOutlined />}
-                    placeholder="Tìm SV..."
+                    placeholder="Tìm theo MSSV, họ tên, email..."
                     style={{ width: 260 }}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    disabled={!selectedLop}
                   />
                 </Space>
 
@@ -1044,12 +994,7 @@ export function LopSinhVienPage() {
                   Bấm <strong>Nhập Excel</strong> trực tiếp (không cần chọn lớp trước nếu tệp đã có cột <strong>Khoa</strong> và <strong>Lớp</strong> — hệ thống sẽ tự tạo Lớp và tự tạo tài khoản sinh viên với mật khẩu mặc định <strong>Pmtthc@123</strong>). Hỗ trợ cả tệp mẫu gọn lẫn tệp xuất nguyên bản từ Phòng Đào tạo.
                 </p>
 
-                {!selectedLop ? (
-                  <p className="text-sm text-[var(--app-text-muted)] py-8 text-center">
-                    Chọn lớp để xem danh sách sinh viên.
-                  </p>
-                ) : (
-                  <ResponsiveTable
+                <ResponsiveTable
                     rowKey="_id"
                     size="small"
                     loading={loading}
@@ -1142,7 +1087,6 @@ export function LopSinhVienPage() {
                       },
                     ]}
                   />
-                )}
               </Card>
             ),
           },
@@ -1181,7 +1125,6 @@ export function LopSinhVienPage() {
             <Descriptions.Item label="Niên khóa">
               {lopDetailModal.lop.academicYear || '—'}
             </Descriptions.Item>
-            <Descriptions.Item label="Cố vấn">{formatCoVan(lopDetailModal.lop)}</Descriptions.Item>
             <Descriptions.Item label="Số sinh viên">
               {lopDetailCountLoading
                 ? 'Đang tải...'
@@ -1377,44 +1320,10 @@ export function LopSinhVienPage() {
             normalize={(value) => restrictDigitsInput(value, ACADEMIC_YEAR_LENGTH)}
           >
             <Input
-              placeholder="VD: 2022"
+              placeholder="VD: 2026"
               maxLength={ACADEMIC_YEAR_LENGTH}
               inputMode="numeric"
               onPressEnter={handleLopEnterSave}
-            />
-          </Form.Item>
-
-          <Form.Item label="Lọc khoa">
-            <Select
-              showSearch
-              optionFilterProp="label"
-              placeholder="Chọn khoa để xem giảng viên"
-              value={advisorKhoaId}
-              onChange={(value?: string) => {
-                setAdvisorKhoaId(value);
-                lopForm.setFieldValue('coVanId', undefined);
-              }}
-              allowClear
-              options={khoas.map((k) => ({ value: k._id, label: `${k.code} — ${k.name}` }))}
-            />
-          </Form.Item>
-
-          <Form.Item name="coVanId" label="Cố vấn học tập">
-            <Select
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              placeholder={
-                advisorKhoaId
-                  ? 'Chọn giảng viên (MGV - Họ tên)'
-                  : 'Chọn khoa phía trên trước'
-              }
-              disabled={!advisorKhoaId}
-              options={giangViens.map((gv) => ({
-                value: gv._id,
-                label: `${gv.maGV} - ${gv.fullName}`,
-              }))}
-              notFoundContent={advisorKhoaId ? 'Khoa này chưa có giảng viên' : null}
             />
           </Form.Item>
 

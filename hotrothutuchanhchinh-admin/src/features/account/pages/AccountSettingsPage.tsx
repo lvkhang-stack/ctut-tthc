@@ -263,7 +263,7 @@ export function AccountSettingsPage() {
             <Descriptions.Item label="Mã sinh viên">{user?.studentId || '—'}</Descriptions.Item>
           )}
           <Descriptions.Item label="Khoa">{user?.faculty || '—'}</Descriptions.Item>
-          <Descriptions.Item label="Bộ môn / đơn vị">{user?.department || '—'}</Descriptions.Item>
+          <Descriptions.Item label="Đơn vị / Phòng ban">{user?.department || '—'}</Descriptions.Item>
           <Descriptions.Item label="Đăng nhập gần nhất">
             {user?.lastLoginAt ? dayjs(user.lastLoginAt).format('DD/MM/YYYY HH:mm') : '—'}
           </Descriptions.Item>

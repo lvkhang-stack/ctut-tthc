@@ -8,7 +8,6 @@ import {
   LockOutlined,
   UnlockOutlined,
   DownOutlined,
-  TeamOutlined,
 } from '@ant-design/icons';
 import { ROLE_LABELS, ROLES, type Role } from '@/shared/constants/roles';
 import type { UserListItem } from '../types/users.types';
@@ -20,7 +19,6 @@ interface UserTableProps {
   onViewDetails: (user: UserListItem) => void;
   onToggleStatus: (user: UserListItem) => void;
   onResetPassword: (user: UserListItem) => void;
-  onAssignAdvisor: (user: UserListItem) => void;
 }
 
 const getRoleTagColor = (role: Role) => {
@@ -53,7 +51,6 @@ export function UserTable({
   onViewDetails,
   onToggleStatus,
   onResetPassword,
-  onAssignAdvisor,
 }: UserTableProps) {
   const columns = [
     {
@@ -125,16 +122,6 @@ export function UserTable({
                 label: 'Chỉnh sửa',
                 onClick: () => onEdit(record),
               },
-              ...(record.role !== ROLES.ADMIN && record.role !== ROLES.STUDENT
-                ? [
-                    {
-                      key: 'advisor',
-                      icon: <TeamOutlined className="text-teal-500" />,
-                      label: 'Gán quyền cố vấn',
-                      onClick: () => onAssignAdvisor(record),
-                    },
-                  ]
-                : []),
               {
                 key: 'reset',
                 icon: <KeyOutlined className="text-cyan-500" />,

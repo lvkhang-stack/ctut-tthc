@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { UserTable } from '../components/UserTable';
 import { UserFormModal } from '../components/UserFormModal';
-import { AssignAdvisorModal } from '../components/AssignAdvisorModal';
 import { Input, Button, Select, Space, message, Modal, Descriptions, Badge, Tag, Avatar } from 'antd';
 import { 
   UserAddOutlined, 
@@ -56,16 +55,6 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = useState<UserListItem | null>(null);
   const [detailsModalOpen, setDetailsModalOpen] = useState<boolean>(false);
   const [viewingUser, setViewingUser] = useState<UserListItem | null>(null);
-  const [viewingAdvisorLops, setViewingAdvisorLops] = useState<
-    Array<{ _id: string; code: string; name: string }>
-  >([]);
-  const [viewingOrgScope, setViewingOrgScope] = useState<{
-    khoaName: string;
-    boMonName: string;
-  }>({ khoaName: '', boMonName: '' });
-  const [advisorModalOpen, setAdvisorModalOpen] = useState<boolean>(false);
-  const [advisorUser, setAdvisorUser] = useState<UserListItem | null>(null);
-  const [advisorSubmitting, setAdvisorSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
@@ -109,26 +98,9 @@ export function UsersPage() {
     setFormModalOpen(true);
   };
 
-  const handleViewDetailsClick = async (user: UserListItem) => {
+  const handleViewDetailsClick = (user: UserListItem) => {
     setViewingUser(user);
-    setViewingAdvisorLops([]);
-    setViewingOrgScope({
-      khoaName: user.faculty || '',
-      boMonName: user.department || '',
-    });
     setDetailsModalOpen(true);
-    if (user.role === 'student') return;
-    try {
-      const res = await usersApi.getAdvisorDuty(user._id);
-      const duty = res.data.data;
-      setViewingAdvisorLops(duty.lopCoVans || []);
-      setViewingOrgScope({
-        khoaName: duty.khoaName || user.faculty || '',
-        boMonName: duty.boMonName || user.department || '',
-      });
-    } catch {
-      setViewingAdvisorLops([]);
-    }
   };
 
 
@@ -191,37 +163,12 @@ export function UsersPage() {
     });
   };
 
-  const handleAssignAdvisorClick = (user: UserListItem) => {
-    setAdvisorUser(user);
-    setAdvisorModalOpen(true);
-  };
-
-  const handleSaveAdvisorDuty = async (values: {
-    khoaId: string;
-    boMonId: string;
-    lopCoVanIds: string[];
-  }) => {
-    if (!advisorUser) return;
-    setAdvisorSubmitting(true);
-    try {
-      await usersApi.assignAdvisorDuty(advisorUser._id, values);
-      message.success(`Đã gán nhiệm vụ cố vấn cho ${advisorUser.fullName}.`);
-      setAdvisorModalOpen(false);
-      setAdvisorUser(null);
-      fetchUsers();
-    } catch (error) {
-      message.error(getErrorMessage(error) || 'Không thể gán quyền cố vấn.');
-    } finally {
-      setAdvisorSubmitting(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <PageHeader 
           title="Quản lý Người Dùng" 
-          subtitle="Danh sách tài khoản và phân quyền cán bộ, giảng viên, sinh viên" 
+          subtitle="Danh sách tài khoản và phân quyền lãnh đạo, cán bộ phòng và sinh viên" 
         />
         <Button
           type="primary"
@@ -282,7 +229,6 @@ export function UsersPage() {
         onViewDetails={handleViewDetailsClick}
         onToggleStatus={handleToggleStatus}
         onResetPassword={handleResetPassword}
-        onAssignAdvisor={handleAssignAdvisorClick}
       />
 
       <UserFormModal
@@ -291,17 +237,6 @@ export function UsersPage() {
         onSave={handleSaveUser}
         editingUser={editingUser}
         submitting={submitting}
-      />
-
-      <AssignAdvisorModal
-        open={advisorModalOpen}
-        user={advisorUser}
-        submitting={advisorSubmitting}
-        onCancel={() => {
-          setAdvisorModalOpen(false);
-          setAdvisorUser(null);
-        }}
-        onSave={handleSaveAdvisorDuty}
       />
 
       <Modal
@@ -315,21 +250,13 @@ export function UsersPage() {
           <Button
             key="close"
             type="primary"
-            onClick={() => {
-              setDetailsModalOpen(false);
-              setViewingAdvisorLops([]);
-              setViewingOrgScope({ khoaName: '', boMonName: '' });
-            }}
+            onClick={() => setDetailsModalOpen(false)}
             className="bg-[var(--app-accent)] font-semibold"
           >
             Đóng cửa sổ
           </Button>
         ]}
-        onCancel={() => {
-          setDetailsModalOpen(false);
-          setViewingAdvisorLops([]);
-          setViewingOrgScope({ khoaName: '', boMonName: '' });
-        }}
+        onCancel={() => setDetailsModalOpen(false)}
         width={600}
         destroyOnClose
       >
@@ -378,43 +305,11 @@ export function UsersPage() {
               <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Vai trò hệ thống</span>}>
                 <span className="text-xs font-semibold text-[var(--app-text)]">{ROLE_LABELS[viewingUser.role]}</span>
               </Descriptions.Item>
-              {viewingUser.role !== 'student' && (
-                <>
-                  <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Khoa</span>}>
-                    <span className="text-xs font-medium text-[var(--app-text)]">
-                      {viewingOrgScope.khoaName || viewingUser.faculty || 'Chưa gắn khoa'}
-                    </span>
-                  </Descriptions.Item>
-                  <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Bộ môn</span>}>
-                    <span className="text-xs font-medium text-[var(--app-text)]">
-                      {viewingOrgScope.boMonName || viewingUser.department || 'Chưa gắn bộ môn'}
-                    </span>
-                  </Descriptions.Item>
-                </>
-              )}
-              {viewingUser.role === 'student' && (
-                <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Đơn vị / Khoa ban</span>}>
-                  <span className="text-xs font-medium text-[var(--app-text)]">
-                    {viewingUser.department || viewingUser.faculty || '—'}
-                  </span>
-                </Descriptions.Item>
-              )}
-              {viewingUser.role !== 'student' && (
-                <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Lớp đang cố vấn</span>}>
-                  {viewingAdvisorLops.length ? (
-                    <Space wrap size={[4, 4]}>
-                      {viewingAdvisorLops.map((lop) => (
-                        <Tag key={lop._id} color="cyan" className="m-0 text-[11px]">
-                          {lop.code}
-                          {lop.name ? ` — ${lop.name}` : ''}
-                        </Tag>
-                      ))}
-                    </Space>
-                  ) : (
-                    <span className="text-xs text-[var(--app-text-muted)]">Chưa gán lớp cố vấn</span>
-                  )}
-                </Descriptions.Item>
-              )}
+              <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Đơn vị / Khoa</span>}>
+                <span className="text-xs font-medium text-[var(--app-text)]">
+                  {viewingUser.department || viewingUser.faculty || '—'}
+                </span>
+              </Descriptions.Item>
               {viewingUser.phone && (
                 <Descriptions.Item label={<span className="font-semibold text-[var(--app-text-muted)] text-xs">Số điện thoại</span>}>
                   <span className="text-xs font-semibold text-[var(--app-text)]">{viewingUser.phone}</span>

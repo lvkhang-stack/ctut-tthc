@@ -425,17 +425,17 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
               : isLecturer
                 ? 'Sẽ tự tạo/cập nhật hồ sơ trên trang Giảng viên (cùng email)'
                 : schoolLevel
-                  ? 'Cấp trường — không cần gắn khoa / bộ môn'
+                  ? 'Cấp Ban Giám hiệu — không cần chọn đơn vị'
                   : facultyLevel
                     ? selectedRole === ROLES.KHOA_ASSISTANT
                       ? 'Chuyên viên khoa — theo dõi đơn thuộc khoa được chọn'
-                      : 'Cấp khoa — chỉ cần chọn khoa, không cần bộ môn'
+                      : 'Cấp khoa — chọn đúng khoa phụ trách'
                     : officeLevel
                       ? selectedRole === ROLES.PHONG_ASSISTANT
                         ? 'Chuyên viên phòng — chọn đúng phòng ban phụ trách'
                         : selectedRole === ROLES.TRUNG_TAM_ASSISTANT
                           ? 'Chuyên viên trung tâm — chọn đúng trung tâm phụ trách'
-                          : 'Cấp phòng ban — chọn phòng/trung tâm, không gắn khoa / bộ môn'
+                          : 'Cấp phòng ban — chọn đúng phòng ban phụ trách'
                       : 'Dùng email công vụ (@ctuet.edu.vn) hoặc email hợp lệ'
           }
         >
@@ -489,8 +489,8 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
             extra={
               selectedRole === ROLES.PHONG_ASSISTANT ||
               selectedRole === ROLES.TRUNG_TAM_ASSISTANT
-                ? 'Chọn đúng đơn vị gắn trên bước của trưởng phòng / giám đốc trong quy trình. Giảng viên kiêm nhiệm cũng chọn tại đây.'
-                : 'Giảng viên kiêm nhiệm vẫn giữ khoa, bộ môn trên hồ sơ giảng viên.'
+                ? 'Chọn đúng đơn vị gắn trên bước quy trình của phòng ban này.'
+                : 'Chọn đúng phòng ban mà cán bộ đang công tác.'
             }
           >
             <Select
