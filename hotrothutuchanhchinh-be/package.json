@@ -10,6 +10,7 @@
     "mongo:local": "node scripts/startLocalMongo.mjs",
     "check:prod": "node scripts/checkProductionEnv.mjs",
     "bootstrap:admin": "node scripts/bootstrapAdmin.mjs",
+    "seed:official-forms": "node scripts/seedOfficialCtutForms.mjs",
     "sync:ctut-org": "node scripts/syncCtutOrganization.mjs",
     "db:cleanup-demo-staff": "node scripts/cleanupLegacyDemoStaff.mjs",
     "seed": "node src/database/seeders/index.js",
