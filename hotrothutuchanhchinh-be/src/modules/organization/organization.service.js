@@ -364,6 +364,22 @@ const resolveCoVanId = async (raw) => {
   return gv._id;
 };
 
+const ensureDefaultBoMonForKhoa = async (khoaId) => {
+  if (!khoaId) return null;
+  const existing = await BoMon.findOne({ khoaId, isActive: true }).sort({ createdAt: 1 });
+  if (existing) return existing;
+  const khoa = await Khoa.findById(khoaId);
+  if (!khoa) return null;
+  const code = await generateBoMonCode('Chung', khoa._id);
+  return BoMon.create({
+    code,
+    name: 'Chung',
+    khoaId: khoa._id,
+    description: '',
+    isActive: true,
+  });
+};
+
 export const createLop = async (data) => {
   assertNonBlankText(data.name, 'Tên lớp');
   const name = data.name.trim();
@@ -373,8 +389,11 @@ export const createLop = async (data) => {
   const academicYear = data.academicYear != null ? String(data.academicYear).trim() : '';
   assertValidAcademicYear(academicYear);
 
-  const boMon = await BoMon.findById(data.boMonId);
-  if (!boMon) throw new ValidationError('Bộ môn không tồn tại');
+  let boMon = data.boMonId ? await BoMon.findById(data.boMonId) : null;
+  if (!boMon && data.khoaId) {
+    boMon = await ensureDefaultBoMonForKhoa(data.khoaId);
+  }
+  if (!boMon) throw new ValidationError('Vui lòng chọn Khoa hợp lệ để tạo lớp');
 
   const code = await generateLopCode({ boMonId: boMon._id, academicYear });
   assertValidOrgCode(code, 'Mã lớp');
@@ -388,6 +407,7 @@ export const createLop = async (data) => {
     academicYear,
     coVanId,
     khoaId: data.khoaId || boMon.khoaId,
+    boMonId: boMon._id,
   });
 
   if (coVanId) {
@@ -481,20 +501,36 @@ export const importLops = async (buffer, defaults = {}) => {
 
     let boMon = defaultBoMon;
     if (!boMon) {
+      const khoaCodeCell = cell(map, 'khoaCode', 'maKhoa', 'makhoa', 'ma khoa', 'Mã khoa').toUpperCase();
+      const khoaNameCell = cell(map, 'tenKhoa', 'ten khoa', 'Tên khoa', 'khoa', 'Khoa');
       boMon = await resolveBoMonForImport(
         {
-          khoaCode: cell(map, 'khoaCode', 'maKhoa', 'makhoa', 'ma khoa', 'Mã khoa').toUpperCase(),
+          khoaCode: khoaCodeCell,
           boMonCode: cell(map, 'boMonCode', 'maBoMon', 'mabomon', 'ma bo mon', 'Mã bộ môn').toUpperCase(),
-          khoaName: cell(map, 'tenKhoa', 'ten khoa', 'Tên khoa', 'khoa', 'Khoa'),
+          khoaName: khoaNameCell,
           boMonName: cell(map, 'tenBoMon', 'ten bo mon', 'Tên bộ môn', 'boMon', 'BoMon', 'bomon', 'Bộ môn'),
         },
         defaults,
       );
+      if (!boMon) {
+        let resolvedKhoaId = defaults.khoaId || null;
+        if (!resolvedKhoaId && khoaCodeCell) {
+          const k = await Khoa.findOne({ code: khoaCodeCell, isActive: true }).select('_id');
+          if (k) resolvedKhoaId = k._id;
+        }
+        if (!resolvedKhoaId && khoaNameCell) {
+          const k = findEntityByNormalizedName(await Khoa.find({ isActive: true }).select('_id name'), khoaNameCell);
+          if (k) resolvedKhoaId = k._id;
+        }
+        if (resolvedKhoaId) {
+          boMon = await ensureDefaultBoMonForKhoa(resolvedKhoaId);
+        }
+      }
     }
 
     if (!boMon) {
-      pushImportError(results, headerRow + i + 1, 'MISSING_BOMON', 'Chưa xác định được bộ môn', {
-        name: cell(map, 'tenBoMon', 'Tên bộ môn', 'boMon', 'Bộ môn', 'maBoMon', 'Mã bộ môn'),
+      pushImportError(results, headerRow + i + 1, 'MISSING_KHOA', 'Chưa xác định được Khoa', {
+        name: cell(map, 'tenKhoa', 'Tên khoa', 'khoa', 'Khoa'),
       });
       continue;
     }

@@ -125,8 +125,9 @@ export function LopSinhVienPage() {
   useEffect(() => {
     if (!lopModal.open || lopModal.editing) return;
     const bm = boMons.find((b) => b._id === boMonId);
-    lopForm.setFieldValue('code', previewLopCode(bm?.code, lopAcademicYearWatch, allLopCodes));
-  }, [lopModal.open, lopModal.editing, boMonId, boMons, lopAcademicYearWatch, allLopCodes, lopForm]);
+    const kh = khoas.find((k) => k._id === khoaId);
+    lopForm.setFieldValue('code', previewLopCode(bm?.code || kh?.code, lopAcademicYearWatch, allLopCodes));
+  }, [lopModal.open, lopModal.editing, boMonId, boMons, khoaId, khoas, lopAcademicYearWatch, allLopCodes, lopForm]);
 
   useEffect(() => {
     if (!svModal.open || svModal.editing) return;
@@ -175,11 +176,6 @@ export function LopSinhVienPage() {
   const handleKhoaChange = (value?: string) => {
     setKhoaId(value);
     setBoMonId(undefined);
-    setSelectedLop(null);
-  };
-
-  const handleBoMonChange = (value?: string) => {
-    setBoMonId(value);
     setSelectedLop(null);
   };
 
@@ -511,16 +507,16 @@ export function LopSinhVienPage() {
     setSvModal({ open: true, editing: sv });
   };
 
-  const requireKhoaBoMon = (action: string) => {
-    if (!khoaId || !boMonId) {
-      message.warning(`Vui lòng chọn khoa và bộ môn trước khi ${action}`);
+  const requireKhoa = (action: string) => {
+    if (!khoaId) {
+      message.warning(`Vui lòng chọn khoa trước khi ${action}`);
       return false;
     }
     return true;
   };
 
   const openCreateLopModal = () => {
-    if (!requireKhoaBoMon('thêm lớp')) return;
+    if (!requireKhoa('thêm lớp')) return;
     lopForm.resetFields();
     setAdvisorKhoaId(khoaId);
     void loadAllLopCodes();
@@ -576,8 +572,8 @@ export function LopSinhVienPage() {
     const targetKhoaId = lopModal.editing ? editingKhoaId || khoaId : khoaId;
     const targetBoMonId = lopModal.editing ? editingBoMonId || boMonId : boMonId;
 
-    if (!targetKhoaId || !targetBoMonId) {
-      message.warning('Vui lòng chọn khoa và bộ môn trước khi thêm lớp');
+    if (!targetKhoaId) {
+      message.warning('Vui lòng chọn khoa trước khi thêm lớp');
       throw new Error('missing_context');
     }
 
@@ -589,7 +585,7 @@ export function LopSinhVienPage() {
         academicYear: values.academicYear ? String(values.academicYear).trim() : '',
         coVanId: values.coVanId || null,
         khoaId: targetKhoaId,
-        boMonId: targetBoMonId,
+        ...(targetBoMonId ? { boMonId: targetBoMonId } : {}),
       };
 
       if (lopModal.editing) {
@@ -827,25 +823,14 @@ export function LopSinhVienPage() {
 
     <div className="space-y-6">
 
-      <PageHeader title="Quản lý Lớp & Sinh viên" subtitle="Mặc định xem tất cả lớp trên hệ thống; chọn khoa/bộ môn để lọc" />
+      <PageHeader title="Quản lý Lớp & Sinh viên" subtitle="Mặc định xem tất cả lớp trên hệ thống; chọn Khoa để lọc hoặc nhập thẳng danh sách sinh viên từ Excel" />
 
       <div className="p-4 bg-[var(--app-surface)] rounded-xl border border-[var(--app-border)]">
         <Space wrap>
 
-        <Select placeholder="Chọn khoa" style={{ width: 220 }} allowClear value={khoaId} onChange={handleKhoaChange}
+        <Select placeholder="Tất cả các khoa" style={{ width: 280 }} allowClear value={khoaId} onChange={handleKhoaChange}
 
           options={khoas.map((k) => ({ value: k._id, label: k.name }))} />
-
-        <Select
-          key={khoaId ?? 'no-khoa'}
-          placeholder="Tất cả bộ môn"
-          style={{ width: 220 }}
-          allowClear
-          value={boMonId}
-          onChange={handleBoMonChange}
-          disabled={!khoaId}
-          options={boMons.map((b) => ({ value: b._id, label: b.name }))}
-        />
 
       </Space>
       </div>
@@ -868,23 +853,10 @@ export function LopSinhVienPage() {
                         kind="lop"
                         size="small"
                         khoaName={khoas.find((k) => k._id === khoaId)?.name}
-                        boMonName={boMons.find((b) => b._id === boMonId)?.name}
                       />
                       <ImportExcelButton
                         size="small"
-                        guard={() =>
-                          !khoaId || !boMonId
-                            ? 'Vui lòng chọn khoa và bộ môn trước khi import lớp'
-                            : null
-                        }
-                        onImport={(file) => {
-                          if (!khoaId || !boMonId) {
-                            return Promise.reject(
-                              new Error('Vui lòng chọn khoa và bộ môn trước khi import lớp'),
-                            );
-                          }
-                          return organizationApi.lops.import(file, { khoaId, boMonId });
-                        }}
+                        onImport={(file) => organizationApi.lops.import(file, khoaId ? { khoaId } : {})}
                         onDone={loadLops}
                       />
                       <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreateLopModal}>
@@ -895,10 +867,8 @@ export function LopSinhVienPage() {
                 }
               >
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
-                  Mặc định hiển thị <strong>tất cả lớp trên hệ thống</strong>. Chọn khoa/bộ môn phía trên để lọc.
-                  Chọn nhanh một lớp (radio) sẽ <strong>tự lọc khoa/bộ môn</strong> và mở danh sách sinh viên của lớp đó.
-                  Khi <strong>Import</strong> hoặc <strong>Thêm</strong> lớp cần chọn đủ khoa và bộ môn.
-                  Import cần cột <strong>Mã lớp</strong> + <strong>Tên lớp</strong>.
+                  Mặc định hiển thị <strong>tất cả lớp trên hệ thống</strong>. Chọn Khoa phía trên để lọc hoặc khi bấm <strong>Thêm</strong> lớp mới.
+                  Mẹo nhanh: bạn có thể sang ngay tab <strong>Sinh viên</strong> → bấm <strong>Nhập Excel</strong> để hệ thống <strong>tự động tạo Lớp</strong> và tài khoản sinh viên cùng lúc.
                 </p>
                 <ResponsiveTable
                   rowKey="_id"
@@ -916,10 +886,10 @@ export function LopSinhVienPage() {
                   columns={[
                     { title: 'Tên lớp', dataIndex: 'name' },
                     {
-                      title: 'Bộ môn',
-                      key: 'boMon',
+                      title: 'Khoa',
+                      key: 'khoa',
                       ellipsis: true,
-                      render: (_, r: Lop) => refName(r.boMonId as BoMon),
+                      render: (_, r: Lop) => refName(r.khoaId as Khoa),
                     },
                     {
                       title: 'Trạng thái',
@@ -1027,24 +997,22 @@ export function LopSinhVienPage() {
                         size="small"
                         lopName={selectedLop?.name}
                         khoaName={getContextKhoaName(selectedLop)}
-                        boMonName={getContextBoMonName(selectedLop)}
                         khoaHoc={academicYearToKhoaHoc(selectedLop?.academicYear)}
                       />
+                      <ImportExcelButton
+                        size="small"
+                        onImport={(file) =>
+                          organizationApi.sinhViens.import(file, selectedLop ? { lopId: selectedLop._id } : {})
+                        }
+                        onDone={() => {
+                          void loadLops();
+                          void loadSinhViens();
+                        }}
+                      />
                       {selectedLop ? (
-                        <>
-                          <ImportExcelButton
-                            onImport={(file) =>
-                              organizationApi.sinhViens.import(file, { lopId: selectedLop._id })
-                            }
-                            onDone={() => {
-                              void loadLops();
-                              void loadSinhViens();
-                            }}
-                          />
-                          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreateSvModal}>
-                            Thêm
-                          </Button>
-                        </>
+                        <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreateSvModal}>
+                          Thêm
+                        </Button>
                       ) : null}
                     </Space>
                   </div>
@@ -1073,13 +1041,7 @@ export function LopSinhVienPage() {
                 </Space>
 
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
-                  Import Excel SV: <strong>bắt buộc</strong> <strong>Mã SV</strong> +{' '}
-                  <strong>Họ tên</strong> + <strong>Email</strong> đuôi{' '}
-                  <strong>@student.ctuet.edu.vn</strong> (không nhầm{' '}
-                  <em>@student.ctut.edu.vn</em>). <strong>Mã lớp</strong> bắt buộc nếu chưa chọn
-                  lớp trên UI. Các cột còn lại tùy chọn (CCCD, địa chỉ, ngân hàng, gia đình…) —
-                  khớp form chi tiết và hồ sơ cá nhân portal. Tài khoản Người dùng được đồng bộ
-                  tự động sau import.
+                  Bấm <strong>Nhập Excel</strong> trực tiếp (không cần chọn lớp trước nếu tệp đã có cột <strong>Khoa</strong> và <strong>Lớp</strong> — hệ thống sẽ tự tạo Lớp và tự tạo tài khoản sinh viên với mật khẩu mặc định <strong>Pmtthc@123</strong>). Hỗ trợ cả tệp mẫu gọn lẫn tệp xuất nguyên bản từ Phòng Đào tạo.
                 </p>
 
                 {!selectedLop ? (
@@ -1216,7 +1178,6 @@ export function LopSinhVienPage() {
             <Descriptions.Item label="Mã lớp">{lopDetailModal.lop.code || '—'}</Descriptions.Item>
             <Descriptions.Item label="Tên lớp">{lopDetailModal.lop.name || '—'}</Descriptions.Item>
             <Descriptions.Item label="Khoa">{refName(lopDetailModal.lop.khoaId as Khoa)}</Descriptions.Item>
-            <Descriptions.Item label="Bộ môn">{refName(lopDetailModal.lop.boMonId as BoMon)}</Descriptions.Item>
             <Descriptions.Item label="Niên khóa">
               {lopDetailModal.lop.academicYear || '—'}
             </Descriptions.Item>
@@ -1285,7 +1246,6 @@ export function LopSinhVienPage() {
                       <Descriptions.Item label="Diện đào tạo">{textOrDash(sv.dienDaoTao)}</Descriptions.Item>
                       <Descriptions.Item label="Loại hình đào tạo">{textOrDash(sv.loaiHinhDaoTao)}</Descriptions.Item>
                       <Descriptions.Item label="Khoa">{textOrDash(typeof sv.khoaId === 'object' ? sv.khoaId?.name : '')}</Descriptions.Item>
-                      <Descriptions.Item label="Bộ môn">{textOrDash(typeof sv.boMonId === 'object' ? sv.boMonId?.name : '')}</Descriptions.Item>
                       <Descriptions.Item label="Ngành">{textOrDash(sv.nganh)}</Descriptions.Item>
                       <Descriptions.Item label="Chuyên ngành">{textOrDash(sv.chuyenNganh)}</Descriptions.Item>
                       <Descriptions.Item label="Khóa học">{textOrDash(sv.khoaHoc)}</Descriptions.Item>
@@ -1586,11 +1546,6 @@ export function LopSinhVienPage() {
                     <Col xs={24} md={8}>
                       <Form.Item label="Khoa">
                         <Input disabled value={getContextKhoaName(selectedLop)} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={8}>
-                      <Form.Item label="Bộ môn">
-                        <Input disabled value={getContextBoMonName(selectedLop)} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
