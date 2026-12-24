@@ -469,6 +469,7 @@ export default function Detail({
     const [previewId, setPreviewId] = useState('');
     const [previewLoading, setPreviewLoading] = useState(false);
     const [hasPreviewed, setHasPreviewed] = useState(false);
+    const [previewModalOpen, setPreviewModalOpen] = useState(false);
     const previewRequestIdRef = useRef(0);
     const [submitPreparing, setSubmitPreparing] = useState(false);
     const [uploadLoading, setUploadLoading] = useState(false);
@@ -509,15 +510,23 @@ export default function Detail({
             : 'Đang chuẩn bị nộp đơn...';
 
     useEffect(() => {
-        if (!isProcessing) return undefined;
+        if (!isProcessing && !previewModalOpen) return undefined;
 
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && previewModalOpen && !isProcessing) {
+                setPreviewModalOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+
         return () => {
             document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', onKeyDown);
         };
-    }, [isProcessing]);
+    }, [isProcessing, previewModalOpen]);
 
     useEffect(() => {
         let cancelled = false;
@@ -935,9 +944,7 @@ export default function Detail({
             setPreviewBlob(blob);
             setPreviewId(nextPreviewId);
             setHasPreviewed(true);
-            requestAnimationFrame(() => {
-                pdfSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
+            setPreviewModalOpen(true);
         } catch (err) {
             if (previewRequestId !== previewRequestIdRef.current) return;
             console.error(err);
@@ -951,6 +958,10 @@ export default function Detail({
 
     const handlePreview = async () => {
         if (!loaiDon) return;
+        if (hasPreviewed && previewBlob) {
+            setPreviewModalOpen(true);
+            return;
+        }
         if (!validateRequiredFormData()) return;
         await runPreviewRequest();
     };
@@ -1094,6 +1105,7 @@ export default function Detail({
         previewRequestIdRef.current += 1;
         setHasPreviewed(false);
         setPreviewLoading(false);
+        setPreviewModalOpen(false);
         setPreviewId('');
         setPreviewBlob(null);
     };
@@ -1381,9 +1393,8 @@ export default function Detail({
                     {getStatusSummaryText(record.status)}
                 </p> */}
 
-                {/* Split layout */}
-                <div className="detail-split-layout">
-                    {/* Left Form Box */}
+                {/* Single-column centered form layout (2-col internal field grid + Modal PDF Review) */}
+                <div className="detail-single-layout">
                     <section className="form-details-column">
                         <div className="card-box">
                             <h4 className="card-box-title">
@@ -2028,6 +2039,7 @@ export default function Detail({
                                 </div>
                             )}
 
+                            <div className="detail-fields-grid">
                             {loaiDon?.chiTiet
                                 ?.filter((item) => !signaturePlaceholderFields.has(item.placeHolder?.replace(/^%/, '')))
                                 .filter((item) => !staffOnlyPlaceholderFields.has(item.placeHolder?.replace(/^%/, '')))
@@ -2036,6 +2048,24 @@ export default function Detail({
                                 .filter((item) => !combinedDateFields.has(item.placeHolder) || combinedDateGroups[item.placeHolder])
                                 .filter((item) => !combinedMonthYearFields.has(item.placeHolder) || combinedMonthYearGroups[item.placeHolder])
                                 .map((item) => {
+                                    const isFullWidthField =
+                                        [
+                                            'HO_KHAU_THUONG_TRU',
+                                            'NOI_TAM_TRU',
+                                            'NOI_CAP_CCCD',
+                                            'NOI_CAP',
+                                            'DON_VI_THUC_TAP',
+                                            'DON_VI_CONG_TAC',
+                                            'LY_DO',
+                                            'HOAN_CANH_GIA_DINH',
+                                            'HOC_PHI_THANG',
+                                            'HO_TRO_TAI_CHINH',
+                                            'HOC_BONG',
+                                            'MIEN_GIAM_KHAC',
+                                            'HOC_PHI_CON_LAI',
+                                            'TONG_HOC_PHI_DA_NOP',
+                                            'SO_THANG_BAO_LUU',
+                                        ].includes(item.placeHolder) || item.placeHolder.includes('%');
                                     const isSystemDateLocked = SYSTEM_DATE_LOCKED_FIELDS.has(item.placeHolder);
                                     const isAutoComputedReadOnly =
                                         item.placeHolder === 'HOC_PHI_CON_LAI' ||
@@ -2063,7 +2093,7 @@ export default function Detail({
                                     })();
                                     return (
                                 <div
-                                    className={`detail-group ${missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) ? 'detail-group-error' : ''}`}
+                                    className={`detail-group ${isFullWidthField ? 'detail-group-full' : ''} ${missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) ? 'detail-group-error' : ''}`}
                                     data-field-error={missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) || undefined}
                                     key={item._id}
                                 >
@@ -2408,6 +2438,7 @@ export default function Detail({
                                 </div>
                                     );
                                 })}
+                            </div>
                             {requiresStudentSignature && (
                                 <div
                                     style={{
@@ -2606,77 +2637,131 @@ export default function Detail({
                                 </div>
                             )}
 
-                            <div className="detail-form-actions">
-                                <button
-                                    type="button"
-                                    className="btn btn-primary detail-form-action-button detail-preview-button"
-                                    onClick={handlePreview}
-                                    disabled={isProcessing}
-                                >
-                                    <i
-                                        className={`detail-form-action-icon fa-solid ${previewLoading ? 'fa-spinner fa-spin' : 'fa-eye'}`}
-                                        aria-hidden="true"
-                                    ></i>
-                                    {previewLoading ? 'Đang tạo PDF…' : 'Xem trước PDF'}
-                                </button>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* Right PDF Preview */}
-                    <section className="pdf-viewer-column" ref={pdfSectionRef}>
-                        <div className="card-box pdf-card">
-                            <div className="pdf-header">
-                                <span className="pdf-header-title">
-                                    {previewLoading ? 'ĐANG TẠO PDF…' : 'BẢN XEM TRƯỚC HỒ SƠ'}
-                                </span>
-                                <span className="pdf-header-badge"><i className="fa-solid fa-file-pdf"></i> PDF</span>
-                            </div>
-
-                            <div className="pdf-page-container">
-                                {previewLoading ? (
-                                    <div className="pdf-preview-empty" role="status">
-                                        <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-                                        <span>Đang tạo PDF…</span>
-                                    </div>
-                                ) : previewBlob ? (
-                                    <div className="pdf-preview-content">
-                                        {!hasPreviewed && (
-                                            <div className="pdf-preview-stale-notice">
-                                                <i className="fa-solid fa-circle-info" aria-hidden="true"></i>
-                                                <span>Thông tin đã thay đổi — bấm Xem trước PDF để cập nhật.</span>
-                                            </div>
-                                        )}
-                                        <PdfPreview blob={previewBlob} />
-                                    </div>
-                                ) : (
-                                    <div className="pdf-preview-empty">
-                                        <i className="fa-regular fa-file-pdf" aria-hidden="true"></i>
-                                        <span>Nhấn “Xem trước PDF” để xem trước hồ sơ tại đây.</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="pdf-submit-footer">
-                                <button
-                                    type="button"
-                                    className="btn btn-success detail-form-action-button detail-submit-button"
-                                    onClick={handleSubmitClick}
-                                    disabled={isProcessing || !hasPreviewed || stepsMissing}
-                                    title={stepsMissing ? 'Mẫu đơn chưa có quy trình phê duyệt' : undefined}
-                                >
-                                    <i
-                                        className={`detail-form-action-icon fa-solid ${uploadLoading ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`}
-                                        aria-hidden="true"
-                                    ></i>
-                                    {uploadLoading ? 'Đang nộp đơn…' : 'Nộp đơn'}
-                                </button>
+                            <div className="detail-action-bar" ref={pdfSectionRef}>
+                                <div className="detail-action-status">
+                                    {hasPreviewed && previewBlob ? (
+                                        <span className="detail-status-pill is-ready">
+                                            <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                                            Đã kiểm tra bản xem trước PDF — Sẵn sàng nộp hồ sơ
+                                        </span>
+                                    ) : (
+                                        <span className="detail-status-pill">
+                                            <i className="fa-regular fa-file-pdf" aria-hidden="true" />
+                                            Xem trước bản PDF để kiểm tra nội dung trước khi nộp đơn
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="detail-action-buttons">
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary detail-form-action-button detail-preview-button"
+                                        onClick={handlePreview}
+                                        disabled={isProcessing}
+                                    >
+                                        <i
+                                            className={`detail-form-action-icon fa-solid ${previewLoading ? 'fa-spinner fa-spin' : 'fa-eye'}`}
+                                            aria-hidden="true"
+                                        ></i>
+                                        {previewLoading
+                                            ? 'Đang tạo PDF…'
+                                            : hasPreviewed && previewBlob
+                                                ? 'Xem lại PDF'
+                                                : 'Xem trước PDF'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-success detail-form-action-button detail-submit-button"
+                                        onClick={handleSubmitClick}
+                                        disabled={isProcessing || !hasPreviewed || stepsMissing}
+                                        title={
+                                            stepsMissing
+                                                ? 'Mẫu đơn chưa có quy trình phê duyệt'
+                                                : !hasPreviewed
+                                                    ? 'Vui lòng xem trước PDF trước khi nộp đơn'
+                                                    : undefined
+                                        }
+                                    >
+                                        <i
+                                            className={`detail-form-action-icon fa-solid ${uploadLoading ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`}
+                                            aria-hidden="true"
+                                        ></i>
+                                        {uploadLoading ? 'Đang nộp đơn…' : 'Nộp đơn'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </section>
                 </div>
 
             </div>
+
+            {previewModalOpen && (
+                <div
+                    className="custom-modal-overlay show pdf-viewer-modal-overlay"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Xem trước hồ sơ PDF"
+                    onClick={() => !isProcessing && setPreviewModalOpen(false)}
+                >
+                    <div className="pdf-viewer-modal-card" onClick={(e) => e.stopPropagation()}>
+                        <div className="pdf-viewer-modal-header">
+                            <div className="pdf-viewer-modal-title-wrap">
+                                <i className="fa-solid fa-file-pdf" aria-hidden="true" />
+                                <h3 className="pdf-viewer-modal-title">
+                                    Bản xem trước — {loaiDon?.tenDon || 'Hồ sơ'}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                className="pdf-viewer-modal-close"
+                                onClick={() => setPreviewModalOpen(false)}
+                                disabled={isProcessing}
+                                aria-label="Đóng xem trước"
+                            >
+                                <i className="fa-solid fa-xmark" />
+                            </button>
+                        </div>
+
+                        <div className="pdf-viewer-modal-body">
+                            {previewBlob ? (
+                                <PdfPreview blob={previewBlob} />
+                            ) : (
+                                <div className="pdf-viewer-modal-loading">
+                                    <i className="fa-solid fa-spinner fa-spin" />
+                                    <span>Đang tải bản xem trước PDF…</span>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="pdf-viewer-modal-footer detail-preview-modal-footer">
+                            <span className="detail-preview-modal-hint">
+                                Kiểm tra kỹ toàn bộ thông tin trên bản PDF trước khi xác nhận nộp.
+                            </span>
+                            <div className="detail-preview-modal-actions">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setPreviewModalOpen(false)}
+                                    disabled={isProcessing}
+                                >
+                                    <i className="fa-solid fa-pen-to-square" /> Quay lại chỉnh sửa
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    disabled={isProcessing || !hasPreviewed || stepsMissing}
+                                    onClick={() => {
+                                        setPreviewModalOpen(false);
+                                        void handleSubmitClick();
+                                    }}
+                                >
+                                    <i className="fa-solid fa-paper-plane" /> Xác nhận &amp; Nộp đơn
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <StudentSignModal
                 open={signModalOpen}
