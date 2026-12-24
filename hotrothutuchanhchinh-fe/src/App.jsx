@@ -24,6 +24,8 @@ import Terms from './nav-footer/Terms';
 import ChatbotWidget from './components/ChatbotWidget';
 import { API_BASE_URL } from './services/http';
 
+const PUBLIC_STANDALONE_PAGES = new Set(['verify', 'privacy', 'terms']);
+
 const VALID_PAGES = new Set([
     'home',
     'login',
@@ -306,9 +308,10 @@ export default function App() {
     // Khôi phục / làm mới phiên đăng nhập khi mở app
     useEffect(() => {
         let cancelled = false;
+        const isPublicStandalone = PUBLIC_STANDALONE_PAGES.has(parseInitialRoute().page);
         const hasToken = Boolean(tokenStorage.getAccessToken() || tokenStorage.getRefreshToken());
         if (!hasToken) {
-            // Có UI user cũ nhưng không còn token → xóa session giả
+            // Có UI user cũ nhưng không còn token → xóa session giả (không đá khỏi trang công khai /verify/:token)
             if (studentUser || studentId) {
                 tabSession.remove('studentUser');
                 tabSession.remove('studentId');
@@ -316,7 +319,9 @@ export default function App() {
                 setStudentUser(null);
                 setStudentId(null);
                 setStudentEmail(null);
-                setCurrentPageState('home');
+                if (!isPublicStandalone) {
+                    setCurrentPageState('home');
+                }
             }
             return undefined;
         }
@@ -331,7 +336,9 @@ export default function App() {
                 tabSession.set('studentUser', JSON.stringify(user));
                 tabSession.set('studentId', user.studentId || user.email);
                 tabSession.set('studentEmail', user.email);
-                if (user.mustChangePassword) setCurrentPage('force-password');
+                if (user.mustChangePassword && !isPublicStandalone) {
+                    setCurrentPage('force-password');
+                }
             })
             .catch(() => {
                 if (cancelled) return;
@@ -342,7 +349,9 @@ export default function App() {
                 setStudentUser(null);
                 setStudentId(null);
                 setStudentEmail(null);
-                setCurrentPageState('home');
+                if (!isPublicStandalone) {
+                    setCurrentPageState('home');
+                }
             });
 
         return () => {
@@ -353,7 +362,11 @@ export default function App() {
     }, []);
 
     useEffect(() => {
-        if (studentUser?.mustChangePassword && currentPage !== 'force-password') {
+        if (
+            studentUser?.mustChangePassword &&
+            currentPage !== 'force-password' &&
+            !PUBLIC_STANDALONE_PAGES.has(currentPage)
+        ) {
             setCurrentPageState('force-password');
         }
     }, [studentUser, currentPage]);
