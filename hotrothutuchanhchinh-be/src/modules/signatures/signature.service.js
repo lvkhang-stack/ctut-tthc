@@ -10,6 +10,9 @@ import {
   userCanHandleWorkflowStep,
 } from '../workflows/workflowScope.js';
 import {
+  demoSimulateSmartCaSign,
+  getDemoSmartCaDelayMs,
+  isDemoSmartCaUserId,
   listProviders,
   requestBatchSignaturesVnpt,
   requestSignature,
@@ -211,9 +214,13 @@ export const signSubmission = async (fileOrSubmissionId, user, payload = {}) => 
     };
   }
 
+  // Mã CCCD/MST mô phỏng SmartCA: bỏ qua gọi API VNPT, chờ delay rồi đóng dấu hiển thị như thật
+  const isDemoSmartCa =
+    !isHandwritten && provider === 'smartca_vnpt' && isDemoSmartCaUserId(effectiveSmartCaUsername);
+
   // VNPT SmartCA live: đóng ảnh → hash ByteRange → ký CMS → nhúng PAdES vào PDF
   const usePades =
-    !isHandwritten && provider === 'smartca_vnpt' && isVnptSmartCaConfigured();
+    !isHandwritten && !isDemoSmartCa && provider === 'smartca_vnpt' && isVnptSmartCaConfigured();
 
   let caResult;
   let stamped;
@@ -410,7 +417,7 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
     signatureType: requestedSignatureType,
   } = payload;
 
-  if (provider !== 'smartca_vnpt' || !isVnptSmartCaConfigured()) {
+  if (provider !== 'smartca_vnpt') {
     throw new ValidationError('Ký lô 1 lần xác nhận chỉ áp dụng cho VNPT SmartCA live');
   }
 
@@ -425,6 +432,11 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
     throw new ValidationError(
       'Chưa tích hợp VNPT SmartCA. Vào Cài đặt tài khoản để gắn CCCD/MST thuê bao, rồi thử ký lại.',
     );
+  }
+
+  const isDemoSmartCa = isDemoSmartCaUserId(effectiveSmartCaUsername);
+  if (!isVnptSmartCaConfigured() && !isDemoSmartCa) {
+    throw new ValidationError('Ký lô 1 lần xác nhận chỉ áp dụng cho VNPT SmartCA live');
   }
 
   const explicitStamp = isAllowedStampUrl(stampImageUrl) ? stampImageUrl : '';
@@ -506,24 +518,26 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
         };
       }
 
-      const prepared = await preparePadesBufferForSigning({
-        sourceFileUrl: file.duongDanFile,
-        stampImageUrl: itemStamp,
-        signerName: staff.fullName,
-        providerLabel: 'VNPT SmartCA',
-        signatureKind: 'digital',
-        imageOnly: isInitialSign,
-        placement: itemPlacement,
-        signedAt,
-        titleLines,
-        boxTitle: isInitialSign ? '' : titleLines[0] || '',
-        verifyBadge,
-        contactInfo: staff.email || '',
-        location: 'CTUT',
-        reason: isInitialSign
-          ? `Ky nhay ${file.tenDon || file._id}`
-          : `Phe duyet ${file.tenDon || file._id}`,
-      });
+      const prepared = isDemoSmartCa
+        ? null
+        : await preparePadesBufferForSigning({
+            sourceFileUrl: file.duongDanFile,
+            stampImageUrl: itemStamp,
+            signerName: staff.fullName,
+            providerLabel: 'VNPT SmartCA',
+            signatureKind: 'digital',
+            imageOnly: isInitialSign,
+            placement: itemPlacement,
+            signedAt,
+            titleLines,
+            boxTitle: isInitialSign ? '' : titleLines[0] || '',
+            verifyBadge,
+            contactInfo: staff.email || '',
+            location: 'CTUT',
+            reason: isInitialSign
+              ? `Ky nhay ${file.tenDon || file._id}`
+              : `Phe duyet ${file.tenDon || file._id}`,
+          });
 
       preparedItems.push({
         submissionId: id,
@@ -532,7 +546,11 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
         file,
         prepared,
         signatureType: itemSignatureType,
+        isInitialSign,
         stampImageUrl: itemStamp,
+        placement: itemPlacement,
+        titleLines,
+        verifyBadge,
       });
     } catch (err) {
       failed.push({
@@ -544,6 +562,147 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
 
   const signedBySubmissionId = new Map();
   const transactionIds = [];
+
+  if (isDemoSmartCa) {
+    if (preparedItems.length > 0) {
+      const delayMs = getDemoSmartCaDelayMs();
+      const batchTransactionId = `DEMO-BATCH-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      transactionIds.push(batchTransactionId);
+      if (delayMs > 0) {
+        console.log(
+          `[SmartCA-DEMO] Mô phỏng ký lô ${preparedItems.length} hồ sơ (${Math.round(delayMs / 1000)}s) cho mã ${effectiveSmartCaUsername}...`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+
+      for (const item of preparedItems) {
+        try {
+          let sourceBytesHash;
+          try {
+            const pdfBytes = await loadSourceBytes(item.file.duongDanFile);
+            sourceBytesHash = crypto.createHash('sha256').update(pdfBytes).digest('hex');
+          } catch {
+            sourceBytesHash = crypto
+              .createHash('sha256')
+              .update(String(item.file.duongDanFile))
+              .digest('hex');
+          }
+
+          const demoCa = await demoSimulateSmartCaSign({
+            providerMeta: { label: 'VNPT SmartCA', mode: 'remote' },
+            smartCaUsername: effectiveSmartCaUsername,
+            documentHash: sourceBytesHash,
+            signer: {
+              id: String(staff._id),
+              fullName: staff.fullName,
+              email: staff.email,
+            },
+            docId: item.docId,
+            skipDelay: true,
+          });
+
+          const stamped = await stampAndSaveSignedDocument({
+            sourceFileUrl: item.file.duongDanFile,
+            stampImageUrl: item.stampImageUrl,
+            signerName: staff.fullName,
+            providerLabel: demoCa.providerLabel,
+            certSerial: demoCa.certSerial,
+            signedAt: demoCa.signedAt || signedAt,
+            signatureKind: 'digital',
+            imageOnly: item.isInitialSign,
+            placement: item.placement,
+            titleLines: item.titleLines,
+            boxTitle: item.isInitialSign ? '' : item.titleLines[0] || '',
+            verifyBadge: item.verifyBadge,
+          });
+
+          const originalFileUrl = item.file.duongDanFile;
+          const signature = await Signature.create({
+            generatedFileId: item.file._id,
+            workflowInstanceId: item.instance._id,
+            stepOrder: item.instance.currentStepOrder,
+            signedBy: staff._id,
+            provider: 'smartca_vnpt',
+            signatureType: item.signatureType,
+            status: 'signed',
+            certSerial: demoCa.certSerial,
+            certSubject: demoCa.certSubject,
+            documentHash: stamped.documentHash,
+            signatureValue: demoCa.signatureValue,
+            signedFileUrl: stamped.signedFileUrl,
+            stampImageUrl: isDataImage(item.stampImageUrl) ? '' : item.stampImageUrl,
+            comment: comment || '',
+            signedAt: demoCa.signedAt || signedAt,
+            meta: {
+              providerLabel: demoCa.providerLabel,
+              mode: demoCa.mode,
+              isMock: true,
+              isDemoSimulation: true,
+              originalFileUrl,
+              signatureKind: 'digital',
+              signatureType: item.signatureType,
+              batchSign: true,
+              batchSize: preparedItems.length,
+              transactionId: batchTransactionId,
+              pollId: demoCa.pollId || null,
+              padesEmbedded: false,
+              signatureFormat: null,
+              docId: item.docId,
+            },
+          });
+
+          item.file.duongDanFile = stamped.signedFileUrl;
+          item.file.fileMimeType = 'application/pdf';
+          item.file.originalFileName = item.file.originalFileName
+            ? item.file.originalFileName.replace(/\.[^.]+$/, '') + '_signed.pdf'
+            : `signed_${item.file._id}.pdf`;
+          await item.file.save();
+
+          if (!payload.skipAudit) {
+            const audit = payload.auditContext || {};
+            await writeAuditLog({
+              userId: staff._id,
+              action: 'signature.batch_signed',
+              entityType: 'GeneratedFile',
+              entityId: item.file._id,
+              metadata: {
+                stepOrder: item.instance.currentStepOrder,
+                provider: 'smartca_vnpt',
+                signatureId: signature._id,
+                transactionId: batchTransactionId,
+                batchSize: preparedItems.length,
+                isDemoSimulation: true,
+              },
+              ipAddress: audit.ipAddress,
+              userAgent: audit.userAgent,
+            });
+          }
+
+          signedBySubmissionId.set(item.submissionId, {
+            signature,
+            signedFileUrl: stamped.signedFileUrl,
+            documentHash: stamped.documentHash,
+            provider: 'smartca_vnpt',
+            providerLabel: demoCa.providerLabel,
+            certSerial: demoCa.certSerial,
+            isMock: true,
+            padesEmbedded: false,
+          });
+        } catch (err) {
+          failed.push({
+            submissionId: item.submissionId,
+            message: err?.message || 'Ký mô phỏng thất bại',
+          });
+        }
+      }
+    }
+
+    return {
+      signedBySubmissionId,
+      failed,
+      transactionIds,
+    };
+  }
 
   for (let start = 0; start < preparedItems.length; start += SMARTCA_BATCH_CHUNK_SIZE) {
     const chunk = preparedItems.slice(start, start + SMARTCA_BATCH_CHUNK_SIZE);
@@ -910,7 +1069,8 @@ export const signStudentDigitalOnSource = async ({
       'Vui lòng nhập số CCCD/MST thuê bao VNPT SmartCA (hoặc liên kết sẵn trong Thông tin cá nhân).',
     );
   }
-  if (!/^\d{9,13}$/.test(effectiveSmartCaId)) {
+  const isDemoSmartCa = isDemoSmartCaUserId(effectiveSmartCaId);
+  if (!isDemoSmartCa && !/^\d{9,13}$/.test(effectiveSmartCaId)) {
     throw new ValidationError('Số CCCD/MST VNPT SmartCA không hợp lệ (phải gồm 9–13 chữ số).');
   }
 
@@ -918,7 +1078,7 @@ export const signStudentDigitalOnSource = async ({
   const effectiveStamp = resolveStudentStampImage(stampImageUrl, signer);
   const signedAt = new Date();
   const usePades =
-    effectiveProvider === 'smartca_vnpt' && isVnptSmartCaConfigured();
+    effectiveProvider === 'smartca_vnpt' && !isDemoSmartCa && isVnptSmartCaConfigured();
 
   let caResult;
   let signedFileUrl = sourceFileUrl;

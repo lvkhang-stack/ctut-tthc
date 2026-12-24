@@ -60,6 +60,68 @@ const assertProvider = (provider) => {
   return PROVIDERS[provider];
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const normalizeSmartCaDemoId = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/[\s.-]/g, '');
+
+export const isDemoSmartCaUserId = (userId) => {
+  const normalized = normalizeSmartCaDemoId(userId);
+  if (!normalized) return false;
+  const list = config.smartCa?.demoUserIds || [];
+  return list.includes(normalized);
+};
+
+export const getDemoSmartCaDelayMs = () => {
+  const ms = Number(config.smartCa?.demoDelayMs);
+  return Number.isFinite(ms) && ms >= 0 ? ms : 10_000;
+};
+
+export const demoSimulateSmartCaSign = async ({
+  providerMeta,
+  smartCaUsername,
+  documentHash,
+  signer,
+  docId,
+  skipDelay = false,
+}) => {
+  const delayMs = skipDelay ? 0 : getDemoSmartCaDelayMs();
+  const normalizedId = normalizeSmartCaDemoId(smartCaUsername);
+  if (delayMs > 0) {
+    console.log(
+      `[SmartCA-DEMO] Mô phỏng chờ xác nhận VNPT SmartCA (${Math.round(delayMs / 1000)}s) cho mã ${normalizedId}, doc=${docId || 'single'}...`,
+    );
+    await sleep(delayMs);
+  }
+  const suffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+  const certSerial = `DEMO-SMARTCA-${suffix}`;
+  const certSubject = `CN=${signer.fullName}, E=${signer.email}, O=TRƯỜNG ĐẠI HỌC KỸ THUẬT - CÔNG NGHỆ CẦN THƠ (MÔ PHỎNG), C=VN`;
+  const signatureValue = crypto
+    .createHmac('sha256', `demo_smartca:${normalizedId}`)
+    .update(`${documentHash}:${signer.id}:${Date.now()}`)
+    .digest('hex');
+
+  return {
+    provider: 'smartca_vnpt',
+    providerLabel: providerMeta?.label || 'VNPT SmartCA',
+    mode: providerMeta?.mode || 'remote',
+    certSerial,
+    certSubject,
+    signatureValue,
+    signedAt: new Date(),
+    isMock: true,
+    transactionId: `DEMO-TRAN-${suffix}`,
+    pollId: `DEMO-POLL-${suffix}`,
+    meta: {
+      isDemoSimulation: true,
+      demoUserId: normalizedId,
+      docId: docId || null,
+    },
+  };
+};
+
 const mockSign = ({ provider, providerMeta, pin, smartCaUsername, documentHash, signer }) => {
   const certSerial = `MOCK-${provider.toUpperCase()}-${crypto
     .randomBytes(4)
@@ -274,6 +336,16 @@ export const requestSignature = async ({
       throw new ValidationError(
         'Chưa gắn thuê bao VNPT SmartCA. Vào Cài đặt tài khoản để tích hợp, hoặc nhập CCCD/MST khi ký.',
       );
+    }
+
+    if (isDemoSmartCaUserId(userId)) {
+      return demoSimulateSmartCaSign({
+        providerMeta,
+        smartCaUsername: userId,
+        documentHash,
+        signer,
+        docId,
+      });
     }
 
     if (!isVnptSmartCaConfigured()) {

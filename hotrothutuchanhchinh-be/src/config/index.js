@@ -70,6 +70,26 @@ export default {
     clientId: (process.env.SMARTCA_CLIENT_ID || '').trim(),
     clientSecret: (process.env.SMARTCA_CLIENT_SECRET || process.env.CA_API_KEY || '').trim(),
     mobileCode: (process.env.SMARTCA_MOBILE_CODE || '').trim(),
+    /**
+     * Mã CCCD/MST mô phỏng quy trình ký VNPT SmartCA (không gọi API VNPT thật, delay mô phỏng 10s).
+     * Khi vận hành chính thức, đặt SMARTCA_DEMO_USER_IDS=off trong .env để tắt hoàn toàn.
+     */
+    demoUserIds: (() => {
+      const raw = process.env.SMARTCA_DEMO_USER_IDS;
+      if (raw !== undefined) {
+        const trimmed = String(raw).trim();
+        if (!trimmed || /^(off|false|none|0)$/i.test(trimmed)) return [];
+        return trimmed
+          .split(',')
+          .map((s) => s.trim().replace(/[\s.-]/g, ''))
+          .filter(Boolean);
+      }
+      return ['001122334455', '00112233445566778899'];
+    })(),
+    demoDelayMs: (() => {
+      const parsed = parseInt(process.env.SMARTCA_DEMO_DELAY_MS ?? '10000', 10);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.min(60_000, parsed) : 10_000;
+    })(),
   },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,

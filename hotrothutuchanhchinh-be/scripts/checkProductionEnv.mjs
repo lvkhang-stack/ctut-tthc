@@ -25,6 +25,14 @@ console.log(
 console.log(`Email (Brevo/SMTP)  : ${summary.emailReady ? 'OK' : 'CHƯA CẤU HÌNH'}`);
 console.log(`VNPT SmartCA (live) : ${summary.smartCaReady ? 'OK' : 'CHƯA CẤU HÌNH'}`);
 console.log(`Ký số giả lập (Mock): ${summary.allowMockSignatures ? 'ĐANG BẬT' : 'ĐÃ KHÓA (an toàn production)'}`);
+const demoIds = config.smartCa?.demoUserIds || [];
+console.log(
+  `SmartCA Demo ID     : ${
+    demoIds.length
+      ? `ĐANG BẬT (${demoIds.join(', ')}, delay ${Math.round((config.smartCa?.demoDelayMs ?? 10000) / 1000)}s — đặt SMARTCA_DEMO_USER_IDS=off khi vận hành chính thức)`
+      : 'ĐÃ TẮT'
+  }`,
+);
 console.log(`LibreOffice (PDF)   : ${summary.libreOfficeReady ? 'OK' : 'CHƯA CÀI'}`);
 console.log('');
 

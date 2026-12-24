@@ -1351,10 +1351,17 @@ export const bulkProcess = async (
   const batchId = ids.length > 1 ? `BATCH-${Date.now()}-${crypto.randomBytes(3).toString('hex')}` : null;
   const batchHandledAt = new Date();
 
-  // Ký lô 1 lần xác nhận trên VNPT SmartCA khi chọn từ 2 hồ sơ trở lên
+  // Ký lô 1 lần xác nhận trên VNPT SmartCA khi chọn từ 2 hồ sơ trở lên (gồm cả mã mô phỏng demo)
   if (processAction === 'sign' && signature?.provider === 'smartca_vnpt' && ids.length > 1) {
     const { isVnptSmartCaConfigured } = await import('../signatures/vnptSmartCa.client.js');
-    if (isVnptSmartCaConfigured()) {
+    const { isDemoSmartCaUserId } = await import('../signatures/caAdapter.js');
+    let useBatchSmartCa =
+      isVnptSmartCaConfigured() || isDemoSmartCaUserId(signature?.smartCaUsername);
+    if (!useBatchSmartCa && user?.id) {
+      const staffSmartCa = await User.findById(user.id).select('smartCaUserId').lean();
+      useBatchSmartCa = isDemoSmartCaUserId(staffSmartCa?.smartCaUserId);
+    }
+    if (useBatchSmartCa) {
       const { signSubmissionsBatch } = await import('../signatures/signature.service.js');
       const batch = await signSubmissionsBatch(ids, user, {
         ...signature,

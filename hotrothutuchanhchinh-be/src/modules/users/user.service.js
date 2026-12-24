@@ -904,10 +904,14 @@ const assertStaffCanLinkSmartCa = (user) => {
   }
 };
 
-const assertValidSmartCaUserId = (raw) => {
+const assertValidSmartCaUserId = async (raw) => {
   const id = normalizeSmartCaUserId(raw);
   if (!id) {
     throw new ValidationError('Vui lòng nhập CCCD hoặc MST thuê bao VNPT SmartCA');
+  }
+  const { isDemoSmartCaUserId } = await import('../signatures/caAdapter.js');
+  if (isDemoSmartCaUserId(id)) {
+    return id;
   }
   if (!/^\d{9,13}$/.test(id)) {
     throw new ValidationError('CCCD/MST SmartCA không hợp lệ (9–13 chữ số)');
@@ -922,8 +926,9 @@ export const verifyAndLinkMySmartCa = async (userId, body = {}) => {
   const user = await userRepository.findById(userId);
   assertStaffCanLinkSmartCa(user);
 
-  const smartCaUserId = assertValidSmartCaUserId(body.smartCaUserId ?? body.userId);
+  const smartCaUserId = await assertValidSmartCaUserId(body.smartCaUserId ?? body.userId);
 
+  const { isDemoSmartCaUserId } = await import('../signatures/caAdapter.js');
   const {
     getCertificate,
     pickCertificateSerial,
@@ -936,7 +941,10 @@ export const verifyAndLinkMySmartCa = async (userId, body = {}) => {
   let certSerial = '';
   const preferredSerial = String(body.smartCaCertSerial || body.serialNumber || '').trim();
 
-  if (isVnptSmartCaConfigured()) {
+  if (isDemoSmartCaUserId(smartCaUserId)) {
+    certSerial = 'DEMO-SMARTCA-2026';
+    certSubject = `CN=${user.fullName}, O=TRƯỜNG ĐẠI HỌC KỸ THUẬT - CÔNG NGHỆ CẦN THƠ (MÔ PHỎNG), C=VN`;
+  } else if (isVnptSmartCaConfigured()) {
     const certData = await getCertificate(smartCaUserId);
     const picked = selectSignerCertificate(certData, preferredSerial);
     certSerial = picked.serial || pickCertificateSerial(certData);
