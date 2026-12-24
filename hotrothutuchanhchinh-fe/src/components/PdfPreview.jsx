@@ -180,9 +180,22 @@ export default function PdfPreview({ blob }) {
 
     if (error) {
         return (
-            <div className="pdf-preview-message pdf-preview-error" role="alert">
-                <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                <span>{error}</span>
+            <div className="pdf-preview-message pdf-preview-error" role="alert" style={{ flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>{error}</span>
+                </div>
+                {blob && (
+                    <button
+                        type="button"
+                        className="pdf-preview-page-button"
+                        style={{ width: 'auto', padding: '6px 14px', gap: 6, fontSize: '0.85rem', fontWeight: 600 }}
+                        onClick={handleOpenInNewTab}
+                    >
+                        <i className="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+                        <span>Mở PDF trực tiếp ở tab mới</span>
+                    </button>
+                )}
             </div>
         );
     }

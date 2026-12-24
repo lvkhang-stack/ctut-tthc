@@ -17,6 +17,21 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, './src'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Đổi đuôi .mjs (như pdf.worker.min.mjs) sang .js để mọi máy chủ Nginx/Apache
+          // luôn trả đúng MIME application/javascript và tránh cache .mjs lỗi trên trình duyệt.
+          assetFileNames: (assetInfo) => {
+            const assetName = assetInfo.name || '';
+            if (assetName.endsWith('.mjs')) {
+              return 'assets/[name]-[hash].js';
+            }
+            return 'assets/[name]-[hash][extname]';
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {
