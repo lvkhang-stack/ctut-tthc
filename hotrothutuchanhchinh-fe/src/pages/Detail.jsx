@@ -24,6 +24,7 @@ import {
     evaluateNvqsEligibility,
     PROFILE_LOCKED_FIELDS,
     resolveNvqsEligibilityKind,
+    SYSTEM_DATE_LOCKED_FIELDS,
 } from '../constants/nvqsBangMa';
 import {
     applyStemDerivedFields,
@@ -1108,6 +1109,7 @@ export default function Detail({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
+        if (SYSTEM_DATE_LOCKED_FIELDS.has(name)) return;
         invalidatePreview();
         clearMissingField(name);
 
@@ -1245,6 +1247,7 @@ export default function Detail({
     };
 
     const handleCombinedDateChange = (group, e) => {
+        if (SYSTEM_DATE_LOCKED_FIELDS.has(group?.day)) return;
         const [year = '', month = '', day = ''] = e.target.value.split('-');
         invalidatePreview();
         clearMissingField(group.day);
@@ -1386,6 +1389,13 @@ export default function Detail({
                             <h4 className="card-box-title">
                                 <i className="fa-solid fa-file-waveform"></i> {loaiDon?.tenDon || ''}
                             </h4>
+
+                            <div className="detail-form-legend">
+                                <i className="fa-solid fa-circle-info" aria-hidden="true" />
+                                <span>
+                                    Các trường có biểu tượng khóa (<i className="fa-solid fa-lock" style={{ fontSize: '0.72rem', color: '#64748b' }} />) được đồng bộ tự động từ hồ sơ sinh viên và ngày hệ thống. Vui lòng kiểm tra và điền đầy đủ các mục có dấu <strong style={{ color: '#dc2626' }}>*</strong>.
+                                </span>
+                            </div>
 
                             {cooldownStatus && cooldownStatus.allowed === false && (
                                 <div
@@ -1971,8 +1981,8 @@ export default function Detail({
                                     data-field-error={missingFieldKeys.has('TRANG_THAI_KHAC') || undefined}
                                 >
                                     <span className="detail-label">
-                                        <span>Trạng thái học tập</span>
-                                        <span className="detail-edit-badge">Chọn / Nhập</span>
+                                        Trạng thái học tập
+                                        <span className="detail-required-star" aria-hidden="true">*</span>
                                     </span>
                                     <div className="lam-don-dropdown">
                                         <i className="fa-solid fa-user-graduate lam-don-dropdown-icon" />
@@ -2026,14 +2036,31 @@ export default function Detail({
                                 .filter((item) => !combinedDateFields.has(item.placeHolder) || combinedDateGroups[item.placeHolder])
                                 .filter((item) => !combinedMonthYearFields.has(item.placeHolder) || combinedMonthYearGroups[item.placeHolder])
                                 .map((item) => {
+                                    const isSystemDateLocked = SYSTEM_DATE_LOCKED_FIELDS.has(item.placeHolder);
                                     const isAutoComputedReadOnly =
                                         item.placeHolder === 'HOC_PHI_CON_LAI' ||
                                         item.placeHolder === 'TONG_HOC_PHI_DA_NOP' ||
                                         item.placeHolder === 'MA_NGANH_THAY_DOI' ||
                                         (item.placeHolder === 'HOC_PHI_THANG' && isTuitionLockedByOffice);
                                     const isProfileReadOnly = isLockedProfileField(item.placeHolder);
+                                    const isReadOnlyField = isSystemDateLocked || isAutoComputedReadOnly || isProfileReadOnly;
+                                    const isRequiredEditable =
+                                        !isReadOnlyField &&
+                                        !optionalPlaceholderFields.has(item.placeHolder) &&
+                                        !item.placeHolder.includes('%');
                                     const todayIso = new Date().toISOString().slice(0, 10);
                                     const maxDobIso = `${new Date().getFullYear() - 15}-12-31`;
+                                    const systemDateDisplay = (() => {
+                                        if (!isSystemDateLocked) return '';
+                                        const group = combinedDateGroups[item.placeHolder];
+                                        if (group) {
+                                            const iso = getCombinedDateValue(formData, group);
+                                            if (iso) return toDisplayDateValue(iso);
+                                            const now = new Date();
+                                            return `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+                                        }
+                                        return formData[item.placeHolder] || '';
+                                    })();
                                     return (
                                 <div
                                     className={`detail-group ${missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) ? 'detail-group-error' : ''}`}
@@ -2041,19 +2068,9 @@ export default function Detail({
                                     key={item._id}
                                 >
                                     <span className="detail-label">
-                                        <span>{labelMapping[item.placeHolder] || item.moTa}</span>
-                                        {isAutoComputedReadOnly ? (
-                                            <span className="detail-lock-badge" title="Hệ thống tự động tính">
-                                                <i className="fa-solid fa-lock" /> Tự tính
-                                            </span>
-                                        ) : isProfileReadOnly ? (
-                                            <span className="detail-lock-badge" title="Đã lấy từ hồ sơ sinh viên, không cần nhập tay">
-                                                <i className="fa-solid fa-lock" /> Từ hồ sơ
-                                            </span>
-                                        ) : (
-                                            <span className="detail-edit-badge">
-                                                {optionalPlaceholderFields.has(item.placeHolder) ? 'Tùy chọn' : 'Nhập liệu'}
-                                            </span>
+                                        {labelMapping[item.placeHolder] || item.moTa}
+                                        {isRequiredEditable && (
+                                            <span className="detail-required-star" aria-hidden="true">*</span>
                                         )}
                                     </span>
 
@@ -2072,16 +2089,32 @@ export default function Detail({
                                             }}
                                             style={{ width: '100%' }}
                                         />
+                                    ) : isSystemDateLocked ? (
+                                        <div className="detail-readonly-wrap">
+                                            <input
+                                                type="text"
+                                                name={item.placeHolder}
+                                                className="detail-value-box is-readonly"
+                                                value={systemDateDisplay}
+                                                readOnly
+                                                title="Ngày lập đơn được khóa theo ngày hiện tại của hệ thống"
+                                                style={{ width: '100%' }}
+                                            />
+                                            <i className="fa-solid fa-lock detail-readonly-icon" aria-hidden="true" />
+                                        </div>
                                     ) : isProfileReadOnly ? (
-                                        <input
-                                            type="text"
-                                            name={item.placeHolder}
-                                            className="detail-value-box is-readonly"
-                                            value={formData[item.placeHolder] || ''}
-                                            readOnly
-                                            title="Đã lấy từ hồ sơ sinh viên (liên hệ Phòng CTCT-QLSV-KN nếu cần cập nhật)"
-                                            style={{ width: '100%' }}
-                                        />
+                                        <div className="detail-readonly-wrap">
+                                            <input
+                                                type="text"
+                                                name={item.placeHolder}
+                                                className="detail-value-box is-readonly"
+                                                value={formData[item.placeHolder] || ''}
+                                                readOnly
+                                                title="Dữ liệu đồng bộ từ hồ sơ sinh viên (liên hệ Phòng CTCT-QLSV-KN nếu cần cập nhật)"
+                                                style={{ width: '100%' }}
+                                            />
+                                            <i className="fa-solid fa-lock detail-readonly-icon" aria-hidden="true" />
+                                        </div>
                                     ) : combinedDateGroups[item.placeHolder] ? (
                                         <DisplayDateInput
                                             name={item.placeHolder}
@@ -2284,23 +2317,26 @@ export default function Detail({
                                         </div>
                                      ) : item.placeHolder === 'HOC_PHI_CON_LAI' || item.placeHolder === 'TONG_HOC_PHI_DA_NOP' || item.placeHolder === 'MA_NGANH_THAY_DOI' || (item.placeHolder === 'HOC_PHI_THANG' && isTuitionLockedByOffice) ? (
                                         <div style={{ width: '100%' }}>
-                                            <input
-                                                type="text"
-                                                name={item.placeHolder}
-                                                className="detail-value-box is-readonly"
-                                                value={formData[item.placeHolder] || ''}
-                                                readOnly
-                                                title={
-                                                    item.placeHolder === 'HOC_PHI_THANG'
-                                                        ? 'Mức học phí quy định do Phòng CTCT-QLSV-KN cập nhật vào khoảng tháng 8 hằng năm'
-                                                        : item.placeHolder === 'HOC_PHI_CON_LAI'
-                                                            ? 'Tự tính = Học phí quy định − (Hỗ trợ tài chính + Học bổng + Miễn giảm khác)'
-                                                            : item.placeHolder === 'TONG_HOC_PHI_DA_NOP'
-                                                                ? 'Hệ thống tự tính theo ngày nhập học (toàn khóa 52 tháng)'
-                                                                : undefined
-                                                }
-                                                style={{ width: '100%', fontWeight: 600 }}
-                                            />
+                                            <div className="detail-readonly-wrap">
+                                                <input
+                                                    type="text"
+                                                    name={item.placeHolder}
+                                                    className="detail-value-box is-readonly"
+                                                    value={formData[item.placeHolder] || ''}
+                                                    readOnly
+                                                    title={
+                                                        item.placeHolder === 'HOC_PHI_THANG'
+                                                            ? 'Mức học phí quy định do Phòng CTCT-QLSV-KN cập nhật vào khoảng tháng 8 hằng năm'
+                                                            : item.placeHolder === 'HOC_PHI_CON_LAI'
+                                                                ? 'Tự tính = Học phí quy định − (Hỗ trợ tài chính + Học bổng + Miễn giảm khác)'
+                                                                : item.placeHolder === 'TONG_HOC_PHI_DA_NOP'
+                                                                    ? 'Hệ thống tự tính theo ngày nhập học (toàn khóa 52 tháng)'
+                                                                    : undefined
+                                                    }
+                                                    style={{ width: '100%', fontWeight: 600 }}
+                                                />
+                                                <i className="fa-solid fa-lock detail-readonly-icon" aria-hidden="true" />
+                                            </div>
                                             {stemLoanKind && item.placeHolder === 'HOC_PHI_CON_LAI' && (() => {
                                                 const gross = parseVndAmount(formData.HOC_PHI_THANG);
                                                 const support = parseVndAmount(formData.HO_TRO_TAI_CHINH);

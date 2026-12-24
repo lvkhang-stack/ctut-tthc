@@ -381,9 +381,31 @@ const parseStrictDdMmYyyy = (raw) => {
   return { day, month, year, date: d };
 };
 
+const getVietnamSystemDateParts = (now = new Date()) => {
+  const vn = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const dd = String(vn.getUTCDate()).padStart(2, '0');
+  const mm = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = String(vn.getUTCFullYear());
+  return { dd, mm, yyyy, dmy: `${dd}/${mm}/${yyyy}` };
+};
+
 const normalizeAndValidateSubmissionFields = (fields = {}) => {
   const next = { ...fields };
   const currentYear = new Date().getFullYear();
+
+  // Khóa cứng ngày làm đơn theo ngày hệ thống (UTC+7 Việt Nam) — không cho sửa từ client
+  const sys = getVietnamSystemDateParts();
+  const hasSplitSubmissionDate = 'THANG_LAM_DON' in next || 'NAM_LAM_DON' in next;
+  if ('NGAY_LAM_DON' in next) {
+    next.NGAY_LAM_DON = hasSplitSubmissionDate ? sys.dd : sys.dmy;
+  }
+  if ('THANG_LAM_DON' in next) next.THANG_LAM_DON = sys.mm;
+  if ('NAM_LAM_DON' in next) next.NAM_LAM_DON = sys.yyyy;
+  if ('NGAY_HIEN_TAI' in next) next.NGAY_HIEN_TAI = sys.dmy;
+  if ('THANG_HIEN_TAI' in next) next.THANG_HIEN_TAI = sys.mm;
+  if ('NAM_HIEN_TAI' in next) next.NAM_HIEN_TAI = sys.yyyy;
+  if ('NGAY_NAY' in next) next.NGAY_NAY = sys.dmy;
+  if ('NGAY_GUI_DON' in next) next.NGAY_GUI_DON = sys.dmy;
 
   // Chuẩn hóa ngày ISO (YYYY-MM-DD) sang dd/mm/yyyy
   for (const key of DATE_FIELD_KEYS) {

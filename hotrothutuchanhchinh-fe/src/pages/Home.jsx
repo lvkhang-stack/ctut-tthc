@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { profileApi } from '../services/profileApi';
 import { API_BASE_URL } from '../services/http';
 import { evaluateNvqsEligibility, resolveNvqsEligibilityKind } from '../constants/nvqsBangMa';
+import { evaluateStemMajorEligibility, resolveStemLoanKind } from '../constants/stemLoan';
 import { useBranding } from '../constants/branding';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
@@ -67,7 +68,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
         }
     }, [procedurePage, totalProcedurePages]);
 
-    const handleProcedureClick = (loaiDon) => {
+    const handleProcedureClick = async (loaiDon) => {
         if (loaiDon?.isActive === false) {
             showAlert?.(
                 'Đơn đang khóa',
@@ -92,12 +93,36 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
             return;
         }
 
+        const needsEligibilityCheck =
+            Boolean(resolveNvqsEligibilityKind(loaiDon)) || Boolean(resolveStemLoanKind(loaiDon));
+        let activeProfile = studentProfile;
+        if (needsEligibilityCheck && !activeProfile) {
+            try {
+                activeProfile = await profileApi.getMyProfile();
+                setStudentProfile(activeProfile);
+            } catch {
+                activeProfile = null;
+            }
+        }
+
         if (resolveNvqsEligibilityKind(loaiDon)) {
-            const check = evaluateNvqsEligibility(loaiDon, studentProfile);
+            const check = evaluateNvqsEligibility(loaiDon, activeProfile);
             if (!check.allowed) {
                 showAlert?.(
                     'Không đủ điều kiện',
                     check.message || 'Bạn không đủ điều kiện nộp mẫu đơn này.',
+                    'warning',
+                );
+                return;
+            }
+        }
+
+        if (resolveStemLoanKind(loaiDon)) {
+            const stemCheck = evaluateStemMajorEligibility(loaiDon, activeProfile);
+            if (!stemCheck.allowed) {
+                showAlert?.(
+                    'Không thuộc đối tượng vay vốn STEM',
+                    stemCheck.message || 'Bạn chưa đủ điều kiện nộp biểu mẫu vay vốn STEM này.',
                     'warning',
                 );
                 return;

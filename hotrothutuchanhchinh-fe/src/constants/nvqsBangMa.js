@@ -196,6 +196,18 @@ export const BANG_MA_DERIVED_FIELDS = new Set([
   'THOI_GIAN_TOT_NGHIEP',
 ]);
 
+/** Ngày làm đơn / ngày hệ thống — luôn khóa cứng theo ngày hiện tại của hệ thống */
+export const SYSTEM_DATE_LOCKED_FIELDS = new Set([
+  'NGAY_LAM_DON',
+  'THANG_LAM_DON',
+  'NAM_LAM_DON',
+  'NGAY_HIEN_TAI',
+  'THANG_HIEN_TAI',
+  'NAM_HIEN_TAI',
+  'NGAY_NAY',
+  'NGAY_GUI_DON',
+]);
+
 /** Field lấy từ hồ sơ / hệ thống — khóa nếu đã có sẵn trong hồ sơ SV (tự mở cho nhập nếu hồ sơ còn trống) */
 export const PROFILE_LOCKED_FIELDS = new Set([
   'HO_TEN',
