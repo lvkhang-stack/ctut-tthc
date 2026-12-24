@@ -2101,6 +2101,130 @@ const isQd50ConfirmationDocument = (xml) =>
 const isCleanLayoutTemplate = (xml) =>
   xml.includes('CTUT_CLEAN_LAYOUT_V2') || xml.includes('CTUT_PRESERVE_ORIGINAL');
 
+const MINIMAL_TRAILING_SPACER_P =
+  '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>' +
+  '<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
+
+const isBlankParagraphXml = (paragraph) => {
+  if (/<w:drawing\b|<w:pict\b|<mc:AlternateContent\b|<w:br\b[^>]*w:type="page"/i.test(paragraph)) {
+    return false;
+  }
+  return paragraphPlainText(paragraph).length === 0;
+};
+
+/**
+ * Chuẩn hóa nhẹ các mẫu STEM QĐ 29/2025 & mẫu chuẩn sẵn (không phá bố cục gốc):
+ * 1. Nới hộp "Phụ lục 1/2 - Kèm theo Quyết định số 29/2025/QĐ-TTg" khi hộp quá hẹp (~5.2cm)
+ *    và đổi font theme majorHAnsi sang Times New Roman (Liberation Serif trên Linux) để không
+ *    bị rớt chữ "định" xuống dòng riêng.
+ * 2. Bỏ các dòng trống thừa sau tên người ký trong bảng chữ ký và các đoạn trống thừa
+ *    sau bảng cuối trước <w:sectPr> để không sinh thêm trang trắng cuối file PDF.
+ * 3. Thay các dòng Enter trống đẩy trang trước "2. Điều kiện vay vốn" bằng pageBreakBefore chuẩn.
+ */
+const sanitizeStemAndCleanXml = (xml) => {
+  let next = xml;
+
+  // 1. Nới hộp Phụ lục QĐ 29/2025 nếu bề rộng nhỏ hơn 2.300.000 EMU (~6.4 cm)
+  next = next.replace(/<mc:AlternateContent[\s\S]*?<\/mc:AlternateContent>/g, (block) => {
+    const plain = paragraphPlainText(block);
+    if (!/Phụ\s*lục\s*[12].*29\/2025\/QĐ-TTg/i.test(plain)) return block;
+    let updated = block;
+    const extMatch = updated.match(/<wp:extent\s+cx="(\d+)"\s+cy="(\d+)"\/>/);
+    const oldCx = extMatch ? Number(extMatch[1]) : 0;
+    const targetCx = 2362200; // 186pt (~6.56 cm)
+    if (oldCx > 0 && oldCx < 2300000) {
+      const deltaEmu = targetCx - oldCx;
+      const deltaPt = deltaEmu / 12700;
+      updated = updated.replace(
+        /(<wp:positionH\b[^>]*>\s*<wp:posOffset>)(-?\d+)(<\/wp:posOffset>\s*<\/wp:positionH>)/,
+        (_m, pre, val, post) => `${pre}${Math.max(0, Number(val) - deltaEmu)}${post}`,
+      );
+      updated = updated.replace(
+        new RegExp(`cx="${oldCx}"\\s+cy="\\d+"`, 'g'),
+        `cx="${targetCx}" cy="520000"`,
+      );
+      updated = updated.replace(/<wp14:sizeRelV\b[\s\S]*?<\/wp14:sizeRelV>/g, '');
+      updated = updated.replace(/margin-left:([\d.]+)pt/g, (_m, v) =>
+        `margin-left:${Math.max(0, Number(v) - deltaPt).toFixed(2)}pt`,
+      );
+      updated = updated.replace(/width:[\d.]+pt/g, 'width:186pt');
+      updated = updated.replace(/height:[\d.]+pt/g, 'height:41pt');
+    }
+    updated = updated.replace(
+      /<w:rFonts\b[^>]*majorHAnsi[^>]*\/>/g,
+      '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',
+    );
+    updated = updated.replace(/<w:jc w:val="right"\/>/g, '<w:jc w:val="center"/>');
+    updated = updated.replace(/Quyết định <\/w:t>/g, 'Quyết định</w:t>');
+    return updated;
+  });
+
+  // 2. Thay 2+ dòng trống đẩy trang ngay trước "2. Điều kiện vay vốn" bằng pageBreakBefore
+  const allParagraphs = [...next.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)];
+  const sec2Idx = allParagraphs.findIndex((m) =>
+    /^2\.\s*Điều\s*kiện\s*vay\s*vốn/i.test(paragraphPlainText(m[0])),
+  );
+  if (sec2Idx > 0) {
+    let cutStart = allParagraphs[sec2Idx].index;
+    let removed = 0;
+    for (let i = sec2Idx - 1; i >= 0; i -= 1) {
+      const endOfP = allParagraphs[i].index + allParagraphs[i][0].length;
+      if (endOfP !== cutStart) break;
+      if (!isBlankParagraphXml(allParagraphs[i][0])) break;
+      cutStart = allParagraphs[i].index;
+      removed += 1;
+    }
+    if (removed >= 2) {
+      let sec2P = allParagraphs[sec2Idx][0];
+      if (!sec2P.includes('<w:pageBreakBefore')) {
+        sec2P = sec2P.replace(/<w:pPr\b([^>]*)>/, '<w:pPr$1><w:pageBreakBefore/>');
+      }
+      next =
+        next.slice(0, cutStart) +
+        sec2P +
+        next.slice(allParagraphs[sec2Idx].index + allParagraphs[sec2Idx][0].length);
+    }
+  }
+
+  // 3. Cắt các đoạn trống thừa sau tên người ký trong các ô của bảng chữ ký cuối cùng
+  const lastTblStart = next.lastIndexOf('<w:tbl');
+  const lastTblEnd = next.lastIndexOf('</w:tbl>');
+  if (lastTblStart !== -1 && lastTblEnd > lastTblStart) {
+    const tbl = next.slice(lastTblStart, lastTblEnd + 8);
+    if (/NGƯỜI HỌC|HIỆU TRƯỞNG|XÁC NHẬN/i.test(paragraphPlainText(tbl))) {
+      const trimmedTbl = tbl.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (tc) => {
+        const ps = [...tc.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)];
+        if (ps.length <= 1) return tc;
+        let lastNonBlank = -1;
+        for (let i = ps.length - 1; i >= 0; i -= 1) {
+          if (!isBlankParagraphXml(ps[i][0])) {
+            lastNonBlank = i;
+            break;
+          }
+        }
+        if (lastNonBlank === -1 || lastNonBlank === ps.length - 1) return tc;
+        const cutPos = ps[lastNonBlank].index + ps[lastNonBlank][0].length;
+        const closeIdx = tc.lastIndexOf('</w:tc>');
+        return tc.slice(0, cutPos) + tc.slice(closeIdx);
+      });
+      next = next.slice(0, lastTblStart) + trimmedTbl + next.slice(lastTblEnd + 8);
+    }
+  }
+
+  // 4. Thu gọn toàn bộ các đoạn trống sau bảng cuối trước <w:sectPr> thành 1 dòng 1pt
+  const finalTblEnd = next.lastIndexOf('</w:tbl>');
+  const sectIdx = next.lastIndexOf('<w:sectPr');
+  if (finalTblEnd !== -1 && sectIdx > finalTblEnd) {
+    const between = next.slice(finalTblEnd + 8, sectIdx);
+    const trailingPs = between.match(/<w:p\b[\s\S]*?<\/w:p>/g) || [];
+    if (trailingPs.length > 0 && trailingPs.every(isBlankParagraphXml)) {
+      next = next.slice(0, finalTblEnd + 8) + MINIMAL_TRAILING_SPACER_P + next.slice(sectIdx);
+    }
+  }
+
+  return next;
+};
+
 /**
  * Normalize a filled DOCX buffer before LibreOffice PDF export so Windows templates
  * keep letterhead layout on Linux (Liberation fonts + printable width).
@@ -2111,24 +2235,36 @@ export const normalizeDocxForPdfExport = (docxBuffer) => {
 
   // Mẫu STEM QĐ 29/2025, Giấy xác nhận QĐ 50/2026 và các mẫu chuẩn CTUT_CLEAN_LAYOUT_V2
   // đã được dàn trang sạch (bảng không viền căn cột, quốc hiệu/khung phụ lục, khối ký) cho cả
-  // Microsoft Word và Linux LibreOffice: chỉ map font khi Linux chưa có Times New Roman.
+  // Microsoft Word và Linux LibreOffice: chỉ chuẩn hóa hộp phụ lục + bỏ dòng trống thừa + map font khi Linux chưa có Times New Roman.
   if (
     isStemQ29Document(mainDocXml) ||
     isQd50ConfirmationDocument(mainDocXml) ||
     isCleanLayoutTemplate(mainDocXml)
   ) {
-    if (timesFontInstalled()) {
-      return Buffer.from(docxBuffer);
+    const hasTimes = timesFontInstalled();
+    const sanitizedMain = sanitizeStemAndCleanXml(mainDocXml);
+    const finalMain = hasTimes ? sanitizedMain : applyFontMap(sanitizedMain);
+    let modified = finalMain !== mainDocXml;
+    if (modified) {
+      zip.file('word/document.xml', finalMain);
     }
-    const fontOnlyNames = Object.keys(zip.files).filter(
-      (name) => name.startsWith('word/') && name.endsWith('.xml'),
-    );
-    for (const name of fontOnlyNames) {
-      const entry = zip.files[name];
-      if (!entry || entry.dir) continue;
-      const original = entry.asText();
-      const updated = applyFontMap(original);
-      if (updated !== original) zip.file(name, updated);
+    if (!hasTimes) {
+      const fontOnlyNames = Object.keys(zip.files).filter(
+        (name) => name.startsWith('word/') && name.endsWith('.xml') && name !== 'word/document.xml',
+      );
+      for (const name of fontOnlyNames) {
+        const entry = zip.files[name];
+        if (!entry || entry.dir) continue;
+        const original = entry.asText();
+        const updated = applyFontMap(original);
+        if (updated !== original) {
+          zip.file(name, updated);
+          modified = true;
+        }
+      }
+    }
+    if (!modified) {
+      return Buffer.from(docxBuffer);
     }
     return Buffer.from(zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' }));
   }
