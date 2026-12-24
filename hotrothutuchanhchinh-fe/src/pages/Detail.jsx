@@ -921,12 +921,55 @@ export default function Detail({
         return true;
     };
 
+    const scrollToFirstFieldError = () => {
+        requestAnimationFrame(() => {
+            document.querySelector('[data-field-error="true"]')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
+        });
+    };
+
+    const validateAllSubmissionConstraints = () => {
+        if (stepsMissing) {
+            toast.warning('Mẫu đơn chưa có quy trình phê duyệt nên chưa thể xem trước hoặc nộp.');
+            return false;
+        }
+        if (!validateRequiredFormData()) return false;
+
+        if (evidenceRequired && evidenceFiles.length === 0) {
+            setMissingFieldKeys(new Set(['MINH_CHUNG']));
+            scrollToFirstFieldError();
+            toast.warning(
+                stemY1Condition === 'grade12_scores'
+                    ? 'Vui lòng đính kèm minh chứng bảng điểm lớp 12 (PDF hoặc ảnh) trước khi xem trước PDF.'
+                    : 'Sinh viên năm nhất vay vốn STEM bắt buộc tải lên minh chứng kết quả học tập 3 năm THPT (học bạ / bảng điểm, PDF hoặc ảnh) trước khi xem trước PDF.',
+            );
+            return false;
+        }
+
+        if (requiresStudentSignature) {
+            if (inlineSignMethod === 'smartca') {
+                if (!isSmartCaIdValid) {
+                    setMissingFieldKeys(new Set(['CHU_KY_SV']));
+                    scrollToFirstFieldError();
+                    toast.warning('Vui lòng nhập số CCCD/MST thuê bao VNPT SmartCA hợp lệ (9–13 chữ số) trước khi xem trước PDF.');
+                    return false;
+                }
+            } else if (!inlineUploadedSigFile && !inlineDrawnDataUrl) {
+                setMissingFieldKeys(new Set(['CHU_KY_SV']));
+                scrollToFirstFieldError();
+                toast.warning('Vui lòng ký tay hoặc tải ảnh chữ ký Người học trước khi xem trước PDF.');
+                return false;
+            }
+        }
+
+        setMissingFieldKeys(new Set());
+        return true;
+    };
+
     const runPreviewRequest = async () => {
         if (!loaiDon) return;
-        if (requiresStudentSignature && inlineSignMethod === 'smartca' && !isSmartCaIdValid) {
-            toast.warning('Vui lòng nhập số CCCD/MST thuê bao VNPT SmartCA hợp lệ (9–13 chữ số) trước khi xem trước PDF.');
-            return;
-        }
         const previewRequestId = ++previewRequestIdRef.current;
         try {
             setHasPreviewed(false);
@@ -958,24 +1001,16 @@ export default function Detail({
 
     const handlePreview = async () => {
         if (!loaiDon) return;
+        if (!validateAllSubmissionConstraints()) return;
         if (hasPreviewed && previewBlob) {
             setPreviewModalOpen(true);
             return;
         }
-        if (!validateRequiredFormData()) return;
         await runPreviewRequest();
     };
 
     const handleSubmitClick = async () => {
-        if (stepsMissing) {
-            toast.warning('Mẫu đơn chưa có quy trình phê duyệt nên chưa thể nộp.');
-            return;
-        }
-        if (!validateRequiredFormData()) return;
-        if (evidenceRequired && evidenceFiles.length === 0) {
-            toast.warning('Sinh viên năm nhất vay vốn STEM bắt buộc tải lên minh chứng kết quả học tập 3 năm THPT (học bạ / bảng điểm, PDF hoặc ảnh).');
-            return;
-        }
+        if (!validateAllSubmissionConstraints()) return;
         if (!hasPreviewed || !previewBlob) {
             toast.warning('Vui lòng xem trước PDF trước khi nộp đơn.');
             return;
@@ -1864,13 +1899,20 @@ export default function Detail({
 
                             {stemLoanKind === 'stem_first' && (
                                 <div
+                                    data-field-error={missingFieldKeys.has('MINH_CHUNG') ? 'true' : undefined}
                                     className={`detail-group ${evidenceRequired && evidenceFiles.length === 0 ? 'detail-group-evidence' : ''}`}
                                     style={{
                                         margin: '0 0 16px',
                                         padding: '12px 14px',
                                         borderRadius: 8,
-                                        background: evidenceRequired ? '#fffbeb' : '#f8fafc',
-                                        border: `1px solid ${evidenceRequired ? '#fcd34d' : '#e2e8f0'}`,
+                                        background: missingFieldKeys.has('MINH_CHUNG')
+                                            ? '#fef2f2'
+                                            : evidenceRequired ? '#fffbeb' : '#f8fafc',
+                                        border: `1.5px solid ${
+                                            missingFieldKeys.has('MINH_CHUNG')
+                                                ? '#dc2626'
+                                                : evidenceRequired ? '#fcd34d' : '#e2e8f0'
+                                        }`,
                                     }}
                                 >
                                     <span className="detail-label" style={{ display: 'block', marginBottom: 8 }}>
@@ -1891,6 +1933,12 @@ export default function Detail({
                                             const picked = Array.from(e.target.files || []);
                                             e.target.value = '';
                                             if (!picked.length) return;
+                                            setMissingFieldKeys((prev) => {
+                                                if (!prev.has('MINH_CHUNG')) return prev;
+                                                const next = new Set(prev);
+                                                next.delete('MINH_CHUNG');
+                                                return next;
+                                            });
                                             setEvidenceFiles((prev) => {
                                                 const merged = [...prev];
                                                 for (const f of picked) {
@@ -2441,17 +2489,18 @@ export default function Detail({
                             </div>
                             {requiresStudentSignature && (
                                 <div
+                                    data-field-error={missingFieldKeys.has('CHU_KY_SV') ? 'true' : undefined}
                                     style={{
                                         marginTop: 14,
                                         padding: '14px',
                                         borderRadius: 8,
-                                        background: '#f8fafc',
-                                        border: '1px solid #cbd5e1',
+                                        background: missingFieldKeys.has('CHU_KY_SV') ? '#fef2f2' : '#f8fafc',
+                                        border: `1.5px solid ${missingFieldKeys.has('CHU_KY_SV') ? '#dc2626' : '#cbd5e1'}`,
                                     }}
                                 >
                                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a', marginBottom: 8 }}>
                                         <i className="fa-solid fa-signature" style={{ marginRight: 6, color: '#0b5ed7' }} />
-                                        Chữ ký Người học
+                                        Chữ ký Người học <span className="detail-required-star" aria-hidden="true">*</span>
                                     </div>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 10, fontSize: '0.86rem' }}>
                                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
@@ -2502,6 +2551,12 @@ export default function Detail({
                                                         maxLength={13}
                                                         onChange={(e) => {
                                                             setStudentSmartCaId(e.target.value.replace(/\D/g, '').slice(0, 13));
+                                                            setMissingFieldKeys((prev) => {
+                                                                if (!prev.has('CHU_KY_SV')) return prev;
+                                                                const next = new Set(prev);
+                                                                next.delete('CHU_KY_SV');
+                                                                return next;
+                                                            });
                                                             invalidatePreview();
                                                         }}
                                                         style={{ flex: '1 1 200px' }}
@@ -2558,6 +2613,14 @@ export default function Detail({
                                                     value={inlineDrawnDataUrl}
                                                     onChange={(val) => {
                                                         setInlineDrawnDataUrl(val);
+                                                        if (val) {
+                                                            setMissingFieldKeys((prev) => {
+                                                                if (!prev.has('CHU_KY_SV')) return prev;
+                                                                const next = new Set(prev);
+                                                                next.delete('CHU_KY_SV');
+                                                                return next;
+                                                            });
+                                                        }
                                                         invalidatePreview();
                                                     }}
                                                 />
@@ -2627,6 +2690,12 @@ export default function Detail({
                                                             setInlineUploadedSigFile(file);
                                                             setInlineUploadedSigPreview(URL.createObjectURL(file));
                                                             setInlineDrawnDataUrl(null);
+                                                            setMissingFieldKeys((prev) => {
+                                                                if (!prev.has('CHU_KY_SV')) return prev;
+                                                                const next = new Set(prev);
+                                                                next.delete('CHU_KY_SV');
+                                                                return next;
+                                                            });
                                                             invalidatePreview();
                                                         }}
                                                     />

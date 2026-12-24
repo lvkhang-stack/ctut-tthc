@@ -2112,17 +2112,64 @@ const isBlankParagraphXml = (paragraph) => {
   return paragraphPlainText(paragraph).length === 0;
 };
 
+const setParagraphSpacingAfterXml = (paragraph, afterVal) => {
+  if (/<w:spacing\b[^>]*\/>/.test(paragraph)) {
+    return paragraph.replace(/<w:spacing\b([^>]*)\/>/, (tag) => {
+      if (/w:after="\d+"/.test(tag)) return tag.replace(/w:after="\d+"/, `w:after="${afterVal}"`);
+      return tag.replace(/\/>$/, ` w:after="${afterVal}"/>`);
+    });
+  }
+  if (/<w:pPr\b/.test(paragraph)) {
+    return paragraph.replace(
+      /<w:pPr\b([^>]*)>/,
+      `<w:pPr$1><w:spacing w:after="${afterVal}" w:line="240" w:lineRule="auto"/>`,
+    );
+  }
+  return paragraph;
+};
+
+const SINGLE_TAB_RUN_RE =
+  /<w:r\b[^>]*>(?:<w:rPr\b(?:(?!<\/w:rPr>)[\s\S])*?<\/w:rPr>)?<w:tab\/><\/w:r>/;
+const MULTI_TAB_RUNS_RE =
+  /(<w:r\b[^>]*>(?:<w:rPr\b(?:(?!<\/w:rPr>)[\s\S])*?<\/w:rPr>)?<w:tab\/><\/w:r>\s*){2,}/g;
+
+const fixStemPairedTabParagraph = (paragraph, tabPositions) => {
+  let next = paragraph.replace(/<w:jc w:val="both"\/>/g, '<w:jc w:val="left"/>');
+  next = next.replace(MULTI_TAB_RUNS_RE, (match) => match.match(SINGLE_TAB_RUN_RE)[0]);
+  next = next.replace(/(<w:tab\/>\s*){2,}/g, '<w:tab/>');
+  const tabsXml = `<w:tabs>${tabPositions.map((pos) => `<w:tab w:val="left" w:pos="${pos}"/>`).join('')}</w:tabs>`;
+  if (/<w:tabs\b[\s\S]*?<\/w:tabs>/.test(next)) {
+    next = next.replace(/<w:tabs\b[\s\S]*?<\/w:tabs>/, tabsXml);
+  } else if (/<w:pPr\b/.test(next)) {
+    next = next.replace(/<w:pPr\b([^>]*)>/, `<w:pPr$1>${tabsXml}`);
+  }
+  return next;
+};
+
 /**
  * Chuẩn hóa nhẹ các mẫu STEM QĐ 29/2025 & mẫu chuẩn sẵn (không phá bố cục gốc):
  * 1. Nới hộp "Phụ lục 1/2 - Kèm theo Quyết định số 29/2025/QĐ-TTg" khi hộp quá hẹp (~5.2cm)
  *    và đổi font theme majorHAnsi sang Times New Roman (Liberation Serif trên Linux) để không
  *    bị rớt chữ "định" xuống dòng riêng.
- * 2. Bỏ các dòng trống thừa sau tên người ký trong bảng chữ ký và các đoạn trống thừa
+ * 2. Chuẩn hóa tab stop + bỏ căn đều (both) ở các dòng 2-3 cột (Ngày sinh/Giới tính, CCCD/Ngày cấp,
+ *    Ngày nhập học/Đang học năm thứ, Lớp 10/11/12) để không bị rớt chữ "Hai"/"Nhất" sang dòng mới.
+ * 3. Bỏ các dòng trống thừa sau tên người ký trong bảng chữ ký và các đoạn trống thừa
  *    sau bảng cuối trước <w:sectPr> để không sinh thêm trang trắng cuối file PDF.
- * 3. Thay các dòng Enter trống đẩy trang trước "2. Điều kiện vay vốn" bằng pageBreakBefore chuẩn.
+ * 4. Với Phụ lục 1 (có mục 1 + mục 2): căn lề chuẩn NĐ 30 (2.5/1.5cm) và siết nhẹ khoảng đoạn mục 1
+ *    để toàn bộ Mục 1 nằm gọn trên Trang 1, Mục 2 + 3 + Chữ ký nằm gọn trên Trang 2 (đúng 2 trang).
  */
 const sanitizeStemAndCleanXml = (xml) => {
   let next = xml;
+  const isStemPhuLuc1 =
+    isStemQ29Document(next) && /2\.\s*Điều\s*kiện\s*vay\s*vốn/i.test(paragraphPlainText(next));
+
+  // 0. Với STEM Phụ lục 1: đặt lề chuẩn gọn (trên 1.6cm, dưới 1.5cm, trái 2.5cm, phải 1.5cm)
+  if (isStemPhuLuc1) {
+    next = next.replace(
+      /<w:pgMar\b[^>]*\/>/g,
+      '<w:pgMar w:top="907" w:right="850" w:bottom="850" w:left="1417" w:header="0" w:footer="0" w:gutter="0"/>',
+    );
+  }
 
   // 1. Nới hộp Phụ lục QĐ 29/2025 nếu bề rộng nhỏ hơn 2.300.000 EMU (~6.4 cm)
   next = next.replace(/<mc:AlternateContent[\s\S]*?<\/mc:AlternateContent>/g, (block) => {
@@ -2150,6 +2197,18 @@ const sanitizeStemAndCleanXml = (xml) => {
       updated = updated.replace(/width:[\d.]+pt/g, 'width:186pt');
       updated = updated.replace(/height:[\d.]+pt/g, 'height:41pt');
     }
+    if (isStemPhuLuc1) {
+      updated = updated.replace(
+        /(<wp:positionH\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionH>)/,
+        '$13758565$2',
+      );
+      updated = updated.replace(
+        /(<wp:positionV\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionV>)/,
+        '$1-550000$2',
+      );
+      updated = updated.replace(/margin-left:[\d.]+pt/g, 'margin-left:295.95pt');
+      updated = updated.replace(/margin-top:-?[\d.]+pt/g, 'margin-top:-43.3pt');
+    }
     updated = updated.replace(
       /<w:rFonts\b[^>]*majorHAnsi[^>]*\/>/g,
       '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',
@@ -2158,6 +2217,52 @@ const sanitizeStemAndCleanXml = (xml) => {
     updated = updated.replace(/Quyết định <\/w:t>/g, 'Quyết định</w:t>');
     return updated;
   });
+
+  // 1b. Chuẩn hóa các dòng ghép 2-3 cột dùng tab & khoảng đoạn Mục 1 của mẫu STEM
+  if (isStemQ29Document(next)) {
+    const sigTblIdx = next.lastIndexOf('<w:tbl');
+    const headPart = sigTblIdx > -1 ? next.slice(0, sigTblIdx) : next;
+    const tailPart = sigTblIdx > -1 ? next.slice(sigTblIdx) : '';
+    const fixedHead = headPart.replace(/<w:p\b[\s\S]*?<\/w:p>/g, (p) => {
+      const txt = paragraphPlainText(p);
+      if (/^Ngày sinh:/i.test(txt) && /Giới tính:/i.test(txt)) {
+        const u = fixStemPairedTabParagraph(p, [5000]);
+        return isStemPhuLuc1 ? setParagraphSpacingAfterXml(u, 70) : u;
+      }
+      if (/^CCCD số:/i.test(txt) && /Ngày cấp:/i.test(txt)) {
+        const u = fixStemPairedTabParagraph(p, [5000]);
+        return isStemPhuLuc1 ? setParagraphSpacingAfterXml(u, 70) : u;
+      }
+      if (/^Ngày nhập học/i.test(txt) && /Đang học năm thứ:/i.test(txt)) {
+        const u = fixStemPairedTabParagraph(p, [5400]);
+        return isStemPhuLuc1 ? setParagraphSpacingAfterXml(u, 70) : u;
+      }
+      if (/^Lớp 10:/i.test(txt) && /Lớp 11:/i.test(txt)) {
+        const u = fixStemPairedTabParagraph(p, [3200, 6400]);
+        return isStemPhuLuc1 ? setParagraphSpacingAfterXml(u, 80) : u;
+      }
+      if (isStemPhuLuc1) {
+        if (/^[☐☑☒]/.test(txt) || /^\{TICK_STEM_/i.test(txt)) {
+          return setParagraphSpacingAfterXml(
+            p.replace(/<w:jc w:val="both"\/>/g, '<w:jc w:val="left"/>'),
+            50,
+          );
+        }
+        if (
+          /^(Họ và tên|Nơi cấp:|Tên trường|Hệ đào tạo|Ngành, lĩnh vực|Mã ngành:|Loại hình|Mã số sinh viên|Thời gian dự kiến|Thời gian học|Đơn vị công tác)/i.test(
+            txt,
+          )
+        ) {
+          return setParagraphSpacingAfterXml(
+            p.replace(/<w:jc w:val="both"\/>/g, '<w:jc w:val="left"/>'),
+            70,
+          );
+        }
+      }
+      return p;
+    });
+    next = fixedHead + tailPart;
+  }
 
   // 2. Thay 2+ dòng trống đẩy trang ngay trước "2. Điều kiện vay vốn" bằng pageBreakBefore
   const allParagraphs = [...next.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)];
