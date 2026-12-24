@@ -333,19 +333,8 @@ export default function VerifyDocument({ token, onGoHome }) {
 
                             {info.valid && pdfUrl && (
                                 <div>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                                        <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>
-                                            Bản PDF đã ký số gốc
-                                        </div>
-                                        <a
-                                            href={pdfUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            style={{ fontSize: 13, fontWeight: 600, color: '#1d5bbf', textDecoration: 'none' }}
-                                        >
-                                            <i className="fa-solid fa-up-right-from-square" style={{ marginRight: 6 }} />
-                                            Mở PDF ở tab mới
-                                        </a>
+                                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a', marginBottom: 8 }}>
+                                        Bản PDF đã ký số gốc
                                     </div>
                                     <div style={{ border: '1px solid #cbd5e1', borderRadius: 12, overflow: 'hidden', background: '#f1f5f9', minHeight: 420 }}>
                                         {pdfLoading ? (

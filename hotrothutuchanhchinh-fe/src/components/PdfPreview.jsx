@@ -22,7 +22,7 @@ const releasePdfDocument = async (pdfDocument) => {
  * Hiển thị toàn bộ các trang PDF nối tiếp nhau theo chiều dọc (Trang 1 → Trang 2 → ...),
  * loại bỏ khoảng trống thừa phía dưới và giúp sinh viên cuộn đọc liên tục như trình xem PDF chuẩn.
  */
-export default function PdfPreview({ blob }) {
+export default function PdfPreview({ blob, hideOpenNewTab = false }) {
     const containerRef = useRef(null);
     const canvasMapRef = useRef(new Map());
     const pdfRef = useRef(null);
@@ -210,16 +210,18 @@ export default function PdfPreview({ blob }) {
                         <i className="fa-regular fa-file-lines" style={{ marginRight: 6 }} />
                         {pageCount} trang
                     </span>
-                    <button
-                        type="button"
-                        className="pdf-preview-page-button"
-                        style={{ width: 'auto', padding: '0 10px', gap: 6, fontSize: '0.8rem', fontWeight: 600 }}
-                        onClick={handleOpenInNewTab}
-                        title="Mở PDF toàn màn hình ở tab mới"
-                    >
-                        <i className="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
-                        <span>Mở tab mới</span>
-                    </button>
+                    {!hideOpenNewTab && (
+                        <button
+                            type="button"
+                            className="pdf-preview-page-button"
+                            style={{ width: 'auto', padding: '0 10px', gap: 6, fontSize: '0.8rem', fontWeight: 600 }}
+                            onClick={handleOpenInNewTab}
+                            title="Mở PDF toàn màn hình ở tab mới"
+                        >
+                            <i className="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+                            <span>Mở tab mới</span>
+                        </button>
+                    )}
                 </div>
             )}
 

@@ -85,7 +85,7 @@ export default function PdfViewerModal({
                             <span>Đang tải tệp PDF, vui lòng chờ...</span>
                         </div>
                     ) : blob ? (
-                        <PdfPreview blob={blob} />
+                        <PdfPreview blob={blob} hideOpenNewTab />
                     ) : (
                         <div className="pdf-viewer-modal-loading">
                             <span>Không có nội dung tệp PDF để hiển thị.</span>
