@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { authApi } from '../services/authApi';
 import { submissionsApi } from '../services/submissionsApi';
 import { clearSession } from '../services/http';
 import { tokenStorage } from '../services/tokenStorage';
 import HomeBackButton from '../components/HomeBackButton';
+import PdfViewerModal from '../components/PdfViewerModal';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const mapStatus = (trangThai, progress) => {
@@ -30,9 +31,11 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
     const PAGE_SIZE = 10;
     const [forms, setForms] = useState([]);
     const [page, setPage] = useState(1);
-    const [totalItems, setTotalItems] = useState(0);
     const [loading, setLoading] = useState(false);
     const [viewingId, setViewingId] = useState(null);
+    const [downloadingId, setDownloadingId] = useState(null);
+    const [pdfModal, setPdfModal] = useState({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    const pdfFetchSeqRef = useRef(0);
     const [errorMessage, setErrorMessage] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -52,12 +55,12 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
             setErrorMessage('');
         }
         try {
-            // Đảm bảo access token còn hạn (tự refresh nếu cần)
             await authApi.ensureValidSession();
-            // Tải tối đa 100 hồ sơ gần nhất để bộ lọc tìm kiếm bao phủ toàn bộ trang
             const result = await submissionsApi.listMine({ page: 1, limit: 100 });
             const mappedData = (result.data || []).map((item) => ({
                 id: item._id,
+                shortCode: String(item._id).slice(-8).toUpperCase(),
+                documentNumber: item.documentNumber || '',
                 type: String(item.tenDon || '').replace(/\.pdf$/i, ''),
                 date: item.createdAt,
                 dateDisplay: new Date(item.createdAt).toLocaleString('vi-VN'),
@@ -69,12 +72,10 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
             }));
 
             setForms(mappedData);
-            setTotalItems(result.pagination?.total || mappedData.length);
         } catch (err) {
             console.error(err);
             if (silent) return;
             setForms([]);
-            setTotalItems(0);
             const message = err.message || 'Không tải được danh sách hồ sơ';
             if (isAuthError(message) || !tokenStorage.getAccessToken()) {
                 redirectToLogin(message);
@@ -90,12 +91,10 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
 
     useEffect(() => {
         let cancelled = false;
-
         (async () => {
             if (cancelled) return;
             await loadList();
         })();
-
         return () => {
             cancelled = true;
         };
@@ -103,11 +102,15 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
     }, [reloadKey]);
 
     const filteredForms = forms.filter((form) => {
-        if (recordId && !String(form.id).toLowerCase().includes(recordId.trim().toLowerCase())) {
-            return false;
+        const q = recordId.trim().toLowerCase();
+        if (q) {
+            const haystack = `${form.id} ${form.shortCode} ${form.type} ${form.documentNumber} ${form.currentStepName}`.toLowerCase();
+            if (!haystack.includes(q)) return false;
         }
         if (docType !== 'ALL' && form.type !== docType) return false;
-        if (status !== 'ALL' && !form.status.startsWith(status)) return false;
+        if (status !== 'ALL') {
+            if (form.trangThai !== status) return false;
+        }
 
         if (form.date) {
             const formTime = new Date(form.date).getTime();
@@ -137,35 +140,42 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
         setPage(1);
     };
 
-    const getStatusClass = (recordStatus) => {
-        if (recordStatus.includes('Đã phê duyệt') || recordStatus.includes('hoàn tất')) {
+    const getStatusClass = (trangThai, recordStatus) => {
+        if (trangThai === 'da_duyet' || recordStatus.includes('Đã phê duyệt') || recordStatus.includes('hoàn tất')) {
             return 'status-approved';
         }
         if (
+            trangThai === 'tu_choi' ||
+            trangThai === 'da_huy' ||
+            trangThai === 'tre_han' ||
             recordStatus.includes('từ chối') ||
-            recordStatus.includes('Bị') ||
-            recordStatus.includes('Đã hủy') ||
             recordStatus.includes('Đã rút') ||
             recordStatus.includes('trễ hạn')
         ) {
             return 'status-rejected';
         }
-        if (recordStatus.includes('chỉnh sửa')) {
-            return 'status-processing';
+        if (trangThai === 'nhap' || recordStatus.includes('chỉnh sửa')) {
+            return 'status-waiting';
         }
-        switch (recordStatus) {
-            case 'Chờ xử lý':
-                return 'status-waiting';
-            case 'Đang xử lý':
-                return 'status-processing';
-            default:
-                return 'status-processing';
-        }
+        return 'status-processing';
     };
 
     const handleViewProgress = (form) => {
         setSelectedSubmissionId?.(form.id);
         setCurrentPage('submission');
+    };
+
+    const fetchLatestPdfBlob = async (form) => {
+        await authApi.ensureValidSession();
+        let fileUrl = form.fileUrl;
+        try {
+            const latest = await submissionsApi.getById(form.id);
+            if (latest?.duongDanFile) fileUrl = latest.duongDanFile;
+        } catch {
+            // fallback URL trong danh sách
+        }
+        const blob = await submissionsApi.viewFileBlob(fileUrl);
+        return blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
     };
 
     const handleViewFile = async (form, event) => {
@@ -177,25 +187,23 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
             return;
         }
 
-        try {
-            setViewingId(form.id);
-            await authApi.ensureValidSession();
-            // Lấy lại URL mới nhất (sau khi cán bộ ký số, file có thể đã đổi sang bản signed)
-            let fileUrl = form.fileUrl;
-            try {
-                const latest = await submissionsApi.getById(form.id);
-                if (latest?.duongDanFile) {
-                    fileUrl = latest.duongDanFile;
-                }
-            } catch {
-                // fallback URL trong danh sách
-            }
+        const seq = ++pdfFetchSeqRef.current;
+        setViewingId(form.id);
+        setPdfModal({
+            open: true,
+            loading: true,
+            blob: null,
+            title: `${form.shortCode} — ${form.type}`,
+            fileName: `${form.type}-${form.shortCode}.pdf`,
+        });
 
-            const blob = await submissionsApi.viewFileBlob(fileUrl);
-            const objectUrl = URL.createObjectURL(blob);
-            window.open(objectUrl, '_blank', 'noopener,noreferrer');
-            setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        try {
+            const pdfBlob = await fetchLatestPdfBlob(form);
+            if (seq !== pdfFetchSeqRef.current) return;
+            setPdfModal((prev) => ({ ...prev, loading: false, blob: pdfBlob }));
         } catch (err) {
+            if (seq !== pdfFetchSeqRef.current) return;
+            setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
             const message = err.message || 'Không thể mở file hồ sơ';
             if (isAuthError(message)) {
                 redirectToLogin(message);
@@ -203,11 +211,50 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                 showAlert?.('Lỗi', message, 'error');
             }
         } finally {
-            setViewingId(null);
+            if (seq === pdfFetchSeqRef.current) setViewingId(null);
         }
     };
 
+    const handleDownloadFile = async (form, event) => {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+
+        if (!form.fileUrl) {
+            showAlert?.('Thông báo', 'Hồ sơ này chưa có file đính kèm', 'warning');
+            return;
+        }
+
+        try {
+            setDownloadingId(form.id);
+            const pdfBlob = await fetchLatestPdfBlob(form);
+            const objectUrl = URL.createObjectURL(pdfBlob);
+            const link = document.createElement('a');
+            link.href = objectUrl;
+            link.download = `${form.type}-${form.shortCode}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+        } catch (err) {
+            const message = err.message || 'Không thể tải file hồ sơ';
+            if (isAuthError(message)) {
+                redirectToLogin(message);
+            } else {
+                showAlert?.('Lỗi', message, 'error');
+            }
+        } finally {
+            setDownloadingId(null);
+        }
+    };
+
+    const closePdfModal = () => {
+        pdfFetchSeqRef.current += 1;
+        setViewingId(null);
+        setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    };
+
     const docTypeOptions = Array.from(new Set(forms.map((f) => f.type).filter(Boolean)));
+    const hasActiveFilters = Boolean(recordId.trim() || docType !== 'ALL' || status !== 'ALL' || dateFrom || dateTo);
 
     return (
         <main className="page-content-wrapper">
@@ -224,20 +271,28 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                 </div>
 
                 <section className="filter-board-card" id="frame_184_635">
-                    <h3 className="filter-board-title" id="title_184_639">
-                        BỘ LỌC TÌM KIẾM
-                    </h3>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                        <h3 className="filter-board-title" id="title_184_639" style={{ margin: 0 }}>
+                            BỘ LỌC TÌM KIẾM
+                        </h3>
+                        <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                            Hiển thị <strong>{filteredForms.length}</strong> / {forms.length} hồ sơ
+                        </span>
+                    </div>
 
                     <form onSubmit={(e) => e.preventDefault()} className="filter-form-grid">
                         <div className="form-group-filter">
-                            <label htmlFor="filterRecordId">Mã hồ sơ</label>
+                            <label htmlFor="filterRecordId">Từ khóa tìm kiếm</label>
                             <input
                                 type="text"
                                 id="filterRecordId"
                                 className="filter-control"
-                                placeholder="Nhập mã hồ sơ..."
+                                placeholder="Mã hồ sơ, số văn bản, tên đơn..."
                                 value={recordId}
-                                onChange={(e) => setRecordId(e.target.value)}
+                                onChange={(e) => {
+                                    setRecordId(e.target.value);
+                                    setPage(1);
+                                }}
                             />
                         </div>
 
@@ -247,7 +302,10 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 id="filterDocType"
                                 className="filter-control-select"
                                 value={docType}
-                                onChange={(e) => setDocType(e.target.value)}
+                                onChange={(e) => {
+                                    setDocType(e.target.value);
+                                    setPage(1);
+                                }}
                             >
                                 <option value="ALL">Tất cả loại hồ sơ</option>
                                 {docTypeOptions.map((type) => (
@@ -264,16 +322,18 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 id="filterStatus"
                                 className="filter-control-select"
                                 value={status}
-                                onChange={(e) => setStatus(e.target.value)}
+                                onChange={(e) => {
+                                    setStatus(e.target.value);
+                                    setPage(1);
+                                }}
                             >
                                 <option value="ALL">Tất cả trạng thái</option>
-                                <option value="Chờ xử lý">Chờ xử lý</option>
-                                <option value="Đang xử lý">Đang xử lý</option>
-                                <option value="Đã phê duyệt">Đã phê duyệt</option>
-                                <option value="Đã trễ hạn">Đã trễ hạn</option>
-                                <option value="Bị từ chối">Bị từ chối</option>
-                                <option value="Đã rút">Đã rút</option>
-                                <option value="Cần chỉnh sửa">Cần chỉnh sửa</option>
+                                <option value="cho_duyet">Đang xử lý / Chờ duyệt</option>
+                                <option value="da_duyet">Đã phê duyệt</option>
+                                <option value="nhap">Cần chỉnh sửa</option>
+                                <option value="tre_han">Đã trễ hạn</option>
+                                <option value="tu_choi">Bị từ chối</option>
+                                <option value="da_huy">Đã rút</option>
                             </select>
                         </div>
 
@@ -284,7 +344,11 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 id="filterDateFrom"
                                 className="filter-control"
                                 value={dateFrom}
-                                onChange={(e) => setDateFrom(e.target.value)}
+                                max={dateTo || undefined}
+                                onChange={(e) => {
+                                    setDateFrom(e.target.value);
+                                    setPage(1);
+                                }}
                             />
                         </div>
 
@@ -295,7 +359,11 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 id="filterDateTo"
                                 className="filter-control"
                                 value={dateTo}
-                                onChange={(e) => setDateTo(e.target.value)}
+                                min={dateFrom || undefined}
+                                onChange={(e) => {
+                                    setDateTo(e.target.value);
+                                    setPage(1);
+                                }}
                             />
                         </div>
 
@@ -303,6 +371,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                             <button
                                 type="button"
                                 onClick={handleReset}
+                                disabled={!hasActiveFilters}
                                 id="btnResetFilters"
                                 className="btn btn-secondary btn-search-reset"
                             >
@@ -310,13 +379,15 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                             </button>
                             <button
                                 type="button"
+                                disabled={loading}
                                 onClick={() => {
                                     setPage(1);
                                     setReloadKey((k) => k + 1);
                                 }}
                                 className="btn btn-primary btn-search-submit"
                             >
-                                <i className="fa-solid fa-rotate"></i> Tải lại danh sách
+                                <i className={`fa-solid fa-rotate ${loading ? 'fa-spin' : ''}`}></i>{' '}
+                                {loading ? 'Đang tải...' : 'Tải lại danh sách'}
                             </button>
                         </div>
                     </form>
@@ -333,81 +404,81 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         <table className="records-data-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: '80px', textAlign: 'center' }}>STT</th>
-                                    <th style={{ width: '140px' }}>Mã hồ sơ</th>
+                                    <th style={{ width: '70px', textAlign: 'center' }}>STT</th>
+                                    <th style={{ width: '150px' }}>Mã hồ sơ</th>
                                     <th>Loại hồ sơ</th>
-                                    <th style={{ width: '180px' }}>Ngày gửi</th>
-                                    <th style={{ width: '180px', textAlign: 'center' }}>Trạng thái</th>
-                                    <th style={{ width: '220px', textAlign: 'center' }}>Bước hiện tại</th>
+                                    <th style={{ width: '170px' }}>Ngày gửi</th>
+                                    <th style={{ width: '185px', textAlign: 'center' }}>Trạng thái</th>
+                                    <th style={{ width: '210px', textAlign: 'center' }}>Bước hiện tại</th>
                                     <th style={{ width: '260px', textAlign: 'center' }}>Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {loading ? (
                                     <tr>
-                                        <td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>
+                                        <td colSpan={7} style={{ textAlign: 'center', padding: 28 }}>
+                                            <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }}></i>
                                             Đang tải danh sách hồ sơ...
                                         </td>
                                     </tr>
                                 ) : (
                                     pagedForms.map((form, index) => (
-                                        <tr key={form.id} className="table-row-clickable">
+                                        <tr
+                                            key={form.id}
+                                            className="table-row-clickable"
+                                            onClick={() => handleViewProgress(form)}
+                                        >
                                             <td style={{ textAlign: 'center', fontWeight: 600 }}>
                                                 {(safePage - 1) * PAGE_SIZE + index + 1}
                                             </td>
-                                            <td
-                                                style={{
-                                                    fontWeight: 700,
-                                                    color: 'var(--color-primary-dark)',
-                                                }}
-                                            >
-                                                {String(form.id).slice(-8).toUpperCase()}
+                                            <td>
+                                                <div style={{ fontWeight: 700, color: 'var(--color-primary-dark)', fontFamily: 'monospace' }}>
+                                                    {form.shortCode}
+                                                </div>
+                                                {form.documentNumber && (
+                                                    <div style={{ fontSize: '0.75rem', color: '#0369a1', fontFamily: 'monospace', marginTop: 2 }}>
+                                                        Số: {form.documentNumber}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td style={{ fontWeight: 500 }}>{form.type}</td>
-                                            <td style={{ color: 'var(--color-gray)', fontSize: '0.9rem' }}>
+                                            <td style={{ color: 'var(--color-gray)', fontSize: '0.88rem' }}>
                                                 {form.dateDisplay}
                                             </td>
                                             <td style={{ textAlign: 'center' }}>
-                                                <span
-                                                    className={`status-badge-pill ${getStatusClass(form.status)}`}
-                                                >
+                                                <span className={`status-badge-pill ${getStatusClass(form.trangThai, form.status)}`}>
                                                     {form.status}
                                                 </span>
                                             </td>
                                             <td style={{ textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
                                                 {form.currentStepName || '—'}
                                             </td>
-                                            <td style={{ textAlign: 'center' }}>
-                                                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                            <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                                                <div className="search-row-actions">
                                                     <button
                                                         type="button"
-                                                        className="btn-action-view"
-                                                        style={{
-                                                            border: 'none',
-                                                            background: 'transparent',
-                                                            color: '#0b5ed7',
-                                                            cursor: 'pointer',
-                                                            fontWeight: 600,
-                                                        }}
+                                                        className="search-action-btn"
                                                         onClick={() => handleViewProgress(form)}
                                                     >
                                                         <i className="fa-solid fa-route"></i> Tiến độ
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        className="btn-action-view"
-                                                        style={{
-                                                            border: 'none',
-                                                            background: 'transparent',
-                                                            color: '#0b5ed7',
-                                                            cursor: 'pointer',
-                                                            fontWeight: 600,
-                                                        }}
+                                                        className="search-action-btn"
                                                         disabled={viewingId === form.id || !form.fileUrl}
                                                         onClick={(e) => handleViewFile(form, e)}
                                                     >
-                                                        <i className="fa-solid fa-file-pdf"></i>{' '}
-                                                        {viewingId === form.id ? 'Đang mở...' : 'Xem đơn'}
+                                                        <i className={`fa-solid ${viewingId === form.id ? 'fa-spinner fa-spin' : 'fa-eye'}`}></i>{' '}
+                                                        {viewingId === form.id ? 'Đang mở...' : 'Xem PDF'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="search-action-btn"
+                                                        disabled={downloadingId === form.id || !form.fileUrl}
+                                                        onClick={(e) => handleDownloadFile(form, e)}
+                                                    >
+                                                        <i className={`fa-solid ${downloadingId === form.id ? 'fa-spinner fa-spin' : 'fa-download'}`}></i>{' '}
+                                                        {downloadingId === form.id ? 'Đang tải...' : 'Tải'}
                                                     </button>
                                                 </div>
                                             </td>
@@ -431,7 +502,8 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                             {[...Array(totalPages)].map((_, index) => (
                                 <button
                                     key={index + 1}
-                                    className={`page-num ${page === index + 1 ? 'active' : ''}`}
+                                    type="button"
+                                    className={`page-num ${safePage === index + 1 ? 'active' : ''}`}
                                     onClick={() => setPage(index + 1)}
                                 >
                                     {index + 1}
@@ -441,6 +513,15 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                     </div>
                 </section>
             </div>
+
+            <PdfViewerModal
+                open={pdfModal.open}
+                loading={pdfModal.loading}
+                blob={pdfModal.blob}
+                title={pdfModal.title}
+                fileName={pdfModal.fileName}
+                onClose={closePdfModal}
+            />
         </main>
     );
 }

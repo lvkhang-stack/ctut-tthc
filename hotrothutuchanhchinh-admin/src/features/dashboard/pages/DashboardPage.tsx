@@ -461,17 +461,19 @@ export function DashboardPage() {
             <Steps
               direction="vertical"
               size="small"
-              current={stats && stats.pendingApprovals > 0 ? 2 : 3}
+              current={stats && stats.pendingApprovals > 0 ? 1 : 3}
               items={[
                 {
                   title: (
                     <span className="font-semibold text-[var(--app-text)] text-sm">
-                      {staffMode ? 'Bước 1: Hồ sơ thuộc thẩm quyền xử lý' : 'Bước 1: Tiếp nhận đơn đề xuất'}
+                      {staffMode
+                        ? 'Bước 1: Sinh viên nộp & xác nhận hồ sơ'
+                        : 'Bước 1: Sinh viên nộp đơn & xác nhận'}
                     </span>
                   ),
                   description: (
                     <span className="text-xs text-[var(--app-text-muted)]">
-                      {staffMode ? 'Tổng hồ sơ thuộc phạm vi xử lý:' : 'Tổng hồ sơ trong hệ thống:'}{' '}
+                      {staffMode ? 'Tổng hồ sơ thuộc thẩm quyền xử lý:' : 'Tổng hồ sơ tiếp nhận:'}{' '}
                       <strong>{(stats?.totalSubmissions ?? 0).toLocaleString('vi-VN')}</strong>
                     </span>
                   ),
@@ -481,24 +483,7 @@ export function DashboardPage() {
                 {
                   title: (
                     <span className="font-semibold text-[var(--app-text)] text-sm">
-                      {staffMode ? 'Bước 2: Đã ký / phê duyệt' : 'Bước 2: Phê duyệt / xử lý'}
-                    </span>
-                  ),
-                  description: (
-                    <span className="text-xs text-[var(--app-text-muted)]">
-                      {staffMode ? 'Đã xử lý tháng này:' : 'Hồ sơ hoàn tất tháng này:'}{' '}
-                      <strong>{(stats?.completedThisMonth ?? 0).toLocaleString('vi-VN')}</strong> •{' '}
-                      {staffMode ? 'Từ chối / trả về:' : 'Từ chối:'}{' '}
-                      <strong>{(stats?.rejectedCount ?? 0).toLocaleString('vi-VN')}</strong>
-                    </span>
-                  ),
-                  status: 'finish',
-                  icon: <CheckCircleOutlined className="text-emerald-500" />,
-                },
-                {
-                  title: (
-                    <span className="font-semibold text-[var(--app-text)] text-sm">
-                      Bước 3: Hồ sơ đang chờ xử lý
+                      Bước 2: Kiểm tra &amp; chờ xử lý
                     </span>
                   ),
                   description: (
@@ -529,17 +514,42 @@ export function DashboardPage() {
                 },
                 {
                   title: (
-                    <span className="font-semibold text-[var(--app-text-muted)] text-sm">
-                      Bước 4: Ban hành / hoàn tất
+                    <span className="font-semibold text-[var(--app-text)] text-sm">
+                      {staffMode ? 'Bước 3: Đã ký / phê duyệt' : 'Bước 3: Phê duyệt & ký số'}
                     </span>
                   ),
                   description: (
                     <span className="text-xs text-[var(--app-text-muted)]">
-                      Theo dõi trạng thái hoàn tất trên từng quy trình cụ thể.
+                      {staffMode ? 'Đã xử lý tháng này:' : 'Hồ sơ hoàn tất tháng này:'}{' '}
+                      <strong>{(stats?.completedThisMonth ?? 0).toLocaleString('vi-VN')}</strong> •{' '}
+                      {staffMode ? 'Từ chối / trả về:' : 'Từ chối:'}{' '}
+                      <strong>{(stats?.rejectedCount ?? 0).toLocaleString('vi-VN')}</strong>
                     </span>
                   ),
-                  status: 'wait',
-                  icon: <ClockCircleOutlined className="text-[var(--app-text-muted)]" />,
+                  status:
+                    (stats?.completedThisMonth ?? 0) > 0 || (stats?.pendingApprovals ?? 0) === 0
+                      ? 'finish'
+                      : 'wait',
+                  icon: <CheckCircleOutlined className="text-emerald-500" />,
+                },
+                {
+                  title: (
+                    <span className="font-semibold text-[var(--app-text)] text-sm">
+                      Bước 4: Cấp số, gắn QR &amp; ban hành
+                    </span>
+                  ),
+                  description: (
+                    <span className="text-xs text-[var(--app-text-muted)]">
+                      Tự động cấp số văn bản (X.Y – Z), lưu sổ quản lý và trả PDF ký số cho sinh viên.
+                    </span>
+                  ),
+                  status: (stats?.completedThisMonth ?? 0) > 0 ? 'finish' : 'wait',
+                  icon:
+                    (stats?.completedThisMonth ?? 0) > 0 ? (
+                      <CheckCircleOutlined className="text-emerald-500" />
+                    ) : (
+                      <ClockCircleOutlined className="text-[var(--app-text-muted)]" />
+                    ),
                 },
               ]}
             />

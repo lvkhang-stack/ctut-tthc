@@ -741,7 +741,7 @@ const toLopCode = (value) =>
   removeDiacritics(String(value || ''))
     .replace(/[^A-Za-z0-9]/g, '')
     .toUpperCase()
-    .slice(0, 100);
+    .slice(0, 15);
 
 const ensureImportLop = async (ctx, { lopCode, lopName, khoaName, academicYear }) => {
   const code = toLopCode(lopCode);
@@ -814,6 +814,7 @@ export const importSinhViens = async (buffer, defaults = {}) => {
     if (!ctx.boMonByKhoa.has(key)) ctx.boMonByKhoa.set(key, boMon);
   }
   const seenEmail = new Map();
+  const seenMaSV = new Set();
   const [existingSvDocs, giangVienEmails, userDocs] = await Promise.all([
     SinhVien.find({}).select('maSV email maHoSo userId').lean(),
     GiangVien.find({ email: { $nin: ['', null] } }).select('email').lean(),
@@ -940,6 +941,10 @@ export const importSinhViens = async (buffer, defaults = {}) => {
           throw new ValidationError('Email đã được sử dụng bởi tài khoản khác trong hệ thống');
         }
       }
+      if (seenMaSV.has(resolvedMaSV)) {
+        throw new ValidationError(`Mã sinh viên "${resolvedMaSV}" bị trùng lặp trong cùng tệp Excel`);
+      }
+      seenMaSV.add(resolvedMaSV);
       seenEmail.set(emailKey, resolvedMaSV);
       const normalizedPhone = normalizeImportPhone(phone);
       const normalizedSdtCha = normalizeImportPhone(sdtCha);
@@ -977,7 +982,9 @@ export const importSinhViens = async (buffer, defaults = {}) => {
         const khoaDoc = ctx.khoaById.get(String(lop.khoaId));
         const boMonDoc = ctx.boMonById.get(String(lop.boMonId));
         if (!payload.nganh) payload.nganh = khoaDoc?.name || '';
-        if (!payload.chuyenNganh) payload.chuyenNganh = boMonDoc?.name || '';
+        if (!payload.chuyenNganh && boMonDoc?.name && boMonDoc.name !== 'Chung') {
+          payload.chuyenNganh = boMonDoc.name;
+        }
         if (!payload.khoaHoc) {
           const year = String(lop.academicYear || '').trim();
           if (/^\d{4}$/.test(year)) payload.khoaHoc = `K${year.slice(2)}`;

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Input, Modal, Select, Space, Tag, Tooltip, message } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Card, Input, Select, Space, Tag, Tooltip, message } from 'antd';
 import {
+  ClearOutlined,
   CopyOutlined,
   DownloadOutlined,
   EyeOutlined,
@@ -12,6 +13,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 import { CellText } from '@/shared/components/ui/CellText';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
 import {
   documentNumbersApi,
@@ -57,24 +59,37 @@ export function DocumentNumbersPage() {
   const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
   const [selectedCode, setSelectedCode] = useState<string | undefined>(undefined);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
 
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewTitle, setPreviewTitle] = useState('');
+  const [previewFileName, setPreviewFileName] = useState('van-ban.pdf');
   const [previewLoading, setPreviewLoading] = useState(false);
+  const pdfSeqRef = useRef(0);
+  const loadSeqRef = useRef(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const loadData = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     try {
       const res = await documentNumbersApi.list({
         year: selectedYear,
         code: selectedCode,
-        search: search.trim() || undefined,
+        search: debouncedSearch || undefined,
         page,
         limit: pageSize,
       });
+      if (seq !== loadSeqRef.current) return;
       const data = res.data.data;
       setRows(data.items || []);
       setTotal(data.pagination?.total || 0);
@@ -82,41 +97,52 @@ export function DocumentNumbersPage() {
       setYears(data.summary?.years || []);
       setCodes(data.summary?.codes || []);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       message.error(getErrorMessage(err) || 'Không tải được sổ quản lý số văn bản');
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [selectedYear, selectedCode, search, page, pageSize]);
+  }, [selectedYear, selectedCode, debouncedSearch, page, pageSize]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
 
   const handleOpenPdf = async (row: DocumentNumberRow) => {
     if (!row.fileUrl) {
       message.warning('Hồ sơ chưa có tệp PDF');
       return;
     }
+    const seq = ++pdfSeqRef.current;
+    setViewingId(row._id);
     setPreviewTitle(`${row.documentNumber} — ${row.studentName}`);
+    setPreviewFileName(`${row.documentNumber.replace(/\s+/g, '_')}.pdf`);
+    setPreviewBlob(null);
     setPreviewLoading(true);
+    setPreviewOpen(true);
     try {
-      const blob = await documentNumbersApi.viewPdfBlob(row.fileUrl);
-      const url = URL.createObjectURL(blob);
-      setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
+      const raw = await documentNumbersApi.viewPdfBlob(row.fileUrl);
+      const { blob } = await normalizePdfOrImageBlob(raw);
+      if (seq !== pdfSeqRef.current) return;
+      setPreviewBlob(blob);
     } catch (err) {
+      if (seq !== pdfSeqRef.current) return;
+      setPreviewOpen(false);
       message.error(getErrorMessage(err) || 'Không mở được tệp PDF');
     } finally {
-      setPreviewLoading(false);
+      if (seq === pdfSeqRef.current) {
+        setPreviewLoading(false);
+        setViewingId(null);
+      }
     }
+  };
+
+  const handleClosePdf = () => {
+    pdfSeqRef.current += 1;
+    setPreviewOpen(false);
+    setPreviewLoading(false);
+    setPreviewBlob(null);
+    setViewingId(null);
   };
 
   const handleCopyVerifyLink = async (url?: string | null) => {
@@ -259,6 +285,7 @@ export function DocumentNumbersPage() {
             <Button
               size="small"
               icon={<EyeOutlined />}
+              loading={viewingId === row._id}
               onClick={() => void handleOpenPdf(row)}
             >
               Xem
@@ -351,6 +378,20 @@ export function DocumentNumbersPage() {
             options={codes.map((c) => ({ value: c, label: c }))}
             className="w-[150px]"
           />
+          {(search.trim() || selectedYear !== undefined || selectedCode !== undefined) && (
+            <Button
+              icon={<ClearOutlined />}
+              onClick={() => {
+                setSearch('');
+                setDebouncedSearch('');
+                setSelectedYear(undefined);
+                setSelectedCode(undefined);
+                setPage(1);
+              }}
+            >
+              Xóa lọc
+            </Button>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <Button icon={<DownloadOutlined />} onClick={handleExportCsv} disabled={!rows.length}>
               Xuất CSV
@@ -384,30 +425,14 @@ export function DocumentNumbersPage() {
         )}
       </Card>
 
-      <Modal
+      <PdfViewerModal
+        open={previewOpen}
         title={previewTitle || 'Xem văn bản đã ký số'}
-        open={Boolean(previewUrl) || previewLoading}
-        onCancel={() => {
-          setPreviewLoading(false);
-          setPreviewUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return null;
-          });
-        }}
-        footer={null}
-        width={900}
-        destroyOnClose
-      >
-        {previewLoading ? (
-          <div className="py-12 text-center text-[var(--app-text-muted)]">Đang tải tệp PDF...</div>
-        ) : previewUrl ? (
-          <iframe
-            src={previewUrl}
-            title={previewTitle}
-            className="w-full h-[75vh] border border-[var(--app-border)] rounded-lg"
-          />
-        ) : null}
-      </Modal>
+        loading={previewLoading}
+        blob={previewBlob}
+        fileName={previewFileName}
+        onClose={handleClosePdf}
+      />
     </div>
   );
 }

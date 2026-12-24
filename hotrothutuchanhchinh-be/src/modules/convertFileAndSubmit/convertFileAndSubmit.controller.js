@@ -358,6 +358,83 @@ const writeNormalizedDocx = async (docxBuffer, docxPath) => {
   return normalized;
 };
 
+const DATE_FIELD_KEYS = [
+  'NGAY_SINH',
+  'NGAY_CAP_CCCD',
+  'NGAY_BD',
+  'NGAY_KT',
+  'NGAY_BAT_DAU',
+  'NGAY_KET_THUC',
+  'NGAY_HET_HAN',
+];
+
+const parseStrictDdMmYyyy = (raw) => {
+  const s = String(raw || '').trim();
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const d = new Date(year, month - 1, day);
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+  return { day, month, year, date: d };
+};
+
+const normalizeAndValidateSubmissionFields = (fields = {}) => {
+  const next = { ...fields };
+  const currentYear = new Date().getFullYear();
+
+  // Chuẩn hóa ngày ISO (YYYY-MM-DD) sang dd/mm/yyyy
+  for (const key of DATE_FIELD_KEYS) {
+    if (!(key in next)) continue;
+    const raw = String(next[key] ?? '').trim();
+    if (!raw) continue;
+    const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) {
+      next[key] = `${iso[3]}/${iso[2]}/${iso[1]}`;
+    }
+  }
+
+  if (String(next.NGAY_SINH || '').trim()) {
+    const parsed = parseStrictDdMmYyyy(next.NGAY_SINH);
+    if (!parsed || parsed.year < 1950 || parsed.year > currentYear - 15) {
+      throw new ValidationError(
+        `Ngày sinh không hợp lệ (định dạng dd/mm/yyyy, năm sinh từ 1950 đến ${currentYear - 15}).`,
+      );
+    }
+  }
+
+  if (String(next.NGAY_CAP_CCCD || '').trim()) {
+    const parsed = parseStrictDdMmYyyy(next.NGAY_CAP_CCCD);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+    if (!parsed || parsed.year < 1990 || parsed.date > todayEnd) {
+      throw new ValidationError('Ngày cấp CCCD không hợp lệ (định dạng dd/mm/yyyy và không vượt quá ngày hiện tại).');
+    }
+  }
+
+  if (String(next.CCCD || '').trim() && !/^(\d{9}|\d{12})$/.test(String(next.CCCD).trim())) {
+    throw new ValidationError('Số CMND/CCCD phải gồm đúng 9 hoặc 12 chữ số.');
+  }
+
+  for (const phoneKey of ['SDT', 'SO_DIEN_THOAI', 'SDT_PHU_HUYNH']) {
+    const val = String(next[phoneKey] || '').trim();
+    if (val && !/^0\d{9}$/.test(val)) {
+      throw new ValidationError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.');
+    }
+  }
+
+  if (String(next.TRANG_THAI_HOC_TAP || '').trim().toLowerCase() === 'khac') {
+    const other = String(next.TRANG_THAI_KHAC || '').trim();
+    if (!other || other === '/') {
+      throw new ValidationError('Vui lòng ghi rõ trạng thái học tập khác.');
+    }
+  }
+
+  return next;
+};
+
 const stripMetaFields = (body = {}) => {
   const {
     url: _url,
@@ -369,11 +446,14 @@ const stripMetaFields = (body = {}) => {
     CHU_KY_PH: _chuKyPh,
     ...fields
   } = body;
-  return applyVayVonDerivedFields(fields);
+  return normalizeAndValidateSubmissionFields(fields);
 };
 
 const applyQd50ServerConfigIfNeeded = async (fields, req) => {
-  if (!('TICK_DANG_HOC' in fields) && !('TONG_HOC_PHI_DA_NOP' in fields)) return fields;
+  const needsQd50Ctx = 'TICK_DANG_HOC' in fields || 'TONG_HOC_PHI_DA_NOP' in fields;
+  if (!needsQd50Ctx) {
+    return applyVayVonDerivedFields(fields);
+  }
   const [stemConfig, studentProfile] = await Promise.all([
     getStemLoanConfig().catch(() => null),
     req.user?.id && req.user?.role === 'student'
@@ -392,8 +472,13 @@ class ConvertFileAndSubmitController {
     try {
       let fields = stripMetaFields(req.body);
       fields = await applyQd50ServerConfigIfNeeded(fields, req);
-      tempImagePaths = assignUploadedSignatureFields(req, fields);
-      const allowedImagePaths = new Set(tempImagePaths.map((p) => path.resolve(p)));
+      tempImagePaths = [
+        ...assignUploadedSignatureFields(req, fields),
+        ...(req.files?.MINH_CHUNG || []).map((f) => f.path).filter(Boolean),
+      ];
+      const allowedImagePaths = new Set(
+        assignUploadedSignatureFields(req, fields).map((p) => path.resolve(p)),
+      );
 
       const loaiDon = await resolveLoaiDonFromBody(req.body);
       if (!loaiDon?.templateFile) {
@@ -488,8 +573,13 @@ class ConvertFileAndSubmitController {
       const previewId = req.body.previewId || '';
       let fields = stripMetaFields(req.body);
       fields = await applyQd50ServerConfigIfNeeded(fields, req);
-      tempImagePaths = assignUploadedSignatureFields(req, fields);
-      const allowedImagePaths = new Set(tempImagePaths.map((p) => path.resolve(p)));
+      tempImagePaths = [
+        ...assignUploadedSignatureFields(req, fields),
+        ...(req.files?.MINH_CHUNG || []).map((f) => f.path).filter(Boolean),
+      ];
+      const allowedImagePaths = new Set(
+        assignUploadedSignatureFields(req, fields).map((p) => path.resolve(p)),
+      );
 
       const loaiDon = await resolveLoaiDonFromBody(req.body);
       if (!loaiDon?.templateFile) {
@@ -651,10 +741,6 @@ class ConvertFileAndSubmitController {
       }
 
       const persistedAttachments = await persistEvidenceAttachments(req, id);
-      const uploadedEvidenceTempPaths = (req.files?.MINH_CHUNG || []).map((f) => f.path).filter(Boolean);
-      if (uploadedEvidenceTempPaths.length) {
-        tempImagePaths.push(...uploadedEvidenceTempPaths);
-      }
 
       const submissionPayload = {
         tenDon: loaiDon?.tenDon || fields.tenDon || '\u0110\u01a1n y\u00eau c\u1ea7u',
@@ -772,6 +858,7 @@ class ConvertFileAndSubmitController {
 
       assertLoaiDonOpen(loaiDon);
       await enforceNvqsEligibility(req, loaiDon);
+      await enforceStemEligibility(req, loaiDon, {}, { requireEvidence: false });
       let returnedFile = null;
       if (req.user?.id && req.user.role === 'student') {
         await workflowService.assertNoDuplicateOpenSubmission(req.user.id, loaiDon._id);
@@ -855,8 +942,8 @@ class ConvertFileAndSubmitController {
 
   getAll = async (req, res, next) => {
     try {
-      const page = parseInt(req.query.page, 10) || 1;
-      const limit = parseInt(req.query.limit, 10) || 10;
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 10));
       const skip = (page - 1) * limit;
       const role = req.user?.role;
 

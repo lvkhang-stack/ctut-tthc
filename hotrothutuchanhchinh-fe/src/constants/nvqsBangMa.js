@@ -196,8 +196,21 @@ export const BANG_MA_DERIVED_FIELDS = new Set([
   'THOI_GIAN_TOT_NGHIEP',
 ]);
 
-/** Field lấy từ hồ sơ / hệ thống — SV không chọn tay */
+/** Field lấy từ hồ sơ / hệ thống — khóa nếu đã có sẵn trong hồ sơ SV (tự mở cho nhập nếu hồ sơ còn trống) */
 export const PROFILE_LOCKED_FIELDS = new Set([
+  'HO_TEN',
+  'MSSV',
+  'NGAY_SINH',
+  'GIOI_TINH',
+  'CCCD',
+  'NGAY_CAP_CCCD',
+  'NOI_CAP_CCCD',
+  'NOI_CAP',
+  'LOP',
+  'KHOA',
+  'EMAIL',
+  'NGAY_NHAP_HOC',
+  'THOI_GIAN_RA_TRUONG',
   'NGANH',
   'TEN_NGANH',
   'TRINH_DO',

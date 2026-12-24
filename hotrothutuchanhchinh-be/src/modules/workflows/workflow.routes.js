@@ -12,6 +12,9 @@ import { ROLES } from '../../config/roles.js';
 
 const router = Router();
 
+// Công khai danh sách bước phê duyệt theo biểu mẫu để trang Quy trình / chi tiết hiển thị trước khi đăng nhập
+router.get('/forms/:formId/steps', asyncHandler(workflowController.getFormApprovalSteps));
+
 router.use(authenticate);
 
 router.get('/config/default', asyncHandler(workflowController.getDefaultConfig));
@@ -33,8 +36,6 @@ router.put(
   authorize(ROLES.ADMIN),
   asyncHandler(workflowController.updateFormConfig),
 );
-
-router.get('/forms/:formId/steps', asyncHandler(workflowController.getFormApprovalSteps));
 
 router.get('/pending', asyncHandler(workflowController.getPending));
 

@@ -21,7 +21,7 @@ import {
   type SupportContactPayload,
 } from '@/features/settings/services/settingsApi';
 
-const CTUT_LOGO_SRC = '/assets/images/logo-truong-removebg-preview.png';
+const CTUT_LOGO_SRC = `${import.meta.env.BASE_URL}assets/images/logo-truong-removebg-preview.png`;
 
 export function LoginForm() {
   const dispatch = useAppDispatch();

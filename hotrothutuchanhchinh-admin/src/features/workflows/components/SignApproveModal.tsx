@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Radio, Space, Spin, Tooltip, Typography, Upload, message } from 'antd';
 import {
   EditOutlined,
+  LoadingOutlined,
   PaperClipOutlined,
   SafetyCertificateOutlined,
   UploadOutlined,
   UsbOutlined,
 } from '@ant-design/icons';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { accountApi } from '@/features/account/services/accountApi';
 import { setUser } from '@/features/auth/store/authSlice';
 import { signaturesApi, type SignatureProvider } from '@/features/signatures/services/signaturesApi';
@@ -76,6 +78,16 @@ export function SignApproveModal({
   const [localInitialSignatureUrl, setLocalInitialSignatureUrl] = useState('');
   const [signatureType, setSignatureType] = useState<SignatureStyleMode>('official');
   const [placement, setPlacement] = useState<SignaturePlacement | null>(null);
+  const [attViewingIndex, setAttViewingIndex] = useState<number | null>(null);
+  const [attModal, setAttModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    blob: Blob | null;
+    isImage: boolean;
+    title: string;
+    fileName: string;
+  }>({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
+  const attSeqRef = useRef(0);
 
   const isDigitalSign = mode === 'sign';
   const isHandwritten = mode === 'handwritten';
@@ -538,8 +550,8 @@ export function SignApproveModal({
           )}
 
           {task?.attachments && task.attachments.length > 0 && (
-            <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50/70 overflow-hidden">
-              <div className="text-xs font-semibold text-amber-900 mb-2">
+            <div className="mb-4 p-3 rounded-lg border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-700/60 overflow-hidden">
+              <div className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">
                 Minh chứng học tập đính kèm ({task.attachments.length} tệp)
               </div>
               <div className="flex flex-wrap gap-2 min-w-0">
@@ -547,22 +559,41 @@ export function SignApproveModal({
                   <Tooltip key={`${att.index}-${att.fileName}`} title={att.fileName}>
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1.5 max-w-full min-w-0 px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:border-blue-500 hover:text-blue-600 text-xs text-slate-700 cursor-pointer transition-colors"
+                      disabled={attViewingIndex === att.index}
+                      className="inline-flex items-center gap-1.5 max-w-full min-w-0 px-2.5 py-1 rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[var(--app-accent)] hover:text-[var(--app-accent)] text-xs text-[var(--app-text)] cursor-pointer transition-colors disabled:opacity-60"
                       onClick={async () => {
+                        const seq = ++attSeqRef.current;
+                        setAttViewingIndex(att.index);
+                        setAttModal({
+                          open: true,
+                          loading: true,
+                          blob: null,
+                          isImage: false,
+                          title: `Minh chứng: ${att.fileName}`,
+                          fileName: att.fileName,
+                        });
                         try {
-                          const blob = await workflowsApi.viewSubmissionAttachment(
+                          const raw = await workflowsApi.viewSubmissionAttachment(
                             task.submissionId,
                             att.index,
                           );
-                          const url = URL.createObjectURL(blob);
-                          window.open(url, '_blank', 'noopener,noreferrer');
-                          setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                          const { blob, isImage } = await normalizePdfOrImageBlob(raw);
+                          if (seq !== attSeqRef.current) return;
+                          setAttModal((prev) => ({ ...prev, loading: false, blob, isImage }));
                         } catch (err) {
+                          if (seq !== attSeqRef.current) return;
+                          setAttModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
                           message.error(getErrorMessage(err) || 'Không mở được tệp minh chứng');
+                        } finally {
+                          if (seq === attSeqRef.current) setAttViewingIndex(null);
                         }
                       }}
                     >
-                      <PaperClipOutlined className="shrink-0 text-slate-400" />
+                      {attViewingIndex === att.index ? (
+                        <LoadingOutlined className="shrink-0 text-[var(--app-accent)]" />
+                      ) : (
+                        <PaperClipOutlined className="shrink-0 text-[var(--app-text-muted)]" />
+                      )}
                       <span className="truncate">{att.fileName}</span>
                     </button>
                   </Tooltip>
@@ -597,6 +628,20 @@ export function SignApproveModal({
           </Form.Item>
         </Form>
       </Spin>
+
+      <PdfViewerModal
+        open={attModal.open}
+        title={attModal.title}
+        loading={attModal.loading}
+        blob={attModal.blob}
+        isImage={attModal.isImage}
+        fileName={attModal.fileName}
+        onClose={() => {
+          attSeqRef.current += 1;
+          setAttViewingIndex(null);
+          setAttModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
+        }}
+      />
     </Modal>
   );
 }

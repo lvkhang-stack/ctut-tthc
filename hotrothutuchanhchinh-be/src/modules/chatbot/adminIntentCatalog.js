@@ -181,22 +181,22 @@ export const ADMIN_HOW_TO = {
   how_to_import: {
     answer: [
       '**Import Excel tổ chức**',
-      '1. Vào đúng trang: Khoa & Bộ môn / Lớp & SV / Giảng viên / Quyền.',
+      '1. Vào trang **Đơn vị** hoặc **Lớp & Sinh viên**.',
       '2. Tải mẫu Excel trên trang (nút mẫu).',
       '3. Điền đúng cột → Import Excel.',
       '4. Xem kết quả dòng OK / lỗi trên phản hồi hệ thống.',
       '',
       'Bot không tự import giúp — hãy mở trang tương ứng để thao tác.',
     ].join('\n'),
-    path: '/organization/khoa-bo-mon',
-    label: 'Mở Khoa & Bộ môn',
+    path: '/organization/lop-sinh-vien',
+    label: 'Mở Lớp & Sinh viên',
   },
   how_to_workflow: {
     answer: [
       '**Gắn / cấu hình quy trình cho loại đơn**',
       '1. Import mẫu Word tại **Mẫu Word gốc** (`/forms`).',
       '2. Vào **Quản lý quy trình** → cấu hình bước (vai trò, hạn xử lý).',
-      '3. Gắn `loaiDonId` / chọn loại đơn tương ứng.',
+      '3. Chọn biểu mẫu tương ứng rồi bấm Lưu quy trình.',
       '4. Kiểm tra hồ sơ thử trên cổng SV.',
       '',
       'Bot chỉ hướng dẫn; thao tác lưu workflow thực hiện trên trang quy trình.',
@@ -207,9 +207,9 @@ export const ADMIN_HOW_TO = {
   how_to_users: {
     answer: [
       '**Quản lý người dùng**',
-      '• Tạo / sửa / khóa tài khoản: trang **Quản lý người dùng**.',
-      '• Gán cố vấn lớp: tổ chức Lớp (coVan) hoặc chức năng gán CVHT trên Users nếu có.',
-      '• Phân quyền giảng viên: trang **Quản lý quyền**.',
+      '• Tạo / sửa / khóa / đặt lại mật khẩu tài khoản cán bộ: trang **Quản lý người dùng**.',
+      '• Import & quản lý sinh viên: trang **Lớp & Sinh viên**.',
+      '• Danh mục quyền hệ thống: trang **Quản lý quyền**.',
       '',
       'Bot có thể **tìm và xem chi tiết** tài khoản; không tạo/xóa từ chat.',
     ].join('\n'),
@@ -221,24 +221,24 @@ export const ADMIN_HOW_TO = {
 export const ADMIN_NAV_MAP = [
   { keys: ['dashboard', 'tong quan', 'thong ke'], path: '/dashboard', label: 'Tổng quan' },
   { keys: ['user', 'nguoi dung', 'tai khoan'], path: '/users', label: 'Quản lý người dùng' },
-  { keys: ['khoa', 'bo mon'], path: '/organization/khoa-bo-mon', label: 'Khoa & Bộ môn' },
-  { keys: ['phong ban', 'trung tam'], path: '/organization/phong-ban', label: 'Phòng ban' },
+  { keys: ['don vi', 'khoa', 'phong ban', 'trung tam'], path: '/organization/don-vi', label: 'Đơn vị' },
   { keys: ['lop', 'sinh vien', 'sv'], path: '/organization/lop-sinh-vien', label: 'Lớp & Sinh viên' },
-  { keys: ['giang vien', 'gv'], path: '/organization/giang-vien', label: 'Giảng viên' },
   { keys: ['quyen'], path: '/organization/quyen', label: 'Quản lý quyền' },
   { keys: ['forms', 'mau', 'word', 'bieu mau', 'loai don'], path: '/forms', label: 'Mẫu Word gốc' },
+  { keys: ['cap don dong loat', 'bulk', 'dong loat'], path: '/forms/bulk-issue', label: 'Cấp đơn đồng loạt' },
+  { keys: ['so so', 'so van ban', 'van thu', 'qr'], path: '/document-numbers', label: 'Sổ số văn bản' },
   { keys: ['workflow', 'quy trinh', 'duyet', 'pending'], path: '/workflows/pending', label: 'Quản lý quy trình' },
   { keys: ['thong bao', 'notification'], path: '/notifications', label: 'Thông báo' },
   { keys: ['bao cao', 'report'], path: '/reports', label: 'Báo cáo & Thống kê' },
-  { keys: ['account', 'tai khoan toi', 'chu ky'], path: '/account', label: 'Tài khoản' },
+  { keys: ['cai dat', 'settings', 'cau hinh'], path: '/settings', label: 'Cài đặt hệ thống' },
+  { keys: ['account', 'tai khoan toi', 'chu ky'], path: '/account', label: 'Tài khoản & chữ ký' },
 ];
 
 export const getAdminSuggestions = () => [
-  'Hiệu trưởng tên gì?',
-  'Trưởng khoa CNTT là ai?',
-  'Các bước quy trình đơn thôi học',
   'Thống kê tổng quan hệ thống',
-  'Có bao nhiêu đơn đang mở?',
+  'Có bao nhiêu biểu mẫu đang mở?',
   'Hồ sơ đang chờ duyệt',
   'Tìm sinh viên theo MSSV',
+  'Mở sổ số văn bản',
+  'Trạng thái hệ thống',
 ];

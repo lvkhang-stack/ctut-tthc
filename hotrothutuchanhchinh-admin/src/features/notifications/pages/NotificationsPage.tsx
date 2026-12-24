@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card, Empty, List, Space, Spin, Tag, message } from 'antd';
 import { EyeOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setNotifications, setUnreadCount } from '../store/notificationsSlice';
 import { notificationApi } from '../services/notificationApi';
@@ -31,6 +32,14 @@ export function NotificationsPage() {
   const currentUserRole = useAppSelector((state) => state.auth.user?.role);
   const [loading, setLoading] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    blob: Blob | null;
+    title: string;
+    fileName: string;
+  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  const pdfSeqRef = useRef(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,17 +126,34 @@ export function NotificationsPage() {
       return;
     }
 
+    const seq = ++pdfSeqRef.current;
+    const title = item.displayTitle || item.title || 'Xem tệp hồ sơ';
+    setViewingId(item._id);
+    setPdfModal({
+      open: true,
+      loading: true,
+      blob: null,
+      title,
+      fileName: `${title.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.pdf`,
+    });
     try {
-      setViewingId(item._id);
-      const blob = await workflowsApi.viewSubmissionFile(item.fileUrl);
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank', 'noopener,noreferrer');
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const raw = await workflowsApi.viewSubmissionFile(item.fileUrl);
+      const { blob } = await normalizePdfOrImageBlob(raw);
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
     } catch (error) {
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
     } finally {
-      setViewingId(null);
+      if (seq === pdfSeqRef.current) setViewingId(null);
     }
+  };
+
+  const closePdfModal = () => {
+    pdfSeqRef.current += 1;
+    setViewingId(null);
+    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
   };
 
   return (
@@ -215,6 +241,15 @@ export function NotificationsPage() {
           />
         )}
       </Card>
+
+      <PdfViewerModal
+        open={pdfModal.open}
+        title={pdfModal.title}
+        loading={pdfModal.loading}
+        blob={pdfModal.blob}
+        fileName={pdfModal.fileName}
+        onClose={closePdfModal}
+      />
     </div>
   );
 }

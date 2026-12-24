@@ -119,7 +119,7 @@ export function HandwrittenSignaturePad({
         ref={canvasRef}
         width={width}
         height={height}
-        className="w-full border border-[var(--app-border)] rounded-md bg-[var(--app-surface)] touch-none cursor-crosshair"
+        className="w-full border border-[var(--app-border)] rounded-md bg-white touch-none cursor-crosshair"
         style={{ maxWidth: '100%', height: 'auto', aspectRatio: `${width} / ${height}` }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

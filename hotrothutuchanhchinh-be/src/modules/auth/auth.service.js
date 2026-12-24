@@ -21,7 +21,7 @@ import { ROLES } from '../../config/roles.js';
 import { sendPasswordResetEmail } from '../../shared/services/emailService.js';
 import { ensureStudentUserLinked } from '../users/studentProfile.service.js';
 import { persistMissingOrgDisplayNames } from '../users/user.service.js';
-import { getAdminPortalUrl } from '../../config/clientUrls.js';
+import { getAdminPortalUrl, getStudentPortalUrl } from '../../config/clientUrls.js';
 
 const isValidEmailFormat = (email) =>
   typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -329,7 +329,7 @@ export const forgotPassword = async ({ accountEmail, recipientEmail }) => {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
 
-  await PasswordReset.create({
+  const resetRecord = await PasswordReset.create({
     userId: user._id,
     accountEmail: normalizedAccountEmail,
     recipientEmail: normalizedRecipientEmail,
@@ -337,7 +337,10 @@ export const forgotPassword = async ({ accountEmail, recipientEmail }) => {
     expiresAt,
   });
 
-  const resetUrl = `${getAdminPortalUrl()}/auth/reset-password?token=${rawToken}`;
+  const resetUrl =
+    user.role === ROLES.STUDENT
+      ? `${getStudentPortalUrl()}/reset-password?token=${rawToken}`
+      : `${getAdminPortalUrl()}/auth/reset-password?token=${rawToken}`;
   try {
     await sendPasswordResetEmail({
       to: normalizedRecipientEmail,
@@ -345,6 +348,7 @@ export const forgotPassword = async ({ accountEmail, recipientEmail }) => {
       fullName: user.fullName ?? 'Quý người dùng',
     });
   } catch (err) {
+    await PasswordReset.deleteOne({ _id: resetRecord._id }).catch(() => {});
     throw new ValidationError(err.message || 'Không gửi được email đặt lại mật khẩu');
   }
 
@@ -392,6 +396,11 @@ export const resetPassword = async ({ token, password }) => {
 
   if (!record) {
     throw new NotFoundError('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn');
+  }
+
+  const targetUser = await User.findById(record.userId).select('isActive');
+  if (!targetUser || targetUser.isActive === false) {
+    throw new UnauthorizedError('Tài khoản đã bị khóa hoặc không tồn tại');
   }
 
   const hashedPassword = await hashPassword(password);

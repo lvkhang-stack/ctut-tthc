@@ -26,7 +26,9 @@ export const publicVerifyPdf = async (req, res) => {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7E]/g, '_')
     .replace(/"/g, '');
+  res.removeHeader('X-Frame-Options');
   res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Length', String(buffer.length));
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader(
     'Content-Disposition',

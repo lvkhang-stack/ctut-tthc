@@ -7,17 +7,19 @@ const FAB_SIZE = 56;
 const STORAGE_KEY = 'student-chatbot-fab-pos';
 const DRAG_THRESHOLD = 6;
 
+const HEADER_SAFE_TOP = 84;
+
 const defaultFabPos = () => ({
     left: Math.max(12, window.innerWidth - FAB_SIZE - 22),
-    top: Math.max(12, window.innerHeight - FAB_SIZE - 88),
+    top: Math.max(HEADER_SAFE_TOP, window.innerHeight - FAB_SIZE - 148),
 });
 
 const clampPos = (left, top) => {
     const maxLeft = Math.max(8, window.innerWidth - FAB_SIZE - 8);
-    const maxTop = Math.max(8, window.innerHeight - FAB_SIZE - 8);
+    const maxTop = Math.max(HEADER_SAFE_TOP, window.innerHeight - FAB_SIZE - 16);
     return {
         left: Math.min(maxLeft, Math.max(8, left)),
-        top: Math.min(maxTop, Math.max(8, top)),
+        top: Math.min(maxTop, Math.max(HEADER_SAFE_TOP, top)),
     };
 };
 
@@ -37,13 +39,15 @@ const loadFabPos = () => {
 
 const panelStyleFromFab = (pos) => {
     const panelW = Math.min(400, window.innerWidth - 24);
-    const panelH = Math.min(560, window.innerHeight - 24);
+    const panelH = Math.min(560, window.innerHeight - HEADER_SAFE_TOP - 16);
     let left = pos.left + FAB_SIZE - panelW;
     let top = pos.top - panelH - 12;
     if (left < 8) left = 8;
     if (left + panelW > window.innerWidth - 8) left = window.innerWidth - panelW - 8;
-    if (top < 8) top = Math.min(pos.top + FAB_SIZE + 12, window.innerHeight - panelH - 8);
-    if (top < 8) top = 8;
+    if (top < HEADER_SAFE_TOP) {
+        top = Math.min(pos.top + FAB_SIZE + 12, window.innerHeight - panelH - 12);
+    }
+    if (top < HEADER_SAFE_TOP) top = HEADER_SAFE_TOP;
     return { left, top, right: 'auto', bottom: 'auto', width: panelW };
 };
 
@@ -85,7 +89,7 @@ export default function ChatbotWidget({
         {
             role: 'bot',
             text:
-                'Xin chào! Em hỗ trợ thắc mắc các thủ tục, cố vấn/trưởng khoa, nộp/rút đơn và trạng thái hồ sơ.',
+                'Xin chào! Trợ lý hỗ trợ giải đáp các thủ tục hành chính, quy trình ký duyệt, cách nộp/rút đơn và tra cứu trạng thái hồ sơ.',
         },
     ]);
     const listRef = useRef(null);
@@ -97,12 +101,21 @@ export default function ChatbotWidget({
             .then((list) => setChips(Array.isArray(list) ? list : []))
             .catch(() => {
                 setChips([
-                    'Em muốn tạm nghỉ học thì làm đơn nào?',
-                    'Đơn của tôi đang ở đâu?',
-                    'Làm sao để rút đơn?',
+                    'Tôi muốn xin giấy xác nhận sinh viên thì làm đơn nào?',
+                    'Hồ sơ của tôi đang ở đâu?',
+                    'Làm sao để rút đơn đã nộp?',
                 ]);
             });
     }, []);
+
+    useEffect(() => {
+        if (!open) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open]);
 
     useEffect(() => {
         if (!listRef.current) return;
@@ -149,7 +162,7 @@ export default function ChatbotWidget({
         setFabPos(clampPos(drag.originLeft + dx, drag.originTop + dy));
     };
 
-    const endFabPointer = (e) => {
+    const endFabPointer = (e, cancelled = false) => {
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== e.pointerId) return;
         try {
@@ -166,7 +179,9 @@ export default function ChatbotWidget({
             persistPos(clampPos(drag.originLeft + dx, drag.originTop + dy));
             return;
         }
-        setOpen(true);
+        if (!cancelled) {
+            setOpen(true);
+        }
     };
 
     const handleAction = (action) => {
@@ -246,8 +261,8 @@ export default function ChatbotWidget({
                 className={`chatbot-fab${dragging ? ' is-dragging' : ''}`}
                 onPointerDown={onFabPointerDown}
                 onPointerMove={onFabPointerMove}
-                onPointerUp={endFabPointer}
-                onPointerCancel={endFabPointer}
+                onPointerUp={(e) => endFabPointer(e, false)}
+                onPointerCancel={(e) => endFabPointer(e, true)}
                 style={{ left: fabPos.left, top: fabPos.top, right: 'auto', bottom: 'auto' }}
                 aria-label="Mở trợ lý dịch vụ công"
                 title="Kéo để di chuyển · Nhấn để mở trợ lý"
@@ -306,7 +321,13 @@ export default function ChatbotWidget({
             {chips.length > 0 && (
                 <div className="chatbot-chips">
                     {chips.map((chip) => (
-                        <button key={chip} type="button" className="chatbot-chip" onClick={() => sendMessage(chip)}>
+                        <button
+                            key={chip}
+                            type="button"
+                            className="chatbot-chip"
+                            disabled={sending}
+                            onClick={() => sendMessage(chip)}
+                        >
                             {chip}
                         </button>
                     ))}

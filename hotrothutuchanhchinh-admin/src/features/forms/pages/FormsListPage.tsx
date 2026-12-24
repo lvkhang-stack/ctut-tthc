@@ -78,7 +78,7 @@ export function FormsListPage() {
     const q = filterQuery.trim().toLowerCase();
     if (!q) return templates;
     return templates.filter((t) =>
-      `${t.tenDon} ${t.description || ''}`.toLowerCase().includes(q),
+      `${t.tenDon} ${t.maVietTat || ''} ${t.description || ''}`.toLowerCase().includes(q),
     );
   }, [templates, filterQuery]);
 
@@ -466,7 +466,8 @@ export function FormsListPage() {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              background: 'rgba(255,255,255,0.7)',
+              background: 'color-mix(in srgb, var(--app-surface) 80%, transparent)',
+              backdropFilter: 'blur(2px)',
               zIndex: 10,
             }}
           >

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Input, Modal, Segmented, Space, Table, Tag, Tooltip, message } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Input, Modal, Segmented, Select, Space, Table, Tag, Tooltip, message } from 'antd';
 import {
+  ClearOutlined,
   DownloadOutlined,
   EyeOutlined,
   FolderOpenOutlined,
+  ReloadOutlined,
   SearchOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -12,6 +14,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 import { CellText } from '@/shared/components/ui/CellText';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { workflowsApi } from '../services/workflowsApi';
 import type { ProcessedTask } from '../types/workflows.types';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
@@ -198,18 +201,48 @@ export function ProcessedApprovalsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [tasks, setTasks] = useState<ProcessedTask[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(() => searchParams.get('q') || '');
+  const [formFilter, setFormFilter] = useState<string | undefined>(
+    () => searchParams.get('form') || undefined,
+  );
   const [actionFilter, setActionFilter] = useState<ProcessedActionFilter>(() =>
     parseActionFilter(searchParams.get('filter')),
   );
+  const [viewingKey, setViewingKey] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    blob: Blob | null;
+    title: string;
+    fileName: string;
+  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  const pdfSeqRef = useRef(0);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [viewingBatch, setViewingBatch] = useState<ProcessedDisplayRow | null>(null);
   const [batchSearch, setBatchSearch] = useState('');
 
   useEffect(() => {
     setActionFilter(parseActionFilter(searchParams.get('filter')));
+    const paramQ = searchParams.get('q') || '';
+    setSearchText((prev) => (prev.trim() === paramQ ? prev : paramQ));
+    setFormFilter(searchParams.get('form') || undefined);
   }, [searchParams]);
+
+  const syncParams = (nextFilter: ProcessedActionFilter, nextQ: string, nextForm?: string) => {
+    const params = new URLSearchParams();
+    if (nextFilter !== 'all') params.set('filter', nextFilter);
+    if (nextQ.trim()) params.set('q', nextQ.trim());
+    if (nextForm) params.set('form', nextForm);
+    setSearchParams(params, { replace: true });
+  };
+
+  const formOptions = useMemo(() => {
+    const names = [...new Set(tasks.map((t) => t.formName).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'vi'),
+    );
+    return names.map((name) => ({ value: name, label: name }));
+  }, [tasks]);
 
   const fetchProcessed = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true);
@@ -234,6 +267,7 @@ export function ProcessedApprovalsPage() {
   const filteredTasks = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return tasks.filter((t) => {
+      if (formFilter && t.formName !== formFilter) return false;
       if (actionFilter === 'approved') {
         const isPos = t.myActionRaw
           ? POSITIVE_RAW.has(t.myActionRaw)
@@ -246,11 +280,11 @@ export function ProcessedApprovalsPage() {
         if (!isNeg) return false;
       }
       if (!q) return true;
-      return [t.submissionCode, t.formName, t.submittedBy, t.studentCode, t.myAction]
+      return [t.submissionCode, t.formName, t.submittedBy, t.studentCode, t.myAction, t.documentNumber]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [tasks, searchText, actionFilter]);
+  }, [tasks, searchText, actionFilter, formFilter]);
 
   const groupedRows = useMemo(() => groupProcessedTasks(filteredTasks), [filteredTasks]);
 
@@ -276,19 +310,41 @@ export function ProcessedApprovalsPage() {
     return [...new Set(ids)];
   }, [groupedRows, selectedRowKeys]);
 
-  const handleView = async (task: Pick<ProcessedTask, 'fileUrl'>) => {
+  const handleView = async (
+    task: Pick<ProcessedTask, 'fileUrl' | 'submissionCode' | 'formName' | 'downloadFileName'>,
+    key: string,
+  ) => {
     if (!task.fileUrl) {
       message.warning('Hồ sơ này chưa có file đính kèm để xem');
       return;
     }
+    const seq = ++pdfSeqRef.current;
+    setViewingKey(key);
+    setPdfModal({
+      open: true,
+      loading: true,
+      blob: null,
+      title: `${task.submissionCode || 'Hồ sơ'} — ${task.formName || ''}`,
+      fileName: task.downloadFileName || `${task.submissionCode || 'Ho_So'}.pdf`,
+    });
     try {
-      const blob = await workflowsApi.viewSubmissionFile(task.fileUrl);
-      const fileUrl = URL.createObjectURL(blob);
-      window.open(fileUrl, '_blank', 'noopener,noreferrer');
-      setTimeout(() => URL.revokeObjectURL(fileUrl), 60_000);
+      const raw = await workflowsApi.viewSubmissionFile(task.fileUrl);
+      const { blob } = await normalizePdfOrImageBlob(raw);
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
     } catch (error) {
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
+    } finally {
+      if (seq === pdfSeqRef.current) setViewingKey(null);
     }
+  };
+
+  const closePdfModal = () => {
+    pdfSeqRef.current += 1;
+    setViewingKey(null);
+    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
   };
 
   const handleDownloadSingle = async (task: ProcessedTask) => {
@@ -415,7 +471,8 @@ export function ProcessedApprovalsPage() {
           <Button
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => handleView(item)}
+            loading={viewingKey === item.submissionId}
+            onClick={() => void handleView(item, item.submissionId)}
             disabled={!item.fileUrl}
           >
             Xem
@@ -593,7 +650,8 @@ export function ProcessedApprovalsPage() {
             <Button
               size="small"
               icon={<EyeOutlined />}
-              onClick={() => handleView(record)}
+              loading={viewingKey === record.rowKey}
+              onClick={() => void handleView(record, record.rowKey)}
               disabled={!record.fileUrl}
             >
               Xem
@@ -622,13 +680,13 @@ export function ProcessedApprovalsPage() {
       />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <Segmented
             value={actionFilter}
             onChange={(val) => {
               const next = val as ProcessedActionFilter;
               setActionFilter(next);
-              setSearchParams(next === 'all' ? {} : { filter: next }, { replace: true });
+              syncParams(next, searchText, formFilter);
             }}
             options={[
               { label: 'Tất cả', value: 'all' },
@@ -636,14 +694,47 @@ export function ProcessedApprovalsPage() {
               { label: 'Từ chối / trả về', value: 'rejected' },
             ]}
           />
+          <Select
+            allowClear
+            placeholder="Lọc loại đơn"
+            options={formOptions}
+            value={formFilter}
+            onChange={(val) => {
+              setFormFilter(val);
+              syncParams(actionFilter, searchText, val);
+            }}
+            style={{ minWidth: 200 }}
+            showSearch
+            optionFilterProp="label"
+          />
           <Input
             allowClear
             prefix={<SearchOutlined className="text-[var(--app-text-muted)]" />}
-            placeholder="Tìm mã hồ sơ, MSSV, họ tên, loại đơn..."
+            placeholder="Tìm mã hồ sơ, số VB, MSSV, họ tên..."
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSearchText(val);
+              syncParams(actionFilter, val, formFilter);
+            }}
             className="sm:max-w-xs"
           />
+          {(searchText.trim() || formFilter || actionFilter !== 'all') && (
+            <Button
+              icon={<ClearOutlined />}
+              onClick={() => {
+                setSearchText('');
+                setFormFilter(undefined);
+                setActionFilter('all');
+                syncParams('all', '', undefined);
+              }}
+            >
+              Xóa lọc
+            </Button>
+          )}
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void fetchProcessed()}>
+            Tải lại
+          </Button>
         </div>
         {selectedSubmissionIds.length > 0 && (
           <Space>
@@ -668,7 +759,7 @@ export function ProcessedApprovalsPage() {
         loading={loading}
         rowKey="rowKey"
         topScrollbar={false}
-        scroll={false}
+        scroll={{ x: 'max-content' }}
         rowSelection={{
           columnWidth: 40,
           selectedRowKeys,
@@ -752,6 +843,15 @@ export function ProcessedApprovalsPage() {
           </div>
         )}
       </Modal>
+
+      <PdfViewerModal
+        open={pdfModal.open}
+        title={pdfModal.title}
+        loading={pdfModal.loading}
+        blob={pdfModal.blob}
+        fileName={pdfModal.fileName}
+        onClose={closePdfModal}
+      />
     </div>
   );
 }

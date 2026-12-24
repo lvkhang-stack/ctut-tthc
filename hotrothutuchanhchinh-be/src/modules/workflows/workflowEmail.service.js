@@ -57,18 +57,27 @@ const sendToUsers = async (users, payloadBuilder) => {
     uniqueUsers.set(String(user._id), user);
   }
 
-  await Promise.all(
+  const results = await Promise.allSettled(
     [...uniqueUsers.values()].map(async (user) => {
       const payload = payloadBuilder(user);
       if (!payload) return;
       await sendWorkflowEmail({ to: user.email, ...payload });
     }),
   );
+  for (const r of results) {
+    if (r.status === 'rejected') {
+      console.error('[WorkflowEmail] Gửi email tới cán bộ thất bại:', r.reason?.message || r.reason);
+    }
+  }
 };
 
 const sendToStudent = async (context, payload) => {
   if (!context?.submitterEmail) return;
-  await sendWorkflowEmail({ to: context.submitterEmail, ...payload });
+  try {
+    await sendWorkflowEmail({ to: context.submitterEmail, ...payload });
+  } catch (err) {
+    console.error('[WorkflowEmail] Gửi email tới sinh viên thất bại:', err?.message || err);
+  }
 };
 
 const baseDetails = (context, extra = []) => [
@@ -432,6 +441,16 @@ export const notifyReturnedToPrevious = async ({
     actionUrl: `${getAdminPortalUrl()}/workflows/pending`,
     actionLabel: 'Mở danh sách chờ xử lý',
   }));
+
+  await workflowNotification.notifyStaffForStep({
+    step: previousStep,
+    type: 'signature_required',
+    title: `Hồ sơ được trả về: ${context.formName}`,
+    message: `Hồ sơ mã ${context.submissionCode} của ${context.submitterName} được ${actorName} trả về bước «${stepName}»${comment ? `: ${comment}` : ''}.`,
+    entityId: context.fileId,
+    file: context.file,
+    includeAdmins: true,
+  });
 };
 
 export const queueReturned = (payload) =>

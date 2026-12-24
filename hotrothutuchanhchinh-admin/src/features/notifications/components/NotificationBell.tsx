@@ -25,7 +25,7 @@ const TYPE_META: Record<string, { text: string; color: string }> = {
 export function NotificationBell() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { unreadCount } = useAppSelector((state) => state.notifications);
+  const { items: storeItems, unreadCount } = useAppSelector((state) => state.notifications);
   const currentUserRole = useAppSelector((state) => state.auth.user?.role);
   const [bellItems, setBellItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
@@ -114,7 +114,9 @@ export function NotificationBell() {
     try {
       await notificationApi.markAllAsRead();
       setBellItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      dispatch(setNotifications([]));
+      if (storeItems.length > 0) {
+        dispatch(setNotifications(storeItems.map((n) => ({ ...n, isRead: true }))));
+      }
       dispatch(setUnreadCount(0));
     } catch (error) {
       message.error(getErrorMessage(error) || 'Không đánh dấu tất cả được');

@@ -101,6 +101,9 @@ export function WorkflowStepConfig() {
     [formOptions, requestedFormId, requestedFormType],
   );
 
+  const formOptionsRef = useRef<FormWorkflowOption[]>([]);
+  formOptionsRef.current = formOptions;
+
   const applyLoadedSteps = useCallback((rawSteps: WorkflowStep[], _roles: ApproverRoleOption[]) => {
     const start = defaultStartRole();
     setSteps(withChainedFromRoles(stripStudentTargetSteps(rawSteps), start));
@@ -119,7 +122,7 @@ export function WorkflowStepConfig() {
           applyLoadedSteps(configRes.data.data.steps || [], roles);
           setSelectedFormName('');
         } else {
-          const target = formOptions.find((item) => item.formId === key);
+          const target = formOptionsRef.current.find((item) => item.formId === key);
           if (!target) throw new Error('Không tìm thấy biểu mẫu');
 
           const configRes = await workflowsApi.getFormConfig(target.formType, target.formId);
@@ -133,7 +136,7 @@ export function WorkflowStepConfig() {
         setLoading(false);
       }
     },
-    [formOptions, applyLoadedSteps],
+    [applyLoadedSteps],
   );
 
   useEffect(() => {
@@ -291,6 +294,10 @@ export function WorkflowStepConfig() {
       message.warning('Vui lòng chọn phòng hoặc trung tâm cụ thể');
       return;
     }
+    const isAssistantRole =
+      role === ROLES.PHONG_ASSISTANT ||
+      role === ROLES.TRUNG_TAM_ASSISTANT ||
+      role === ROLES.KHOA_ASSISTANT;
 
     updateSteps((prev) =>
       prev.map((step, i) =>
@@ -299,6 +306,8 @@ export function WorkflowStepConfig() {
               ...step,
               role,
               assigneeDepartment,
+              allowSign: !isAssistantRole,
+              signatureMode: isAssistantRole ? null : step.signatureMode || null,
               stepName: buildStepName(roleOptions, role, assigneeDepartment),
             }
           : step,
@@ -358,6 +367,10 @@ export function WorkflowStepConfig() {
       message.warning('Đã dùng hết các vai trò đích / đơn vị có thể cấu hình');
       return;
     }
+    const isAssistantRole =
+      next.role === ROLES.PHONG_ASSISTANT ||
+      next.role === ROLES.TRUNG_TAM_ASSISTANT ||
+      next.role === ROLES.KHOA_ASSISTANT;
     updateSteps((prev) => [
       ...prev,
       {
@@ -366,6 +379,8 @@ export function WorkflowStepConfig() {
         fromRole: prevTo,
         role: next.role,
         assigneeDepartment: next.assigneeDepartment,
+        allowSign: !isAssistantRole,
+        signatureMode: null,
         isRequired: true,
         deadlineDays: null,
       },
@@ -513,13 +528,33 @@ export function WorkflowStepConfig() {
       </div>
 
       <Space direction="vertical" size="middle" className="w-full">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 p-3 border border-dashed border-[var(--app-border)] rounded-lg bg-[var(--app-accent-soft)] min-w-0">
+          <span className="font-semibold text-[var(--app-accent)] w-8 shrink-0">#0</span>
+          <Tag color="blue" className="!m-0">
+            Mặc định
+          </Tag>
+          <span className="font-medium text-sm text-[var(--app-text)]">
+            Sinh viên điền thông tin &amp; ký xác nhận trên biểu mẫu
+          </span>
+          <span className="text-xs text-[var(--app-text-muted)]">
+            (Tự động thực hiện khi sinh viên nộp đơn trực tuyến — chuyển hồ sơ sang Bước #1)
+          </span>
+        </div>
+
         {steps.map((step, index) => (
           <div
             key={`${stepTargetKey(step)}-${index}`}
             className="flex flex-wrap items-center gap-2 sm:gap-3 p-3 border border-[var(--app-border)] rounded-lg bg-[var(--app-bg)] min-w-0"
           >
             <span className="font-semibold text-[var(--app-text)] w-8 shrink-0">#{index + 1}</span>
-            {index > 0 && (
+            {index === 0 ? (
+              <>
+                <span className="text-xs text-[var(--app-text-muted)] max-w-[160px] truncate">
+                  từ Sinh viên
+                </span>
+                <ArrowRightOutlined className="text-[var(--app-text-muted)] hidden sm:inline" />
+              </>
+            ) : (
               <>
                 <span className="text-xs text-[var(--app-text-muted)] max-w-[160px] truncate" title={roleLabelOf(roleOptions, steps[index - 1]?.role)}>
                   sau {roleLabelOf(roleOptions, steps[index - 1]?.role) || 'bước trước'}
@@ -570,11 +605,13 @@ export function WorkflowStepConfig() {
                   <Button
                     size="small"
                     icon={<ArrowUpOutlined />}
+                    disabled={index === 0}
                     onClick={() => moveStep(index, -1)}
                   />
                   <Button
                     size="small"
                     icon={<ArrowDownOutlined />}
+                    disabled={index === steps.length - 1}
                     onClick={() => moveStep(index, 1)}
                   />
                   <Button

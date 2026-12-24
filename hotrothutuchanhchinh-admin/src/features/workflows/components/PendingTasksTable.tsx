@@ -16,6 +16,7 @@ import type { PendingTask, StaffProcessMode } from '../types/workflows.types';
 interface PendingTasksTableProps {
   tasks: PendingTask[];
   loading?: boolean;
+  viewingId?: string | null;
   selectedRowKeys?: React.Key[];
   onSelectedRowKeysChange?: (keys: React.Key[], rows: PendingTask[]) => void;
   onView: (task: PendingTask) => void;
@@ -63,6 +64,7 @@ const renderDaysRemaining = (task: PendingTask) => {
 export function PendingTasksTable({
   tasks,
   loading,
+  viewingId,
   selectedRowKeys,
   onSelectedRowKeysChange,
   onView,
@@ -135,6 +137,7 @@ export function PendingTasksTable({
       render: (_: unknown, record: PendingTask) => (
         <Dropdown.Button
           size="small"
+          loading={viewingId === record.submissionId}
           icon={<DownOutlined />}
           onClick={() => onView(record)}
           menu={{

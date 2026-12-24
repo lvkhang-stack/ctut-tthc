@@ -88,12 +88,16 @@ const drawBadgeOnPage = async ({
   let useAscii = false;
   try {
     pdfDoc.registerFontkit(fontkit);
-    font =
-      (await embedFontFromCandidates(pdfDoc, UNICODE_FONT_CANDIDATES)) ||
-      (await pdfDoc.embedFont(StandardFonts.Helvetica));
-    boldFont =
-      (await embedFontFromCandidates(pdfDoc, BOLD_FONT_CANDIDATES)) ||
-      (await pdfDoc.embedFont(StandardFonts.HelveticaBold));
+    const customFont = await embedFontFromCandidates(pdfDoc, UNICODE_FONT_CANDIDATES);
+    const customBold = await embedFontFromCandidates(pdfDoc, BOLD_FONT_CANDIDATES);
+    if (customFont) {
+      font = customFont;
+      boldFont = customBold || customFont;
+    } else {
+      font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      useAscii = true;
+    }
   } catch {
     font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);

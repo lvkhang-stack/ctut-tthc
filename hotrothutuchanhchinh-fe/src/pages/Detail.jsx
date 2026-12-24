@@ -292,6 +292,13 @@ export default function Detail({
     const [inlineDrawnDataUrl, setInlineDrawnDataUrl] = useState(null);
     const [inlineUploadedSigFile, setInlineUploadedSigFile] = useState(null);
     const [inlineUploadedSigPreview, setInlineUploadedSigPreview] = useState('');
+    const inlineUploadedSigPreviewRef = useRef('');
+    inlineUploadedSigPreviewRef.current = inlineUploadedSigPreview;
+    useEffect(() => () => {
+        if (inlineUploadedSigPreviewRef.current) {
+            URL.revokeObjectURL(inlineUploadedSigPreviewRef.current);
+        }
+    }, []);
     const [studentSmartCaId, setStudentSmartCaId] = useState('');
     const [smartCaSavedId, setSmartCaSavedId] = useState('');
     const [smartCaSaving, setSmartCaSaving] = useState(false);
@@ -567,10 +574,7 @@ export default function Detail({
             XEP_LOAI_LOP_11: mapThptRankToCurriculum(prev.XEP_LOAI_LOP_11, target),
             XEP_LOAI_LOP_12: mapThptRankToCurriculum(prev.XEP_LOAI_LOP_12, target),
         }));
-        setPdfUrl((prevUrl) => {
-            if (prevUrl) URL.revokeObjectURL(prevUrl);
-            return null;
-        });
+        invalidatePreview();
     };
 
     const handleSelectThptRank = (fieldKey, rankValue) => {
@@ -578,10 +582,7 @@ export default function Detail({
             ...prev,
             [fieldKey]: rankValue,
         }));
-        setPdfUrl((prevUrl) => {
-            if (prevUrl) URL.revokeObjectURL(prevUrl);
-            return null;
-        });
+        invalidatePreview();
     };
 
     const stemGrade12Stats = (() => {
@@ -775,6 +776,102 @@ export default function Detail({
 
         setMissingFieldKeys(new Set());
 
+        // Kiểm tra định dạng (regex) cho các trường có dữ liệu
+        const activePlaceholders = new Set(
+            (loaiDon?.chiTiet || []).map((c) => c?.placeHolder?.replace(/^%/, '')).filter(Boolean),
+        );
+        const failFormat = (fieldKey, msg) => {
+            setMissingFieldKeys(new Set([fieldKey]));
+            requestAnimationFrame(() => {
+                document.querySelector('[data-field-error="true"]')?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center',
+                });
+            });
+            toast.warning(msg);
+            return false;
+        };
+
+        const parseStrictDdMmYyyy = (raw) => {
+            const str = String(raw || '').trim();
+            const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (!m) return null;
+            const d = Number(m[1]);
+            const mo = Number(m[2]);
+            const y = Number(m[3]);
+            if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+            const dt = new Date(y, mo - 1, d);
+            if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+            return dt;
+        };
+
+        if (activePlaceholders.has('TICK_DANG_HOC') && formData.TRANG_THAI_HOC_TAP === 'khac') {
+            if (!String(formData.TRANG_THAI_KHAC || '').trim()) {
+                return failFormat('TRANG_THAI_KHAC', 'Vui lòng ghi rõ trạng thái học tập khác.');
+            }
+        }
+
+        if (activePlaceholders.has('NGAY_SINH') && String(formData.NGAY_SINH || '').trim()) {
+            const dob = parseStrictDdMmYyyy(formData.NGAY_SINH);
+            const now = new Date();
+            if (!dob) {
+                return failFormat('NGAY_SINH', 'Ngày sinh chưa đúng định dạng dd/mm/yyyy hợp lệ.');
+            }
+            const minYear = 1950;
+            const maxYear = now.getFullYear() - 15;
+            if (dob.getFullYear() < minYear || dob.getFullYear() > maxYear) {
+                return failFormat(
+                    'NGAY_SINH',
+                    `Năm sinh phải nằm trong khoảng ${minYear} – ${maxYear}.`,
+                );
+            }
+        }
+
+        if (activePlaceholders.has('NGAY_CAP_CCCD') && String(formData.NGAY_CAP_CCCD || '').trim()) {
+            const issued = parseStrictDdMmYyyy(formData.NGAY_CAP_CCCD);
+            if (!issued || issued.getTime() > Date.now()) {
+                return failFormat('NGAY_CAP_CCCD', 'Ngày cấp CCCD phải đúng định dạng dd/mm/yyyy và không ở tương lai.');
+            }
+        }
+
+        for (const dateKey of ['NGAY_BD', 'NGAY_KT', 'NGAY_BAT_DAU', 'NGAY_KET_THUC', 'NGAY_HET_HAN']) {
+            if (activePlaceholders.has(dateKey) && String(formData[dateKey] || '').trim()) {
+                if (!parseStrictDdMmYyyy(formData[dateKey])) {
+                    return failFormat(dateKey, `${labelMapping[dateKey] || dateKey} phải đúng định dạng dd/mm/yyyy hợp lệ.`);
+                }
+            }
+        }
+
+        if (activePlaceholders.has('CCCD') && String(formData.CCCD || '').trim()) {
+            const cccd = String(formData.CCCD).trim();
+            if (!/^(\d{9}|\d{12})$/.test(cccd)) {
+                return failFormat('CCCD', 'Số CMND/CCCD phải gồm đúng 9 hoặc 12 chữ số.');
+            }
+        }
+
+        for (const phoneKey of ['SDT', 'SO_DIEN_THOAI', 'SDT_PHU_HUYNH']) {
+            if (activePlaceholders.has(phoneKey) && String(formData[phoneKey] || '').trim()) {
+                const phoneVal = String(formData[phoneKey]).trim();
+                if (!/^0\d{9}$/.test(phoneVal)) {
+                    return failFormat(phoneKey, `${labelMapping[phoneKey] || 'Số điện thoại'} phải gồm đúng 10 chữ số và bắt đầu bằng số 0.`);
+                }
+            }
+        }
+
+        if (activePlaceholders.has('EMAIL') && String(formData.EMAIL || '').trim()) {
+            const emailVal = String(formData.EMAIL).trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                return failFormat('EMAIL', 'Địa chỉ Email chưa đúng định dạng.');
+            }
+        }
+
+        if (activePlaceholders.has('SO_THANG_BAO_LUU') && String(formData.SO_THANG_BAO_LUU || '').trim()) {
+            const leaveVal = String(formData.SO_THANG_BAO_LUU).trim();
+            if (!/^\d{1,2}$/.test(leaveVal) || Number(leaveVal) > 60) {
+                return failFormat('SO_THANG_BAO_LUU', 'Thời gian nghỉ học tạm thời (tháng) phải là số nguyên từ 0 đến 60.');
+            }
+        }
+
         if (isStudyPeriodInvalid(formData)) {
             toast.warning('Ngày nhập học phải trước thời gian ra trường.');
             return false;
@@ -873,7 +970,16 @@ export default function Detail({
         }
         setSubmitPreparing(true);
         try {
-            const { user } = await authApi.ensureValidSession();
+            let user;
+            try {
+                const session = await authApi.ensureValidSession();
+                user = session?.user;
+            } catch (authErr) {
+                toast.error(authErr?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để nộp đơn.');
+                setCurrentPage('login');
+                return;
+            }
+
             if (requiresStudentSignature && inlineSignMethod === 'smartca') {
                 if (!isSmartCaIdValid) {
                     toast.warning('Vui lòng nhập số CCCD/MST thuê bao VNPT SmartCA hợp lệ (9–13 chữ số) để ký số.');
@@ -904,8 +1010,8 @@ export default function Detail({
             }
             await handleConfirmSignAndSubmit();
         } catch (err) {
-            toast.error(err.message || 'Vui lòng đăng nhập để nộp đơn.');
-            setCurrentPage('login');
+            console.error(err);
+            toast.error(err?.message || 'Không thể chuẩn bị chữ ký hoặc gửi hồ sơ. Vui lòng thử lại.');
         } finally {
             setSubmitPreparing(false);
         }
@@ -1016,15 +1122,19 @@ export default function Detail({
         }
         
         if (STEM_SCORE_FIELDS.has(name)) {
-            finalValue = value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5);
+            const cleaned = value.replace(/[^0-9.,]/g, '').replace(/,/g, '.');
+            const dotParts = cleaned.split('.');
+            finalValue = (dotParts.length > 1 ? `${dotParts[0]}.${dotParts.slice(1).join('')}` : cleaned).slice(0, 5);
         } else if (STEM_TUITION_INPUT_FIELDS.has(name)) {
-            finalValue = value.slice(0, 30);
+            finalValue = value.replace(/[^\d.,]/g, '').slice(0, 20);
         } else if (name === 'SO_THANG_DA_HOC' || name === 'SO_THANG_BAO_LUU') {
-            finalValue = value.replace(/\D/g, '').slice(0, 3);
+            finalValue = value.replace(/\D/g, '').slice(0, 2);
         } else if (!displayDateInputFields.has(name) && !monthYearInputFields.has(name) && numberFields.includes(name)) {
             finalValue = value.replace(/\D/g, ""); // Chỉ giữ lại các ký tự số
-            if (name === "SO_DIEN_THOAI" || name === "SDT_PHU_HUYNH") {
+            if (name === "SDT" || name === "SO_DIEN_THOAI" || name === "SDT_PHU_HUYNH") {
                 finalValue = finalValue.slice(0, 10);
+            } else if (name === "CCCD") {
+                finalValue = finalValue.slice(0, 12);
             }
             else if (name === "SO_HOC_KY_TAM_NGHI" || name === "SO_HOC_KY_BAO_LUU" || name === "NGAY_CAP" || name === "THANG_CAP" || name === "SO_QUYET_DINH") {
                 finalValue = finalValue.slice(0, 2);
@@ -1087,6 +1197,9 @@ export default function Detail({
                     'THOI_GIAN_TOT_NGHIEP',
                     'NGAY_NHAP_HOC',
                     'THOI_GIAN_RA_TRUONG',
+                    'SO_THANG_BAO_LUU',
+                    'TRANG_THAI_HOC_TAP',
+                    'TRANG_THAI_KHAC',
                 ].includes(name)
             ) {
                 next = applyVayVonDerivedFields(next, studentProfile, stemConfig);
@@ -1853,8 +1966,14 @@ export default function Detail({
                             )}
 
                             {loaiDon?.chiTiet?.some((c) => c?.placeHolder === 'TICK_DANG_HOC') && (
-                                <div className="detail-group">
-                                    <span className="detail-label">Trạng thái học tập</span>
+                                <div
+                                    className={`detail-group ${missingFieldKeys.has('TRANG_THAI_KHAC') ? 'detail-group-error' : ''}`}
+                                    data-field-error={missingFieldKeys.has('TRANG_THAI_KHAC') || undefined}
+                                >
+                                    <span className="detail-label">
+                                        <span>Trạng thái học tập</span>
+                                        <span className="detail-edit-badge">Chọn / Nhập</span>
+                                    </span>
                                     <div className="lam-don-dropdown">
                                         <i className="fa-solid fa-user-graduate lam-don-dropdown-icon" />
                                         <select
@@ -1869,6 +1988,33 @@ export default function Detail({
                                         </select>
                                         <i className="fa-solid fa-chevron-down lam-don-dropdown-caret" />
                                     </div>
+                                    {formData.TRANG_THAI_HOC_TAP === 'khac' && (
+                                        <div className="detail-status-inline-extra">
+                                            <label
+                                                htmlFor="input-trang-thai-khac"
+                                                className="detail-label"
+                                                style={{ marginBottom: 6 }}
+                                            >
+                                                <span>Ghi rõ trạng thái học tập khác *</span>
+                                            </label>
+                                            <input
+                                                id="input-trang-thai-khac"
+                                                type="text"
+                                                name="TRANG_THAI_KHAC"
+                                                className="detail-value-box"
+                                                value={formData.TRANG_THAI_KHAC || ''}
+                                                onChange={handleChange}
+                                                placeholder="VD: Đang chờ xét tốt nghiệp, tạm hoãn học tập..."
+                                                maxLength={120}
+                                                style={{ width: '100%' }}
+                                            />
+                                            {missingFieldKeys.has('TRANG_THAI_KHAC') && (
+                                                <p className="detail-field-error-message">
+                                                    Vui lòng ghi rõ trạng thái học tập khác.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1876,17 +2022,39 @@ export default function Detail({
                                 ?.filter((item) => !signaturePlaceholderFields.has(item.placeHolder?.replace(/^%/, '')))
                                 .filter((item) => !staffOnlyPlaceholderFields.has(item.placeHolder?.replace(/^%/, '')))
                                 .filter((item) => !shouldHideStemField(item.placeHolder))
-                                .filter((item) => !(item.placeHolder === 'TRANG_THAI_KHAC' && formData.TRANG_THAI_HOC_TAP !== 'khac'))
+                                .filter((item) => item.placeHolder !== 'TRANG_THAI_KHAC')
                                 .filter((item) => !combinedDateFields.has(item.placeHolder) || combinedDateGroups[item.placeHolder])
                                 .filter((item) => !combinedMonthYearFields.has(item.placeHolder) || combinedMonthYearGroups[item.placeHolder])
-                                .map((item) => (
+                                .map((item) => {
+                                    const isAutoComputedReadOnly =
+                                        item.placeHolder === 'HOC_PHI_CON_LAI' ||
+                                        item.placeHolder === 'TONG_HOC_PHI_DA_NOP' ||
+                                        item.placeHolder === 'MA_NGANH_THAY_DOI' ||
+                                        (item.placeHolder === 'HOC_PHI_THANG' && isTuitionLockedByOffice);
+                                    const isProfileReadOnly = isLockedProfileField(item.placeHolder);
+                                    const todayIso = new Date().toISOString().slice(0, 10);
+                                    const maxDobIso = `${new Date().getFullYear() - 15}-12-31`;
+                                    return (
                                 <div
                                     className={`detail-group ${missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) ? 'detail-group-error' : ''}`}
                                     data-field-error={missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) || undefined}
                                     key={item._id}
                                 >
                                     <span className="detail-label">
-                                        {labelMapping[item.placeHolder] || item.moTa}
+                                        <span>{labelMapping[item.placeHolder] || item.moTa}</span>
+                                        {isAutoComputedReadOnly ? (
+                                            <span className="detail-lock-badge" title="Hệ thống tự động tính">
+                                                <i className="fa-solid fa-lock" /> Tự tính
+                                            </span>
+                                        ) : isProfileReadOnly ? (
+                                            <span className="detail-lock-badge" title="Đã lấy từ hồ sơ sinh viên, không cần nhập tay">
+                                                <i className="fa-solid fa-lock" /> Từ hồ sơ
+                                            </span>
+                                        ) : (
+                                            <span className="detail-edit-badge">
+                                                {optionalPlaceholderFields.has(item.placeHolder) ? 'Tùy chọn' : 'Nhập liệu'}
+                                            </span>
+                                        )}
                                     </span>
 
                                     {item.placeHolder.includes("%") ? (
@@ -1902,6 +2070,16 @@ export default function Detail({
                                                     [item.placeHolder.replace(/^%/, '')]: e.target.files[0]
                                                 }));
                                             }}
+                                            style={{ width: '100%' }}
+                                        />
+                                    ) : isProfileReadOnly ? (
+                                        <input
+                                            type="text"
+                                            name={item.placeHolder}
+                                            className="detail-value-box is-readonly"
+                                            value={formData[item.placeHolder] || ''}
+                                            readOnly
+                                            title="Đã lấy từ hồ sơ sinh viên (liên hệ Phòng CTCT-QLSV-KN nếu cần cập nhật)"
                                             style={{ width: '100%' }}
                                         />
                                     ) : combinedDateGroups[item.placeHolder] ? (
@@ -1926,16 +2104,25 @@ export default function Detail({
                                         <DisplayDateInput
                                             name={item.placeHolder}
                                             value={formData[item.placeHolder]}
-                                            min={internshipDateRangeFields[item.placeHolder]?.type === 'end'
-                                                ? toDateInputValue(formData[internshipDateRangeFields[item.placeHolder].partner])
-                                                : undefined}
-                                            max={internshipDateRangeFields[item.placeHolder]?.type === 'start'
-                                                ? toDateInputValue(formData[internshipDateRangeFields[item.placeHolder].partner])
-                                                : undefined}
+                                            min={
+                                                item.placeHolder === 'NGAY_SINH'
+                                                    ? '1950-01-01'
+                                                    : internshipDateRangeFields[item.placeHolder]?.type === 'end'
+                                                        ? toDateInputValue(formData[internshipDateRangeFields[item.placeHolder].partner])
+                                                        : undefined
+                                            }
+                                            max={
+                                                item.placeHolder === 'NGAY_SINH'
+                                                    ? maxDobIso
+                                                    : item.placeHolder === 'NGAY_CAP_CCCD'
+                                                        ? todayIso
+                                                        : internshipDateRangeFields[item.placeHolder]?.type === 'start'
+                                                            ? toDateInputValue(formData[internshipDateRangeFields[item.placeHolder].partner])
+                                                            : undefined
+                                            }
                                             onChange={handleChange}
                                         />
-                                    ) : monthYearInputFields.has(item.placeHolder)
-                                        && !isLockedProfileField(item.placeHolder) ? (
+                                    ) : monthYearInputFields.has(item.placeHolder) ? (
                                         <DisplayMonthYearInput
                                             name={item.placeHolder}
                                             value={formData[item.placeHolder]}
@@ -1965,16 +2152,6 @@ export default function Detail({
                                             </select>
                                             <i className="fa-solid fa-chevron-down lam-don-dropdown-caret" />
                                         </div>
-                                    ) : isLockedProfileField(item.placeHolder) ? (
-                                        <input
-                                            type="text"
-                                            name={item.placeHolder}
-                                            className="detail-value-box"
-                                            value={formData[item.placeHolder] || ''}
-                                            readOnly
-                                            title="Đã điền từ hồ sơ cá nhân"
-                                            style={{ width: '100%', background: '#f8fafc', cursor: 'default' }}
-                                        />
                                     ) : item.placeHolder === 'GIOI_TINH' ? (
                                         <div className="lam-don-dropdown">
                                             <i className="fa-solid fa-venus-mars lam-don-dropdown-icon" />
@@ -2110,7 +2287,7 @@ export default function Detail({
                                             <input
                                                 type="text"
                                                 name={item.placeHolder}
-                                                className="detail-value-box"
+                                                className="detail-value-box is-readonly"
                                                 value={formData[item.placeHolder] || ''}
                                                 readOnly
                                                 title={
@@ -2122,7 +2299,7 @@ export default function Detail({
                                                                 ? 'Hệ thống tự tính theo ngày nhập học (toàn khóa 52 tháng)'
                                                                 : undefined
                                                 }
-                                                style={{ width: '100%', background: '#f8fafc', fontWeight: 600, cursor: 'default' }}
+                                                style={{ width: '100%', fontWeight: 600 }}
                                             />
                                             {stemLoanKind && item.placeHolder === 'HOC_PHI_CON_LAI' && (() => {
                                                 const gross = parseVndAmount(formData.HOC_PHI_THANG);
@@ -2190,10 +2367,11 @@ export default function Detail({
                                         />
                                     )}
                                     {missingFieldKeys.has(item.placeHolder.replace(/^%/, '')) && (
-                                        <p className="detail-field-error-message">Vui lòng điền thông tin này.</p>
+                                        <p className="detail-field-error-message">Vui lòng kiểm tra lại thông tin này.</p>
                                     )}
                                 </div>
-                            ))}
+                                    );
+                                })}
                             {requiresStudentSignature && (
                                 <div
                                     style={{

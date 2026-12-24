@@ -146,7 +146,7 @@ export const optionalPlaceholderFields = new Set([
 export const thuocDoiTuongOptions = ['Mồ côi cha', 'Mồ côi mẹ', 'Cả hai'];
 
 export const numberFields = [
-    "SO_DIEN_THOAI", "SDT_PHU_HUYNH", "SO_TAI_KHOAN", "SO_THE", "THOI_GIAN_RA_TRUONG",
+    "SDT", "SO_DIEN_THOAI", "SDT_PHU_HUYNH", "CCCD", "SO_TAI_KHOAN", "SO_THE", "THOI_GIAN_RA_TRUONG",
     "SO_HOC_KY_TAM_NGHI", "SO_HOC_KY_BAO_LUU",
     "THANG_CAP", "NAM_CAP", "NGAY_CAP",
     "SO_QUYET_DINH"
@@ -174,6 +174,7 @@ export const hocKyTamNghiOptions = Array.from({ length: 10 }, (_, index) => Stri
 export const soQuyetDinhOptions = Array.from({ length: 50 }, (_, index) => String(index + 1));
 export const displayDateInputFields = new Set([
     "NGAY_SINH",
+    "NGAY_CAP_CCCD",
     "NGAY_BD",
     "NGAY_KT",
     "NGAY_BAT_DAU",

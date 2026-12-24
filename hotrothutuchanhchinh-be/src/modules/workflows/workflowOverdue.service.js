@@ -16,8 +16,15 @@ export const applyOverdueIfNeeded = async (instance, workflow) => {
   const wasOverdue = instance.status === 'overdue';
 
   if (instance.status !== 'overdue') {
+    const res = await WorkflowInstance.updateOne(
+      { _id: instance._id, status: { $in: ['pending', 'in_progress'] } },
+      { $set: { status: 'overdue' } },
+    );
+    if (!res.modifiedCount) {
+      // Hồ sơ đã được duyệt / từ chối / hủy đồng thời ở request khác
+      return instance;
+    }
     instance.status = 'overdue';
-    await instance.save();
   }
 
   const fileId = instance.generatedFileId?._id || instance.generatedFileId;

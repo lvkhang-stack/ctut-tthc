@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, Input, Select, Space, Tabs, Tag, message } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -10,6 +10,7 @@ import {
 import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 import { CellText } from '@/shared/components/ui/CellText';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { workflowsApi } from '../services/workflowsApi';
 import type { AssistantMonitorItem } from '../types/workflows.types';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
@@ -122,7 +123,16 @@ export function AssistantMonitorPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [formNameFilter, setFormNameFilter] = useState<string | undefined>();
   const [stepFilter, setStepFilter] = useState<string | undefined>();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [printingId, setPrintingId] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    blob: Blob | null;
+    title: string;
+    fileName: string;
+  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  const pdfSeqRef = useRef(0);
 
   useEffect(() => {
     setFilter(parseMonitorFilter(searchParams.get('filter')));
@@ -228,14 +238,33 @@ export function AssistantMonitorPage() {
       message.warning('Hồ sơ chưa có file để xem');
       return;
     }
-    setBusyId(row.submissionId);
+    const seq = ++pdfSeqRef.current;
+    setViewingId(row.submissionId);
+    setPdfModal({
+      open: true,
+      loading: true,
+      blob: null,
+      title: `${row.submissionCode} — ${row.formName}`,
+      fileName: `${row.submissionCode}_${row.formName}.pdf`,
+    });
     try {
-      await openOrPrintPdf(row.fileUrl, 'view');
+      const raw = await workflowsApi.viewSubmissionFile(row.fileUrl);
+      const { blob } = await normalizePdfOrImageBlob(raw);
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
     } catch (error) {
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
     } finally {
-      setBusyId(null);
+      if (seq === pdfSeqRef.current) setViewingId(null);
     }
+  };
+
+  const closePdfModal = () => {
+    pdfSeqRef.current += 1;
+    setViewingId(null);
+    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
   };
 
   const handlePrint = async (row: AssistantMonitorItem) => {
@@ -243,13 +272,13 @@ export function AssistantMonitorPage() {
       message.warning('Hồ sơ chưa có file để in');
       return;
     }
-    setBusyId(row.submissionId);
+    setPrintingId(row.submissionId);
     try {
       await openOrPrintPdf(row.fileUrl, 'print');
     } catch (error) {
       message.error(getErrorMessage(error) || 'Không thể in tờ đơn');
     } finally {
-      setBusyId(null);
+      setPrintingId(null);
     }
   };
 
@@ -309,7 +338,7 @@ export function AssistantMonitorPage() {
           <Button
             size="small"
             icon={<EyeOutlined />}
-            loading={busyId === row.submissionId}
+            loading={viewingId === row.submissionId}
             disabled={!row.fileUrl}
             onClick={() => void handleView(row)}
           >
@@ -319,7 +348,7 @@ export function AssistantMonitorPage() {
             size="small"
             type="primary"
             icon={<PrinterOutlined />}
-            loading={busyId === row.submissionId}
+            loading={printingId === row.submissionId}
             disabled={!row.canPrint || !row.fileUrl}
             onClick={() => void handlePrint(row)}
           >
@@ -404,6 +433,15 @@ export function AssistantMonitorPage() {
           showSizeChanger: true,
           showTotal: (total) => `${total} hồ sơ`,
         }}
+      />
+
+      <PdfViewerModal
+        open={pdfModal.open}
+        title={pdfModal.title}
+        loading={pdfModal.loading}
+        blob={pdfModal.blob}
+        fileName={pdfModal.fileName}
+        onClose={closePdfModal}
       />
     </div>
   );

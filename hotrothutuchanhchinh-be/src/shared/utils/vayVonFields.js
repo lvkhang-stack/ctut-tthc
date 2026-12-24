@@ -170,9 +170,10 @@ export const applyVayVonDerivedFields = (
 
     if ('TONG_HOC_PHI_DA_NOP' in next && monthlyFee > 0 && elapsedMonths > 0) {
       const leaveRaw = String(next.SO_THANG_BAO_LUU || '').trim();
+      const leadDigits = leaveRaw.match(/^(\d{1,2})\b/);
       const leaveMonths =
-        leaveRaw && leaveRaw !== '/' && normVi(leaveRaw) !== 'khong co'
-          ? Math.max(0, Number(leaveRaw.replace(/\D/g, '')) || 0)
+        leaveRaw && leaveRaw !== '/' && normVi(leaveRaw) !== 'khong co' && leadDigits
+          ? Math.min(60, Math.max(0, Number(leadDigits[1]) || 0))
           : 0;
       const effectiveMonths = Math.max(0, Math.min(DEFAULT_QD50_COURSE_MONTHS, elapsedMonths - leaveMonths));
       next.TONG_HOC_PHI_DA_NOP = formatVndDots(monthlyFee * effectiveMonths);

@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Select, Space, message, Modal } from 'antd';
 import {
   CheckOutlined,
+  ClearOutlined,
   CloseOutlined,
   EditOutlined,
+  ReloadOutlined,
   SafetyCertificateOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { PdfViewerModal, normalizePdfOrImageBlob } from '@/shared/components/ui/PdfViewerModal';
 import { PendingTasksTable } from '../components/PendingTasksTable';
 import { SignApproveModal, type SignApprovePayload } from '../components/SignApproveModal';
 import { BulkProcessModal } from '../components/BulkProcessModal';
@@ -55,9 +58,19 @@ export function PendingApprovalsPage() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkMode, setBulkMode] = useState<StaffProcessMode | 'reject'>('approve');
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{
+    open: boolean;
+    loading: boolean;
+    blob: Blob | null;
+    title: string;
+    fileName: string;
+  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  const pdfSeqRef = useRef(0);
 
   useEffect(() => {
-    setFilterQuery(searchParams.get('q') || '');
+    const paramQ = searchParams.get('q') || '';
+    setFilterQuery((prev) => (prev.trim() === paramQ ? prev : paramQ));
     setFormFilter(searchParams.get('form') || undefined);
   }, [searchParams]);
 
@@ -228,21 +241,33 @@ export function PendingApprovalsPage() {
       message.warning('Hồ sơ này chưa có file đính kèm để xem');
       return;
     }
+    const seq = ++pdfSeqRef.current;
+    setViewingId(task.submissionId);
+    setPdfModal({
+      open: true,
+      loading: true,
+      blob: null,
+      title: `${task.submissionCode} — ${task.formName}`,
+      fileName: `${task.submissionCode}_${task.formName}.pdf`,
+    });
     try {
-      const blob = await workflowsApi.viewSubmissionFile(task.fileUrl);
-      const header = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
-      const isPdf = String.fromCharCode(...header) === '%PDF-';
-      if (!isPdf) {
-        message.error('Chưa có bản PDF. Thử lại sau vài giây (đang chuyển Word → PDF).');
-        return;
-      }
-      const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-      const fileUrl = URL.createObjectURL(pdfBlob);
-      window.open(fileUrl, '_blank', 'noopener,noreferrer');
-      setTimeout(() => URL.revokeObjectURL(fileUrl), 60_000);
+      const raw = await workflowsApi.viewSubmissionFile(task.fileUrl);
+      const { blob } = await normalizePdfOrImageBlob(raw);
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
     } catch (error) {
+      if (seq !== pdfSeqRef.current) return;
+      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
+    } finally {
+      if (seq === pdfSeqRef.current) setViewingId(null);
     }
+  };
+
+  const closePdfModal = () => {
+    pdfSeqRef.current += 1;
+    setViewingId(null);
+    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
   };
 
   const openBulk = (mode: StaffProcessMode | 'reject') => {
@@ -361,9 +386,29 @@ export function PendingApprovalsPage() {
               }}
               style={{ maxWidth: 320 }}
             />
+            {(filterQuery.trim() || formFilter) && (
+              <Button
+                icon={<ClearOutlined />}
+                onClick={() => {
+                  setFilterQuery('');
+                  setFormFilter(undefined);
+                  setSelectedRowKeys([]);
+                  updateSearchParams('', undefined);
+                }}
+              >
+                Xóa lọc
+              </Button>
+            )}
+            <Button
+              icon={<ReloadOutlined />}
+              loading={loading}
+              onClick={() => void fetchPending()}
+            >
+              Tải lại
+            </Button>
           </div>
 
-          {selectedRowKeys.length > 0 && (
+          {selectedTasks.length > 0 && (
             <Space wrap className="p-3 rounded-md border border-[var(--app-border)] bg-[var(--app-accent-soft)]">
               <span className="font-medium">Đã chọn {selectedTasks.length} hồ sơ</span>
               {selectedTasks.some((task) => !task.requiresSignature) && (
@@ -395,6 +440,7 @@ export function PendingApprovalsPage() {
           <PendingTasksTable
             tasks={filteredTasks}
             loading={loading}
+            viewingId={viewingId}
             selectedRowKeys={selectedRowKeys}
             onSelectedRowKeysChange={(keys) => setSelectedRowKeys(keys)}
             onView={handleView}
@@ -404,6 +450,15 @@ export function PendingApprovalsPage() {
           />
         </>
       ) : null}
+
+      <PdfViewerModal
+        open={pdfModal.open}
+        title={pdfModal.title}
+        loading={pdfModal.loading}
+        blob={pdfModal.blob}
+        fileName={pdfModal.fileName}
+        onClose={closePdfModal}
+      />
 
       <SignApproveModal
         open={signModalOpen}

@@ -118,7 +118,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
 
     const handleViewGuideClick = (e) => {
         e.preventDefault();
-        setCurrentPage('procedures');
+        setCurrentPage('guide');
     };
 
     return (
@@ -254,8 +254,8 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             <div className="step-num-badge" id="badge_6_312">
                                 <span className="step-num" id="num_6_314">01</span>
                             </div>
-                            <h3 className="step-title" id="title_6_316">Sinh viên nộp đơn</h3>
-                            <p className="step-desc" id="desc_6_318">Khai báo thông tin và tải lên các minh chứng cần thiết trực tuyến.</p>
+                            <h3 className="step-title" id="title_6_316">Sinh viên nộp đơn &amp; xác nhận</h3>
+                            <p className="step-desc" id="desc_6_318">Khai báo thông tin, đính kèm minh chứng (nếu có), xem trước PDF và ký xác nhận nộp trực tuyến.</p>
                         </div>
 
                         <div className="step-arrow"><i className="fa-solid fa-arrow-right-long"></i></div>
@@ -265,8 +265,8 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             <div className="step-num-badge" id="badge_6_323">
                                 <span className="step-num" id="num_6_325">02</span>
                             </div>
-                            <h3 className="step-title" id="title_6_327">CVHT duyệt</h3>
-                            <p className="step-desc" id="desc_6_329">Cố vấn học tập xem xét và cho ý kiến chuyên môn về nguyện vọng.</p>
+                            <h3 className="step-title" id="title_6_327">Chuyên viên phòng kiểm tra</h3>
+                            <p className="step-desc" id="desc_6_329">Chuyên viên Phòng CTCT - QLSV - KN đối chiếu dữ liệu, minh chứng và trình duyệt hồ sơ.</p>
                         </div>
 
                         <div className="step-arrow"><i className="fa-solid fa-arrow-right-long"></i></div>
@@ -276,8 +276,8 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             <div className="step-num-badge" id="badge_6_334">
                                 <span className="step-num" id="num_6_336">03</span>
                             </div>
-                            <h3 className="step-title" id="title_6_338">Lãnh đạo ký số</h3>
-                            <p className="step-desc" id="desc_6_340">Lãnh đạo Khoa, Phòng CTCT &amp; QLSV và Ban Giám hiệu ký số phê duyệt trực tuyến.</p>
+                            <h3 className="step-title" id="title_6_338">Trưởng phòng &amp; BGH ký số</h3>
+                            <p className="step-desc" id="desc_6_340">Trưởng phòng ký nháy và Ban Giám hiệu ký số chính thức bằng VNPT SmartCA (PAdES).</p>
                         </div>
 
                         <div className="step-arrow"><i className="fa-solid fa-arrow-right-long"></i></div>
@@ -287,8 +287,8 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             <div className="step-num-badge" id="badge_6_345">
                                 <span className="step-num" id="num_6_346">04</span>
                             </div>
-                            <h3 className="step-title" id="title_6_348">Nhận kết quả</h3>
-                            <p className="step-desc" id="desc_6_350">Sinh viên nhận thông báo và tải kết quả văn bản đã được phê duyệt.</p>
+                            <h3 className="step-title" id="title_6_348">Cấp số, QR &amp; nhận kết quả</h3>
+                            <p className="step-desc" id="desc_6_350">Hệ thống tự động cấp số văn bản, gắn mã QR xác thực và gửi bản PDF ký số cho sinh viên.</p>
                         </div>
                     </div>
                 </div>

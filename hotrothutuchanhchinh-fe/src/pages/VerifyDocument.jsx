@@ -66,7 +66,7 @@ export default function VerifyDocument({ token, onGoHome }) {
     const downloadUrl = info?.downloadPath ? `${apiOrigin}${info.downloadPath}` : '';
 
     return (
-        <main className="main-container" style={{ maxWidth: 1020, margin: '28px auto', padding: '0 16px' }}>
+        <main className="main-container" style={{ maxWidth: 1020, margin: '96px auto 32px', padding: '0 16px' }}>
             <div
                 style={{
                     background: '#ffffff',

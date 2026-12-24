@@ -1341,10 +1341,10 @@ export const bulkProcess = async (
     throw new ValidationError(`Mỗi lần xử lý tối đa ${BULK_MAX_ITEMS} hồ sơ`);
   }
 
-  const processAction =
-    action === 'handwritten' || action === 'sign' || action === 'reject' || action === 'approve'
-      ? action
-      : 'approve';
+  if (!['handwritten', 'sign', 'reject', 'approve'].includes(action)) {
+    throw new ValidationError(`Thao tác hàng loạt không hợp lệ: "${action}"`);
+  }
+  const processAction = action;
 
   const success = [];
   const failed = [];
@@ -1622,6 +1622,9 @@ export const reject = async (
 ) => {
   const instance = await resolveInstance(fileOrSubmissionId);
   const workflow = instance.workflowId;
+  if (!workflow) {
+    throw new ValidationError('Không tìm thấy cấu hình quy trình gắn với hồ sơ này');
+  }
   const currentStep = await assertCanHandle(workflow, instance, user);
   if (currentStep.allowReject === false) {
     throw new ValidationError('Bước này không từ chối hồ sơ. Hãy trả hồ sơ kèm lý do để chỉnh sửa.');
@@ -1697,6 +1700,9 @@ export const returnToStudent = async (fileOrSubmissionId, user, { comment } = {}
 
   const instance = await resolveInstance(fileOrSubmissionId);
   const workflow = instance.workflowId;
+  if (!workflow) {
+    throw new ValidationError('Không tìm thấy cấu hình quy trình gắn với hồ sơ này');
+  }
   const currentStep = await assertCanHandle(workflow, instance, user);
   if (currentStep.allowReturn === false) {
     throw new ValidationError('Bước này không cho phép trả hồ sơ.');
@@ -1960,7 +1966,7 @@ export const getHistory = async (fileOrSubmissionId, reqUser = null) => {
     );
     if (file) {
       const { assertCanViewSubmission } = await import('./submissionAccess.js');
-      await assertCanViewSubmission(reqUser, file);
+      await assertCanViewSubmission(file, reqUser);
     }
   }
   return instance.steps;

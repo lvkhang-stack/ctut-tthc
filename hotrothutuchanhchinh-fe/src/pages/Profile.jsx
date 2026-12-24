@@ -311,7 +311,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 id="profileCurrentPw"
                                 type="password"
                                 className="form-control-read"
-                                style={{ background: '#fff' }}
+                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
                                 value={currentPassword}
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 autoComplete="current-password"
@@ -324,7 +324,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 id="profileNewPw"
                                 type="password"
                                 className="form-control-read"
-                                style={{ background: '#fff' }}
+                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 autoComplete="new-password"
@@ -337,7 +337,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 id="profileConfirmPw"
                                 type="password"
                                 className="form-control-read"
-                                style={{ background: '#fff' }}
+                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 autoComplete="new-password"
@@ -428,7 +428,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                     type="text"
                                     inputMode="numeric"
                                     className="form-control-read"
-                                    style={{ maxWidth: 280, background: '#fff' }}
+                                    style={{ maxWidth: 280, background: '#fff', cursor: 'text', color: '#0f172a' }}
                                     placeholder="Nhập số CCCD / MST (9–13 số)"
                                     value={smartCaInput}
                                     maxLength={13}

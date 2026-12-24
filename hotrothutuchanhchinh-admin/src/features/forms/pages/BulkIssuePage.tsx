@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -214,12 +214,15 @@ export function BulkIssuePage() {
     ],
   );
 
-  // Tự tải danh sách lần đầu khi đã chọn mẫu đơn
+  const initialPreviewFormRef = useRef<string | null>(null);
+
+  // Tự tải danh sách lần đầu khi đã chọn mẫu đơn (chỉ chạy 1 lần cho mỗi mẫu đơn, tránh lặp vô hạn khi lỗi)
   useEffect(() => {
-    if (loaiDonId && filtersMeta && !preview && !loadingPreview) {
+    if (loaiDonId && filtersMeta && initialPreviewFormRef.current !== loaiDonId && !loadingPreview) {
+      initialPreviewFormRef.current = loaiDonId;
       void runPreview({ loaiDonId });
     }
-  }, [loaiDonId, filtersMeta, preview, loadingPreview, runPreview]);
+  }, [loaiDonId, filtersMeta, loadingPreview, runPreview]);
 
   /** Nút preset 1 click cho nghiệp vụ đầu năm: Tân sinh viên Nam — Giấy xác nhận NVQS */
   const handleQuickNvqsFreshmenMale = () => {

@@ -90,10 +90,10 @@ export const ensureStudentUserLinked = async (user) => {
   const needsRepair =
     user.sinhVienId?.toString() !== sinhVien._id.toString() ||
     String(user.studentId || '').toUpperCase() !== String(sinhVien.maSV || '').toUpperCase() ||
-    String(user.fullName || '') !== String(sinhVien.fullName || '') ||
-    String(user.phone || '') !== String(sinhVien.phone || '') ||
-    String(user.address || '') !== String(sinhVien.diaChiLienHe || '') ||
-    String(user.gender || '') !== String(sinhVien.gender || '') ||
+    (Boolean(sinhVien.fullName) && String(user.fullName || '') !== String(sinhVien.fullName || '')) ||
+    (Boolean(sinhVien.phone) && String(user.phone || '') !== String(sinhVien.phone || '')) ||
+    (Boolean(sinhVien.diaChiLienHe) && String(user.address || '') !== String(sinhVien.diaChiLienHe || '')) ||
+    (Boolean(sinhVien.gender) && String(user.gender || '') !== String(sinhVien.gender || '')) ||
     String(user.khoaId || '') !== String(sinhVien.khoaId || '') ||
     String(user.boMonId || '') !== String(sinhVien.boMonId || '') ||
     String(user.lopId || '') !== String(sinhVien.lopId || '');

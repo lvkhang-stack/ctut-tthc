@@ -219,7 +219,9 @@ export const listDocumentNumbers = async ({
         populate: { path: 'steps.handledBy', select: 'fullName role email' },
       })
       .lean(),
-    DocumentNumberCounter.find(year ? { year: Number(year) } : {})
+    DocumentNumberCounter.find(
+      year && Number.isFinite(Number(year)) ? { year: Number(year) } : {},
+    )
       .sort({ year: -1, code: 1 })
       .lean(),
     GeneratedFile.distinct('documentNumberYear', { documentNumber: { $ne: null } }),

@@ -306,7 +306,7 @@ export const listKhoa = async (message) => {
   );
   return {
     answer: [`Khoa (${total}):`, '', ...(lines.length ? lines : ['(trống)'])].join('\n'),
-    actions: [{ type: 'navigate', path: '/organization/khoa-bo-mon', label: 'Mở Khoa & Bộ môn' }],
+    actions: [{ type: 'navigate', path: '/organization/don-vi', label: 'Mở Đơn vị' }],
     sources: ['db:khoa'],
   };
 };
@@ -585,8 +585,8 @@ export const getWorkflowPending = async () => {
       ...(lines.length ? lines : ['(không có hồ sơ chờ)']),
     ].join('\n'),
     actions: [
-      { type: 'navigate', path: '/workflows/pending', label: 'Mở chờ duyệt' },
-      { type: 'navigate', path: '/workflows/processed', label: 'Mở đã xử lý' },
+      { type: 'navigate', path: '/reports', label: 'Mở Báo cáo & hồ sơ' },
+      { type: 'navigate', path: '/document-numbers', label: 'Mở Sổ số văn bản' },
     ],
     sources: ['db:workflowInstance'],
   };
@@ -664,7 +664,7 @@ export const getSettingsOverview = async () => {
   ];
   return {
     answer: lines.join('\n'),
-    actions: [{ type: 'navigate', path: '/account', label: 'Mở Tài khoản' }],
+    actions: [{ type: 'navigate', path: '/settings', label: 'Mở Cài đặt hệ thống' }],
     sources: ['settings:overview'],
   };
 };

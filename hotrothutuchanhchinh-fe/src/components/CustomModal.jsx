@@ -14,9 +14,11 @@ export default function CustomModal({ isOpen, type, title, message, confirmText,
 
     if (!isOpen) return null;
 
+    const normalizedType = type === 'error' ? 'danger' : (type || 'info');
+
     // Pick matching FontAwesome icon class
     const getIconClass = () => {
-        switch (type) {
+        switch (normalizedType) {
             case 'success': return 'fa-circle-check';
             case 'warning': return 'fa-triangle-exclamation';
             case 'danger': return 'fa-circle-xmark';
@@ -29,7 +31,7 @@ export default function CustomModal({ isOpen, type, title, message, confirmText,
     return (
         <div className="custom-modal-overlay show" onClick={onCancel}>
             <div className="custom-modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className={`custom-modal-icon ${type || 'info'}`}>
+                <div className={`custom-modal-icon ${normalizedType}`}>
                     <i className={`fa-solid ${getIconClass()}`}></i>
                 </div>
                 <h3 className="custom-modal-title">{title}</h3>
@@ -46,9 +48,9 @@ export default function CustomModal({ isOpen, type, title, message, confirmText,
                     )}
                     <button 
                         type="button" 
-                        className={`btn ${type === 'danger' ? 'btn-danger' : 'btn-primary'}`} 
+                        className={`btn ${normalizedType === 'danger' ? 'btn-danger' : 'btn-primary'}`} 
                         onClick={onConfirm}
-                        style={type === 'danger' ? { backgroundColor: '#c5221f', color: '#ffffff' } : {}}
+                        style={normalizedType === 'danger' ? { backgroundColor: '#c5221f', color: '#ffffff' } : {}}
                     >
                         {confirmText || 'Đồng ý'}
                     </button>

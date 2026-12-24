@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import HomeBackButton from '../components/HomeBackButton';
+import PdfViewerModal from '../components/PdfViewerModal';
 import { authApi } from '../services/authApi';
 import { submissionsApi } from '../services/submissionsApi';
 import { clearSession } from '../services/http';
@@ -58,6 +59,8 @@ export default function SubmissionProgress({
     const [loading, setLoading] = useState(true);
     const [viewingFile, setViewingFile] = useState(false);
     const [downloadingFile, setDownloadingFile] = useState(false);
+    const [pdfModal, setPdfModal] = useState({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    const pdfFetchSeqRef = useRef(0);
     const [errorMessage, setErrorMessage] = useState('');
     const [cancelOpen, setCancelOpen] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
@@ -120,18 +123,35 @@ export default function SubmissionProgress({
             return;
         }
 
+        const seq = ++pdfFetchSeqRef.current;
+        const rawName = String(progress?.submission?.tenDon || 'ho-so').replace(/\.pdf$/i, '');
+        setViewingFile(true);
+        setPdfModal({
+            open: true,
+            loading: true,
+            blob: null,
+            title: rawName,
+            fileName: `${rawName}.pdf`,
+        });
         try {
-            setViewingFile(true);
             await authApi.ensureValidSession();
             const blob = await submissionsApi.viewFileBlob(fileUrl);
-            const objectUrl = URL.createObjectURL(blob);
-            window.open(objectUrl, '_blank', 'noopener,noreferrer');
-            setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+            if (seq !== pdfFetchSeqRef.current) return;
+            const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+            setPdfModal((prev) => ({ ...prev, loading: false, blob: pdfBlob }));
         } catch (err) {
+            if (seq !== pdfFetchSeqRef.current) return;
+            setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
             showAlert?.('Lỗi', err.message || 'Không thể mở file hồ sơ', 'error');
         } finally {
-            setViewingFile(false);
+            if (seq === pdfFetchSeqRef.current) setViewingFile(false);
         }
+    };
+
+    const closePdfModal = () => {
+        pdfFetchSeqRef.current += 1;
+        setViewingFile(false);
+        setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
     };
 
     const handleDownloadFile = async () => {
@@ -244,6 +264,17 @@ export default function SubmissionProgress({
 
     const { submission, statusDisplay, statusSummary, steps = [], timeline = [], canCancel } = progress;
     const shortId = String(submission._id).slice(-8).toUpperCase();
+    const displaySteps = steps.length > 0
+        ? [
+              {
+                  stepOrder: 0,
+                  stepName: 'Sinh viên nộp đơn & xác nhận',
+                  roleLabel: 'Sinh viên',
+                  state: submission.trangThai === 'nhap' ? 'current' : 'completed',
+              },
+              ...steps,
+          ]
+        : [];
 
     return (
         <main className="page-content-wrapper">
@@ -295,21 +326,21 @@ export default function SubmissionProgress({
                     <p className="status-summary-text">{statusSummary}</p>
                 )}
 
-                {steps.length > 0 && (
+                {displaySteps.length > 0 && (
                     <section className="stepper-progress-card">
                         <h4 style={{ margin: '0 0 20px', fontSize: '1rem', color: '#334155' }}>
                             <i className="fa-solid fa-list-check" style={{ marginRight: 8 }} />
-                            Các bước phê duyệt
+                            Quy trình thực hiện &amp; phê duyệt
                         </h4>
                         <div className="stepper-container">
-                            {steps.map((step, index) => {
+                            {displaySteps.map((step, index) => {
                                 const showRoleSub =
                                     step.roleLabel &&
                                     !String(step.stepName || '').includes(step.roleLabel);
                                 return (
                                     <React.Fragment key={step.stepOrder}>
                                         {index > 0 && (
-                                            <div className={getLineClass(steps[index - 1].state, step.state)} />
+                                            <div className={getLineClass(displaySteps[index - 1].state, step.state)} />
                                         )}
                                         <div className={getStepperClass(step.state)}>
                                             <div className="step-dot">
@@ -372,8 +403,8 @@ export default function SubmissionProgress({
                             onClick={handleViewFile}
                             disabled={viewingFile || !submission.duongDanFile}
                         >
-                            <i className="fa-solid fa-file-pdf"></i>{' '}
-                            {viewingFile ? 'Đang mở...' : 'Xem file đơn'}
+                            <i className={`fa-solid ${viewingFile ? 'fa-spinner fa-spin' : 'fa-file-pdf'}`}></i>{' '}
+                            {viewingFile ? 'Đang tải PDF...' : 'Xem file đơn'}
                         </button>
                         <button
                             type="button"
@@ -381,8 +412,8 @@ export default function SubmissionProgress({
                             onClick={handleDownloadFile}
                             disabled={downloadingFile || !submission.duongDanFile}
                         >
-                            <i className="fa-solid fa-download"></i>{' '}
-                            {downloadingFile ? 'Đang tải...' : 'Tải PDF'}
+                            <i className={`fa-solid ${downloadingFile ? 'fa-spinner fa-spin' : 'fa-download'}`}></i>{' '}
+                            {downloadingFile ? 'Đang tải PDF...' : 'Tải PDF'}
                         </button>
                         {canCancel && (
                             <button type="button" className="btn btn-danger" onClick={openCancelModal}>
@@ -449,6 +480,15 @@ export default function SubmissionProgress({
                     </div>
                 </div>
             )}
+
+            <PdfViewerModal
+                open={pdfModal.open}
+                loading={pdfModal.loading}
+                blob={pdfModal.blob}
+                title={pdfModal.title}
+                fileName={pdfModal.fileName}
+                onClose={closePdfModal}
+            />
         </main>
     );
 }

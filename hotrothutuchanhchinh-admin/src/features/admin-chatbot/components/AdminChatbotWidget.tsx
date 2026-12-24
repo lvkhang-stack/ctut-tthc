@@ -93,7 +93,7 @@ export function AdminChatbotWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'bot',
-      text: 'Xin chào! Em là thư ký trợ lý trang quản trị — hỏi hiệu trưởng/trưởng khoa, thống kê, tìm SV/user, biểu mẫu, hồ sơ chờ duyệt, hoặc mở trang ….',
+      text: 'Xin chào! Trợ lý quản trị hỗ trợ tra cứu thống kê, tìm sinh viên/người dùng, kiểm tra biểu mẫu, quy trình phê duyệt và điều hướng nhanh.',
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -123,6 +123,15 @@ export function AdminChatbotWidget() {
     if (!listRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   useEffect(() => {
     const onResize = () => setFabPos((prev) => clampPos(prev.left, prev.top));
@@ -164,7 +173,7 @@ export function AdminChatbotWidget() {
     setFabPos(clampPos(drag.originLeft + dx, drag.originTop + dy));
   };
 
-  const endFabPointer = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const endFabPointer = (e: ReactPointerEvent<HTMLButtonElement>, cancelled = false) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     try {
@@ -181,7 +190,9 @@ export function AdminChatbotWidget() {
       persistPos(clampPos(drag.originLeft + dx, drag.originTop + dy));
       return;
     }
-    setOpen(true);
+    if (!cancelled) {
+      setOpen(true);
+    }
   };
 
   const handleAction = (action: AdminChatAction) => {
@@ -232,8 +243,8 @@ export function AdminChatbotWidget() {
         style={{ left: fabPos.left, top: fabPos.top, right: 'auto', bottom: 'auto' }}
         onPointerDown={onFabPointerDown}
         onPointerMove={onFabPointerMove}
-        onPointerUp={endFabPointer}
-        onPointerCancel={endFabPointer}
+        onPointerUp={(e) => endFabPointer(e, false)}
+        onPointerCancel={(e) => endFabPointer(e, true)}
       >
         <MessageOutlined />
       </button>
@@ -289,7 +300,13 @@ export function AdminChatbotWidget() {
       {chips.length > 0 && (
         <div className="admin-chatbot-chips">
           {chips.map((c) => (
-            <button key={c} type="button" className="admin-chatbot-chip" onClick={() => sendMessage(c)}>
+            <button
+              key={c}
+              type="button"
+              className="admin-chatbot-chip"
+              disabled={sending}
+              onClick={() => sendMessage(c)}
+            >
               {c}
             </button>
           ))}
