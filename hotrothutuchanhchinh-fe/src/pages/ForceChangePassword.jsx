@@ -100,7 +100,7 @@ export default function ForceChangePassword({ onChanged, onLogout }) {
                         <h3 className="brand-subtitle-text">{branding.unitFull}</h3>
                     </div>
                     <div className="brand-footer-text">
-                        <span>Can Tho University of Technology © 2026</span>
+                        <span>{branding.university} © {new Date().getFullYear()}</span>
                     </div>
                 </div>
 
@@ -158,9 +158,10 @@ export default function ForceChangePassword({ onChanged, onLogout }) {
                             />
 
                             {error ? (
-                                <p className="req-text" style={{ color: '#b42318', margin: '0 0 16px' }} role="alert">
-                                    {error}
-                                </p>
+                                <div className="login-error-alert" role="alert" style={{ marginBottom: 16 }}>
+                                    <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                    <span>{error}</span>
+                                </div>
                             ) : null}
 
                             <button type="submit" className="btn btn-primary btn-block btn-submit-login" disabled={submitting}>

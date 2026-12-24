@@ -520,8 +520,8 @@ export function AccountSettingsPage() {
             <Alert
               type="warning"
               showIcon
-              message="Google Login chưa được cấu hình"
-              description="Cần khai báo VITE_GOOGLE_CLIENT_ID ở frontend để hiện nút liên kết Google."
+              message="Đăng nhập Google chưa được kích hoạt"
+              description="Tính năng liên kết đăng nhập bằng tài khoản Google hiện chưa được kích hoạt trên hệ thống. Liên hệ quản trị viên nếu cần hỗ trợ."
             />
           )}
         </div>
@@ -539,7 +539,7 @@ export function AccountSettingsPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 items-start mb-3">
-            <div className="w-48 h-24 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-[var(--app-bg)] overflow-hidden">
+            <div className="w-48 h-24 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-white p-1.5 overflow-hidden">
               {user?.signatureImageUrl ? (
                 <img
                   src={user.signatureImageUrl}
@@ -547,7 +547,7 @@ export function AccountSettingsPage() {
                   className="max-w-full max-h-full object-contain"
                 />
               ) : (
-                <span className="text-xs text-[var(--app-text-muted)]">Chưa có ảnh chữ ký</span>
+                <span className="text-xs text-slate-500">Chưa có ảnh chữ ký</span>
               )}
             </div>
 
@@ -622,7 +622,7 @@ export function AccountSettingsPage() {
                 ? 'Đã sẵn sàng ký số khi duyệt hồ sơ'
                 : 'Cần tải ảnh chữ ký trước khi ký duyệt bước yêu cầu chữ ký số'
             }
-            description="Luồng ký: chọn SmartCA hoặc USB Token → xác thực → hệ thống dán ảnh chữ ký lên PDF và lưu metadata chứng thư."
+            description="Luồng ký: chọn VNPT SmartCA hoặc USB Token → xác thực → hệ thống dán ảnh chữ ký lên PDF và lưu thông tin chứng thư số."
           />
         </div>
 
@@ -641,7 +641,7 @@ export function AccountSettingsPage() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 items-start">
-                <div className="w-40 h-20 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-[var(--app-bg)] overflow-hidden">
+                <div className="w-40 h-20 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-white p-1.5 overflow-hidden">
                   {user?.initialSignatureImageUrl ? (
                     <img
                       src={user.initialSignatureImageUrl}
@@ -649,7 +649,7 @@ export function AccountSettingsPage() {
                       className="max-w-full max-h-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs text-[var(--app-text-muted)] text-center px-2">
+                    <span className="text-xs text-slate-500 text-center px-2">
                       Chưa tải riêng (dùng ảnh chính)
                     </span>
                   )}

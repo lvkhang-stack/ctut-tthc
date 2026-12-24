@@ -204,7 +204,7 @@ export function QuyenPage() {
           loading={loading}
           dataSource={filteredQuyens}
           pagination={false}
-          locale={{ emptyText: 'Chưa có quyền trong nhóm này — bấm Thêm quyền hoặc chạy seed' }}
+          locale={{ emptyText: 'Chưa có quyền trong nhóm này — bấm Thêm quyền để tạo mới' }}
           columns={[
             { title: 'Mã', dataIndex: 'code', width: 180 },
             { title: 'Tên quyền', dataIndex: 'name' },
@@ -276,7 +276,7 @@ export function QuyenPage() {
             label="Tên hiển thị"
             rules={[{ required: true, message: 'Nhập tên quyền' }]}
           >
-            <Input placeholder="Ví dụ: Trưởng khoa" />
+            <Input placeholder="Ví dụ: Chuyên viên phòng" />
           </Form.Item>
           <Form.Item
             name="group"

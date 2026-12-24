@@ -85,8 +85,13 @@ const parseInitialRoute = () => {
 export default function App() {
     // Session states
     const [studentUser, setStudentUser] = useState(() => {
-        const stored = tabSession.get('studentUser');
-        return stored ? JSON.parse(stored) : null;
+        try {
+            const stored = tabSession.get('studentUser');
+            return stored ? JSON.parse(stored) : null;
+        } catch {
+            tabSession.remove('studentUser');
+            return null;
+        }
     });
     const [studentId, setStudentId] = useState(() => tabSession.get('studentId'));
     const [studentEmail, setStudentEmail] = useState(() => tabSession.get('studentEmail'));
@@ -149,7 +154,7 @@ export default function App() {
         }
 
         window.history.pushState(state, '', urlTarget);
-    }, [currentPage, selectedRecordId, selectedSubmissionId]);
+    }, [currentPage, selectedRecordId, selectedSubmissionId, verifyToken]);
 
     useEffect(() => {
         const onPopState = (event) => {
@@ -164,14 +169,22 @@ export default function App() {
                 page: currentPage,
                 recordId: selectedRecordId,
                 submissionId: selectedSubmissionId,
+                verifyToken,
             };
-            const hash = `#${currentPage}`;
+            const urlTarget =
+                currentPage === 'verify' && verifyToken
+                    ? `/verify/${encodeURIComponent(verifyToken)}`
+                    : currentPage === 'detail' && selectedRecordId
+                      ? `/#detail/${selectedRecordId}`
+                      : currentPage === 'submission' && selectedSubmissionId
+                        ? `/#submission/${selectedSubmissionId}`
+                        : `/#${currentPage}`;
             skipHistoryRef.current = true;
-            window.history.pushState(stay, '', hash);
+            window.history.pushState(stay, '', urlTarget);
         };
         window.addEventListener('popstate', onPopState);
         return () => window.removeEventListener('popstate', onPopState);
-    }, [applyHistoryState, currentPage, selectedRecordId, selectedSubmissionId]);
+    }, [applyHistoryState, currentPage, selectedRecordId, selectedSubmissionId, verifyToken]);
 
 
     // Custom Modal config state
@@ -346,22 +359,23 @@ export default function App() {
     }, [studentUser, currentPage]);
 
     // Handle authentication redirect guard checks
+    const hasAuthSession = Boolean(
+        studentId && (tokenStorage.getAccessToken() || tokenStorage.getRefreshToken()),
+    );
+
     useEffect(() => {
         const securePages = ['search', 'detail', 'submission', 'profile'];
-        const hasValidToken = Boolean(
-            tokenStorage.getAccessToken() || tokenStorage.getRefreshToken(),
-        );
-        if (securePages.includes(currentPage) && (!studentId || !hasValidToken)) {
+        if (securePages.includes(currentPage) && !hasAuthSession) {
             showAlert(
                 'Yêu cầu đăng nhập',
-                'Bạn cần đăng nhập để truy cập Tra cứu hồ sơ và Thông tin cá nhân. Vui lòng đăng nhập bằng tài khoản Email sinh viên để tiếp tục.',
+                'Vui lòng đăng nhập bằng tài khoản Email sinh viên (@student.ctuet.edu.vn) để sử dụng chức năng này.',
                 'warning',
                 () => {
                     setCurrentPage('login');
                 },
             );
         }
-    }, [currentPage, studentId, showAlert, setCurrentPage]);
+    }, [currentPage, hasAuthSession, showAlert, setCurrentPage]);
 
     const handleLoginSuccess = (authData) => {
         const { user, accessToken, refreshToken } = authData;
@@ -389,6 +403,8 @@ export default function App() {
         setStudentId(null);
         setStudentEmail(null);
         setStudentUser(null);
+        setSelectedRecordId(null);
+        setSelectedSubmissionId(null);
         tabSession.remove('studentId');
         tabSession.remove('studentEmail');
         setCurrentPage('home');
@@ -448,6 +464,7 @@ export default function App() {
                     />
                 );
             case 'search':
+                if (!hasAuthSession) return null;
                 return (
                     <Search
                         setCurrentPage={setCurrentPage}
@@ -458,6 +475,7 @@ export default function App() {
                     />
                 );
             case 'submission':
+                if (!hasAuthSession) return null;
                 return (
                     <SubmissionProgress
                         submissionId={selectedSubmissionId}
@@ -467,6 +485,7 @@ export default function App() {
                     />
                 );
             case 'detail':
+                if (!hasAuthSession) return null;
                 return (
                     <Detail
                         recordId={selectedRecordId}
@@ -478,6 +497,7 @@ export default function App() {
                     />
                 );
             case 'profile':
+                if (!hasAuthSession) return null;
                 return (
                     <Profile
                         studentUser={studentUser}
@@ -568,6 +588,11 @@ export default function App() {
                 <div
                     role="status"
                     style={{
+                        position: 'fixed',
+                        top: currentPage === 'login' || currentPage === 'force-password' ? 0 : 80,
+                        left: 0,
+                        right: 0,
+                        zIndex: 998,
                         background: '#fff7ed',
                         color: '#9a3412',
                         borderBottom: '1px solid #fdba74',
@@ -616,10 +641,11 @@ export default function App() {
 
             {currentPage !== 'login' && currentPage !== 'force-password' && (
                 <ChatbotWidget
+                    key={hasAuthSession ? `auth:${studentId}` : 'guest'}
                     setCurrentPage={setCurrentPage}
                     setSelectedRecordId={setSelectedRecordId}
                     setSelectedSubmissionId={setSelectedSubmissionId}
-                    isLoggedIn={Boolean(studentId && (tokenStorage.getAccessToken() || tokenStorage.getRefreshToken()))}
+                    isLoggedIn={hasAuthSession}
                 />
             )}
         </div>

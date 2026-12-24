@@ -143,20 +143,8 @@ export function LopSinhVienPage() {
   }, []);
 
   useEffect(() => {
-    if (!khoaId) {
-      setBoMons([]);
-      setBoMonId(undefined);
-      return;
-    }
-    // Chỉ nạp danh sách bộ môn để lọc; không chọn mặc định
-    organizationApi.boMons
-      .list({ khoaId, limit: 200 })
-      .then((r) => {
-        const list = r.data.data;
-        setBoMons(list);
-        setBoMonId((prev) => (prev && list.some((b) => b._id === prev) ? prev : undefined));
-      })
-      .catch((err) => message.error(getApiErrorMessage(err, 'Không tải được danh sách bộ môn')));
+    setBoMons([]);
+    setBoMonId(undefined);
   }, [khoaId]);
 
 
@@ -604,18 +592,39 @@ export function LopSinhVienPage() {
 
 
   const handleSaveSv = async (values: Record<string, unknown>) => {
-    if (!selectedLop) return;
+    const editingSv = svModal.editing;
+    const editingLopId = editingSv ? refId(editingSv.lopId) : undefined;
+    const targetLop =
+      selectedLop ?? (editingLopId ? lops.find((l) => l._id === editingLopId) ?? null : null);
+    if (!targetLop && !editingSv) {
+      message.warning('Vui lòng chọn lớp trước khi thêm sinh viên mới.');
+      return;
+    }
     try {
-      const derived = buildSvDerivedFields(selectedLop);
+      const derived = targetLop ? buildSvDerivedFields(targetLop) : null;
+      const resolvedLopId = targetLop?._id ?? editingLopId;
+      const resolvedKhoaId =
+        (targetLop
+          ? typeof targetLop.khoaId === 'string'
+            ? targetLop.khoaId
+            : targetLop.khoaId?._id
+          : undefined) ?? (editingSv ? refId(editingSv.khoaId) : undefined);
+      const resolvedBoMonId =
+        (targetLop
+          ? typeof targetLop.boMonId === 'string'
+            ? targetLop.boMonId
+            : targetLop.boMonId?._id
+          : undefined) ?? (editingSv ? refId(editingSv.boMonId) : undefined);
+
       const payload: Record<string, unknown> = {
         ...values,
-        lopHoc: values.lopHoc || derived.lopHoc,
-        nganh: values.nganh || derived.nganh,
-        chuyenNganh: values.chuyenNganh || derived.chuyenNganh,
-        khoaHoc: values.khoaHoc || derived.khoaHoc,
-        lopId: selectedLop._id,
-        khoaId: typeof selectedLop.khoaId === 'string' ? selectedLop.khoaId : selectedLop.khoaId?._id,
-        boMonId: typeof selectedLop.boMonId === 'string' ? selectedLop.boMonId : selectedLop.boMonId?._id,
+        lopHoc: values.lopHoc || derived?.lopHoc || editingSv?.lopHoc,
+        nganh: values.nganh || derived?.nganh || editingSv?.nganh,
+        chuyenNganh: values.chuyenNganh || derived?.chuyenNganh || editingSv?.chuyenNganh,
+        khoaHoc: values.khoaHoc || derived?.khoaHoc || editingSv?.khoaHoc,
+        ...(resolvedLopId ? { lopId: resolvedLopId } : {}),
+        ...(resolvedKhoaId ? { khoaId: resolvedKhoaId } : {}),
+        ...(resolvedBoMonId ? { boMonId: resolvedBoMonId } : {}),
       };
       for (const key of ['_id', 'createdAt', 'updatedAt', '__v', 'userId', 'maSV', 'maHoSo']) {
         delete payload[key];
@@ -819,7 +828,7 @@ export function LopSinhVienPage() {
               >
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
                   Mặc định hiển thị <strong>tất cả lớp trên hệ thống</strong>. Chọn Khoa phía trên để lọc hoặc khi bấm <strong>Thêm</strong> lớp mới.
-                  Mẹo nhanh: bạn có thể sang ngay tab <strong>Sinh viên</strong> → bấm <strong>Nhập Excel</strong> để hệ thống <strong>tự động tạo Lớp</strong> và tài khoản sinh viên cùng lúc.
+                  Mẹo nhanh: có thể chuyển ngay sang tab <strong>Sinh viên</strong> → chọn <strong>Nhập Excel</strong> để hệ thống <strong>tự động tạo Lớp</strong> và tài khoản sinh viên cùng lúc.
                 </p>
                 <ResponsiveTable
                   rowKey="_id"
@@ -1454,7 +1463,20 @@ export function LopSinhVienPage() {
                     </Col>
                     <Col xs={24} md={8}>
                       <Form.Item label="Khoa">
-                        <Input disabled value={getContextKhoaName(selectedLop)} />
+                        <Input
+                          disabled
+                          value={
+                            getContextKhoaName(
+                              selectedLop ??
+                                (svModal.editing
+                                  ? lops.find((l) => l._id === refId(svModal.editing?.lopId)) ?? null
+                                  : null),
+                            ) ||
+                            (typeof svModal.editing?.khoaId === 'object' && svModal.editing?.khoaId
+                              ? svModal.editing.khoaId.name
+                              : '')
+                          }
+                        />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>

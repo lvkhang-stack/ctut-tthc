@@ -695,7 +695,7 @@ export const verifySignature = async (signatureId, reqUser = null) => {
     );
     if (file) {
       const { assertCanViewSubmission } = await import('../workflows/submissionAccess.js');
-      await assertCanViewSubmission(reqUser, file);
+      await assertCanViewSubmission(file, reqUser);
     }
   }
 
@@ -752,7 +752,7 @@ export const listSignaturesForFile = async (generatedFileId, reqUser = null) => 
     );
     if (file) {
       const { assertCanViewSubmission } = await import('../workflows/submissionAccess.js');
-      await assertCanViewSubmission(reqUser, file);
+      await assertCanViewSubmission(file, reqUser);
     }
   }
   return Signature.find({ generatedFileId }).sort({ signedAt: -1 }).lean();

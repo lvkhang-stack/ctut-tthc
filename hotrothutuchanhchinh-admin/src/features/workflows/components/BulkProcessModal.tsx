@@ -361,7 +361,7 @@ export function BulkProcessModal({
                     <img
                       src={savedSignatureUrl}
                       alt="Chữ ký"
-                      className="max-h-28 object-contain border rounded"
+                      className="max-h-28 object-contain bg-white p-1.5 border border-[var(--app-border)] rounded"
                     />
                   ) : (
                     <Typography.Text type="secondary">Chưa có ảnh chữ ký đã lưu.</Typography.Text>
@@ -403,7 +403,7 @@ export function BulkProcessModal({
                     <img
                       src={effectiveDigitalImageUrl}
                       alt={isInitialMode ? 'Chữ ký nháy' : 'Chữ ký'}
-                      className="max-h-24 object-contain border rounded"
+                      className="max-h-24 object-contain bg-white p-1.5 border border-[var(--app-border)] rounded"
                     />
                   ) : (
                     <Typography.Text type="secondary">
@@ -474,11 +474,11 @@ export function BulkProcessModal({
                     rules={[{ required: true, message: 'Nhập CCCD hoặc MST của thuê bao SmartCA' }]}
                     extra={
                       user?.smartCaUserId
-                        ? 'Đã điền từ Cài đặt tài khoản. Mỗi lần ký gửi yêu cầu tới app SmartCA của thuê bao này.'
-                        : 'Mỗi lần ký sẽ gửi yêu cầu tới app VNPT SmartCA của thuê bao này.'
+                        ? 'Đã điền từ Cài đặt tài khoản. Mỗi lần ký gửi yêu cầu tới ứng dụng VNPT SmartCA của thuê bao này.'
+                        : 'Mỗi lần ký sẽ gửi yêu cầu tới ứng dụng VNPT SmartCA của thuê bao này.'
                     }
                   >
-                    <Input placeholder="vd: 083187028029" inputMode="numeric" />
+                    <Input placeholder="VD: 0920xxxxxxxx" inputMode="numeric" />
                   </Form.Item>
                 </>
               )}
@@ -501,8 +501,8 @@ export function BulkProcessModal({
                   type="warning"
                   showIcon
                   className="mb-4"
-                  message={`Đang chờ xác nhận trên app VNPT SmartCA (${formatCountdown(countdown)})`}
-                  description={`Mở app VNPT SmartCA và xác nhận 1 lần duy nhất cho toàn bộ ${tasks.length} hồ sơ trong lô.`}
+                  message={`Đang chờ xác nhận trên ứng dụng VNPT SmartCA (${formatCountdown(countdown)})`}
+                  description={`Mở ứng dụng VNPT SmartCA trên điện thoại và xác nhận 1 lần duy nhất cho toàn bộ ${tasks.length} hồ sơ trong lô.`}
                 />
               )}
             </>

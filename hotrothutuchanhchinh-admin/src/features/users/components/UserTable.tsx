@@ -9,7 +9,7 @@ import {
   UnlockOutlined,
   DownOutlined,
 } from '@ant-design/icons';
-import { ROLE_LABELS, ROLES, type Role } from '@/shared/constants/roles';
+import { ROLE_LABELS, ROLES, USER_SELECTABLE_ROLES, type Role } from '@/shared/constants/roles';
 import type { UserListItem } from '../types/users.types';
 
 interface UserTableProps {
@@ -77,7 +77,10 @@ export function UserTable({
       key: 'role',
       width: 160,
       ellipsis: true,
-      filters: Object.entries(ROLE_LABELS).map(([key, label]) => ({ text: label, value: key })),
+      filters: [...USER_SELECTABLE_ROLES, ROLES.STUDENT].map((role) => ({
+        text: ROLE_LABELS[role],
+        value: role,
+      })),
       onFilter: (value: any, record: UserListItem) => record.role === value,
       render: (role: Role) => (
         <Tag

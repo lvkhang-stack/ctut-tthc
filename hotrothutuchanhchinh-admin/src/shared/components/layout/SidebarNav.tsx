@@ -21,7 +21,7 @@ export function SidebarNav({ onItemClick, className }: SidebarNavProps) {
 
   return (
     <div className={`flex flex-col h-full min-h-0 bg-[var(--app-surface)] ${className ?? ''}`}>
-      <div className="h-16 sm:h-[4.5rem] flex items-center gap-3 px-4 sm:px-5 border-b border-[var(--app-border)] shrink-0">
+      <div className="h-14 lg:h-16 flex items-center gap-3 px-4 sm:px-5 border-b border-[var(--app-border)] shrink-0">
         <img
           src={CTUT_LOGO_SRC}
           alt="Logo CTUT"

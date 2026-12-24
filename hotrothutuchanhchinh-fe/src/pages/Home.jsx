@@ -160,7 +160,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             Hệ thống thủ tục hành chính<br />điện tử dành cho Sinh viên
                         </h2>
                         <p className="hero-desc" id="desc_6_259">
-                            Giải quyết các loại đơn từ hành chính trực tuyến nhanh chóng, minh bạch và an toàn. Tích hợp giải pháp chữ ký số bảo mật cho tất cả các quy trình phê duyệt của Khoa và Nhà trường.
+                            Giải quyết các loại đơn từ hành chính trực tuyến nhanh chóng, minh bạch và an toàn. Tích hợp giải pháp chữ ký số bảo mật cho quy trình phê duyệt của {branding.unitFull} và Nhà trường.
                         </p>
                         <div className="hero-actions" id="actions_6_260">
                             <a href="#procedures" className="btn btn-primary" id="btn_6_261" onClick={handleScrollToProcedures}>Nộp đơn ngay</a>
@@ -189,7 +189,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                     <div className="section-header" id="header_211_4">
                         <h2 className="section-title" id="title_211_5">Các thủ tục hành chính</h2>
                         <p className="section-desc" id="desc_211_7">
-                            Danh sách các dịch vụ hành chính trực tuyến dành cho sinh viên {branding.university} được giải quyết qua Cổng Dịch vụ Sinh viên.
+                            Danh sách các dịch vụ hành chính trực tuyến dành cho sinh viên {branding.university} được giải quyết qua Cổng dịch vụ sinh viên.
                         </p>
                         <div className="underline-decor" id="decor_211_9"></div>
                     </div>

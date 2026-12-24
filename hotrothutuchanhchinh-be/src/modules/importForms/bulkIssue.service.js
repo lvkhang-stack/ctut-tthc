@@ -40,6 +40,7 @@ import {
   resolveNvqsEligibilityKind,
 } from '../../shared/utils/nvqsEligibility.js';
 import { applyVayVonDerivedFields } from '../../shared/utils/vayVonFields.js';
+import { getStemLoanConfig } from '../settings/settings.service.js';
 import { buildAccentInsensitiveOrFilter } from '../../shared/utils/vietnameseSearch.js';
 import { writeAuditLog } from '../auditLogs/auditLog.service.js';
 import { NotFoundError, ValidationError } from '../../shared/errors/AppError.js';
@@ -134,11 +135,23 @@ const calcSoThangHoc = (nhapHoc, raTruong) => {
  * Tự động ánh xạ toàn bộ thông tin từ hồ sơ `SinhVien` + bảng mã NVQS + giá trị chung (overrides)
  * vào đúng các placeholder của mẫu `LoaiDon`.
  */
+const getVietnamDateParts = (value = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(value instanceof Date ? value : new Date(value));
+  const get = (type) => parts.find((p) => p.type === type)?.value || '';
+  return { day: get('day'), month: get('month'), year: get('year') };
+};
+
 export const buildStudentPlaceholderFields = (
   loaiDon,
   sv = {},
   commonFields = {},
   now = new Date(),
+  stemConfig = null,
 ) => {
   const khoaName = sv.khoaId?.name || sv.khoaName || '';
   const boMonName = sv.boMonId?.name || sv.boMonName || '';
@@ -171,9 +184,10 @@ export const buildStudentPlaceholderFields = (
   const { ho, ten } = splitHoTen(sv.fullName);
   const genderDisplay = GENDER_LABELS[sv.gender] || sv.genderDisplay || '';
 
-  const dayStr = String(now.getDate()).padStart(2, '0');
-  const monthStr = String(now.getMonth() + 1).padStart(2, '0');
-  const yearStr = String(now.getFullYear());
+  const vnDate = getVietnamDateParts(now);
+  const dayStr = vnDate.day;
+  const monthStr = vnDate.month;
+  const yearStr = vnDate.year;
   const todayDisplay = `${dayStr}/${monthStr}/${yearStr}`;
 
   const valueMap = {
@@ -331,7 +345,7 @@ export const buildStudentPlaceholderFields = (
   if (!fields.HO_TEN && sv.fullName) fields.HO_TEN = sv.fullName;
   if (!fields.MSSV && sv.maSV) fields.MSSV = sv.maSV;
 
-  const derived = applyVayVonDerivedFields(fields, { studentProfile: sv });
+  const derived = applyVayVonDerivedFields(fields, { studentProfile: sv, stemConfig });
   assignSignatureCaptionFields(derived, {
     user: { fullName: sv.fullName || '', studentId: sv.maSV || '' },
   });
@@ -409,11 +423,12 @@ export const getBulkIssueFilters = async () => {
     .sort((a, b) => a.localeCompare(b, 'vi'));
 
   const now = new Date();
+  const vnNow = getVietnamDateParts(now);
   const defaultCommonValues = {
     NAM_HOC: getCurrentAcademicYear(now),
-    NGAY_LAM_DON: String(now.getDate()).padStart(2, '0'),
-    THANG_LAM_DON: String(now.getMonth() + 1).padStart(2, '0'),
-    NAM_LAM_DON: String(now.getFullYear()),
+    NGAY_LAM_DON: vnNow.day,
+    THANG_LAM_DON: vnNow.month,
+    NAM_LAM_DON: vnNow.year,
   };
 
   const forms = loaiDons.map((ld) => {
@@ -879,11 +894,18 @@ export const executeBulkIssue = async ({
   );
   await fs.promises.mkdir(tempDir, { recursive: true });
 
+  const stemConfig = await getStemLoanConfig().catch(() => null);
   const renderedItems = [];
   try {
     await mapPool(readyForRender, RENDER_CONCURRENCY, async ({ sv, studentUser }) => {
       try {
-        const renderFields = buildStudentPlaceholderFields(loaiDon, sv, commonFields, now);
+        const renderFields = buildStudentPlaceholderFields(
+          loaiDon,
+          sv,
+          commonFields,
+          now,
+          stemConfig,
+        );
         const docxBuffer = renderDocxFromPreparedTemplate(preparedTemplate, renderFields);
         const tag = `${sv.maSV}_${crypto.randomBytes(3).toString('hex')}`;
         const docxPath = path.join(tempDir, `${tag}.docx`);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Tooltip, message } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
-import * as XLSXNS from 'xlsx';
+import { utils as xlsxUtils, writeFile as xlsxWriteFile } from 'xlsx';
 import {
   SINH_VIEN_EXCEL_GUIDES,
   SINH_VIEN_EXCEL_HEADERS,
@@ -9,33 +9,33 @@ import {
   type SinhVienExcelPrefill,
 } from '../constants/sinhVienExcelTemplate';
 
-const XLSX = (XLSXNS as { default?: typeof XLSXNS }).default ?? XLSXNS;
-
 export type ExcelTemplateKind = 'khoa' | 'bo-mon' | 'giang-vien' | 'lop' | 'sinh-vien' | 'quyen';
+
+const EXCEL_TEMPLATE_BASE = `${import.meta.env.BASE_URL}mau-import-excel/`;
 
 const TEMPLATE_FILES: Record<ExcelTemplateKind, { href: string; fileName: string }> = {
   khoa: {
-    href: '/mau-import-excel/mau-khoa.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-khoa.xlsx`,
     fileName: 'mau-khoa.xlsx',
   },
   'bo-mon': {
-    href: '/mau-import-excel/mau-bo-mon.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-bo-mon.xlsx`,
     fileName: 'mau-bo-mon.xlsx',
   },
   'giang-vien': {
-    href: '/mau-import-excel/mau-giang-vien.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-giang-vien.xlsx`,
     fileName: 'mau-giang-vien.xlsx',
   },
   lop: {
-    href: '/mau-import-excel/mau-lop.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-lop.xlsx`,
     fileName: 'mau-lop.xlsx',
   },
   'sinh-vien': {
-    href: '/mau-import-excel/mau-sinh-vien.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-sinh-vien.xlsx`,
     fileName: 'mau-sinh-vien.xlsx',
   },
   quyen: {
-    href: '/mau-import-excel/mau-quyen.xlsx',
+    href: `${EXCEL_TEMPLATE_BASE}mau-quyen.xlsx`,
     fileName: 'mau-quyen.xlsx',
   },
 };
@@ -51,13 +51,13 @@ function writePrefillWorkbook(
   guides: string[],
   sample: string[],
 ) {
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, guides.map(HD), sample]);
+  const wb = xlsxUtils.book_new();
+  const ws = xlsxUtils.aoa_to_sheet([headers, guides.map(HD), sample]);
   ws['!cols'] = headers.map((h, i) => ({
     wch: Math.min(48, Math.max(14, String(h).length + 2, Math.ceil(String(guides[i] || '').length * 0.55))),
   }));
-  XLSX.utils.book_append_sheet(wb, ws, sheetName);
-  XLSX.writeFile(wb, fileName);
+  xlsxUtils.book_append_sheet(wb, ws, sheetName);
+  xlsxWriteFile(wb, fileName);
 }
 
 /** Tạo mẫu bộ môn với cột Tên khoa đã điền theo khoa đang chọn trên UI */
@@ -182,13 +182,15 @@ export function DownloadExcelTemplateButton({
     ? `File mẫu sẽ có sẵn Tên khoa: ${trimmedKhoa} và Tên bộ môn: ${trimmedBoMon}`
     : prefillSinhVien
       ? trimmedLop
-        ? `File mẫu đồng bộ form thêm SV; đã điền sẵn Lớp/Khoa/Bộ môn/Khóa học theo lớp đang chọn`
-        : 'File mẫu đồng bộ form thêm SV (cột bắt buộc / combobox giống giao diện)'
+        ? 'File mẫu đồng bộ form thêm sinh viên; đã điền sẵn Lớp/Khoa/Khóa học theo lớp đang chọn'
+        : 'File mẫu đồng bộ form thêm sinh viên (cột bắt buộc / danh mục giống giao diện)'
       : prefillLop
-        ? `File mẫu sẽ có sẵn Tên khoa: ${trimmedKhoa} và Tên bộ môn: ${trimmedBoMon}`
+        ? trimmedBoMon
+          ? `File mẫu sẽ có sẵn Tên khoa: ${trimmedKhoa} và Tên bộ môn: ${trimmedBoMon}`
+          : `File mẫu sẽ có sẵn Tên khoa: ${trimmedKhoa}`
         : prefillBoMon
           ? `File mẫu sẽ có sẵn Tên khoa: ${trimmedKhoa}`
-          : 'File mẫu có dòng hướng dẫn [HD] dưới mỗi cột — hệ thống bỏ qua dòng đó khi import';
+          : 'File mẫu có dòng hướng dẫn [HD] dưới mỗi cột — hệ thống bỏ qua dòng đó khi nhập Excel';
 
   return (
     <Tooltip title={tooltipTitle}>

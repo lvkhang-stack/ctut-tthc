@@ -52,7 +52,6 @@ export const QUYEN_CATALOG = [
   // Hệ thống
   { code: 'sinh_vien', name: 'Sinh viên', group: 'he_thong', description: 'Hệ thống — Sinh viên' },
   { code: 'quan_tri_vien', name: 'Quản trị viên', group: 'he_thong', description: 'Hệ thống — Quản trị viên' },
-  { code: 'co_van_hoc_tap', name: 'Cố vấn học tập', group: 'he_thong', description: 'Hệ thống — Cố vấn học tập' },
 ] as const;
 
 export const QUYEN_CODE_OPTIONS = QUYEN_GROUPS.map((g) => ({

@@ -211,7 +211,14 @@ export const listDocumentNumbers = async ({
       .sort({ documentNumberYear: -1, issuedAt: -1, documentNumberSeq: -1 })
       .skip((safePage - 1) * safeLimit)
       .limit(safeLimit)
-      .populate('submittedBy', 'fullName email studentId maSV lopHoc')
+      .populate({
+        path: 'submittedBy',
+        select: 'fullName email studentId lopId sinhVienId',
+        populate: [
+          { path: 'lopId', select: 'name code' },
+          { path: 'sinhVienId', select: 'lopHoc maSV' },
+        ],
+      })
       .populate('loaiDonId', 'tenDon maVietTat validityDays')
       .populate({
         path: 'workflowInstanceId',
@@ -233,7 +240,8 @@ export const listDocumentNumbers = async ({
     const signedSteps = (wf?.steps || []).filter((s) => s.action === 'signed' || s.action === 'hand_signed');
     const lastSignerStep = signedSteps[signedSteps.length - 1] || null;
     const student = item.submittedBy || {};
-    const studentCode = student.studentId || student.maSV || '';
+    const studentCode = student.studentId || student.sinhVienId?.maSV || '';
+    const studentClass = student.sinhVienId?.lopHoc || student.lopId?.name || '';
     return {
       _id: String(item._id),
       submissionCode: String(item._id).slice(-6).toUpperCase(),
@@ -244,7 +252,7 @@ export const listDocumentNumbers = async ({
       formName: item.tenDon || item.loaiDonId?.tenDon || '',
       studentName: item.tenNguoiGui || student.fullName || '',
       studentCode,
-      studentClass: student.lopHoc || '',
+      studentClass,
       trangThai: item.trangThai,
       issuedAt: item.issuedAt || wf?.completedAt || item.updatedAt,
       fileUrl: item.duongDanFile,
@@ -284,7 +292,14 @@ export const getPublicVerificationByToken = async (rawToken) => {
   }
 
   const file = await GeneratedFile.findOne({ verifyToken: token })
-    .populate('submittedBy', 'fullName studentId maSV lopHoc')
+    .populate({
+      path: 'submittedBy',
+      select: 'fullName studentId lopId sinhVienId',
+      populate: [
+        { path: 'lopId', select: 'name code' },
+        { path: 'sinhVienId', select: 'lopHoc maSV' },
+      ],
+    })
     .populate('loaiDonId', 'tenDon maVietTat validityDays')
     .lean();
 
@@ -301,7 +316,8 @@ export const getPublicVerificationByToken = async (rawToken) => {
     .lean();
 
   const student = file.submittedBy || {};
-  const studentCode = student.studentId || student.maSV || '';
+  const studentCode = student.studentId || student.sinhVienId?.maSV || '';
+  const studentClass = student.sinhVienId?.lopHoc || student.lopId?.name || '';
   const isApproved = file.trangThai === 'da_duyet';
   const validityDays =
     typeof file.loaiDonId?.validityDays === 'number' ? file.loaiDonId.validityDays : 60;
@@ -320,7 +336,7 @@ export const getPublicVerificationByToken = async (rawToken) => {
     formName: file.tenDon || file.loaiDonId?.tenDon || 'Văn bản xác nhận điện tử',
     studentName: file.tenNguoiGui || student.fullName || '',
     studentCode,
-    studentClass: student.lopHoc || '',
+    studentClass,
     issuedAt,
     expiresAt,
     validityDays,
@@ -331,8 +347,21 @@ export const getPublicVerificationByToken = async (rawToken) => {
       .map((sig) => ({
         fullName: sig.signedBy?.fullName || '',
         roleLabel: ROLE_LABELS[sig.signedBy?.role] || sig.signedBy?.role || '',
-        signatureType: sig.signatureType === 'initial' ? 'Ký nháy' : 'Ký số chính thức',
-        providerLabel: sig.meta?.providerLabel || (sig.provider === 'smartca_vnpt' ? 'VNPT SmartCA' : sig.provider),
+        signatureType:
+          sig.provider === 'handwritten'
+            ? 'Ký tay điện tử'
+            : sig.signatureType === 'initial'
+              ? 'Ký nháy'
+              : 'Ký số chính thức',
+        providerLabel:
+          sig.meta?.providerLabel ||
+          (sig.provider === 'smartca_vnpt'
+            ? 'VNPT SmartCA'
+            : sig.provider === 'handwritten'
+              ? 'Chữ ký tay'
+              : sig.provider === 'usb_token'
+                ? 'USB Token'
+                : sig.provider),
         padesEmbedded: Boolean(sig.meta?.padesEmbedded),
         signedAt: sig.signedAt || sig.createdAt,
       })),

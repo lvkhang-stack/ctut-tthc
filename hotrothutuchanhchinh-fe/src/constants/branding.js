@@ -10,7 +10,7 @@ export const BRANDING = {
     unitShort: import.meta.env.VITE_ORG_SHORT_NAME || 'Phòng CTCT - QLSV - KN',
     unitFull:
         import.meta.env.VITE_ORG_FULL_NAME ||
-        'Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp',
+        'Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp',
     university:
         import.meta.env.VITE_UNIVERSITY_NAME ||
         'Trường Đại học Kỹ thuật - Công nghệ Cần Thơ',
@@ -23,7 +23,7 @@ export const BRANDING = {
     email: import.meta.env.VITE_SUPPORT_EMAIL || 'ctct-qlsv@ctuet.edu.vn',
     workingHours: 'Thứ 2 - Thứ 6 (Sáng: 07:00 - 11:30 | Chiều: 13:30 - 17:00)',
     studentForgotPasswordNote:
-        'Sinh viên ưu tiên chọn "Đăng nhập bằng Google" bằng tài khoản @student.ctuet.edu.vn đã được trường cấp. Trường hợp cần hỗ trợ cấp lại mật khẩu, vui lòng liên hệ trực tiếp Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp.',
+        'Sinh viên ưu tiên chọn "Đăng nhập bằng Google" bằng tài khoản @student.ctuet.edu.vn đã được trường cấp. Trường hợp cần hỗ trợ cấp lại mật khẩu, vui lòng liên hệ trực tiếp Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp.',
 };
 
 let currentBranding = { ...BRANDING };

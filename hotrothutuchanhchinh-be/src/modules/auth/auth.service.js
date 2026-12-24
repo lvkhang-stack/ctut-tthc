@@ -337,10 +337,7 @@ export const forgotPassword = async ({ accountEmail, recipientEmail }) => {
     expiresAt,
   });
 
-  const resetUrl =
-    user.role === ROLES.STUDENT
-      ? `${getStudentPortalUrl()}/reset-password?token=${rawToken}`
-      : `${getAdminPortalUrl()}/auth/reset-password?token=${rawToken}`;
+  const resetUrl = `${getAdminPortalUrl()}/auth/reset-password?token=${rawToken}`;
   try {
     await sendPasswordResetEmail({
       to: normalizedRecipientEmail,
@@ -349,7 +346,8 @@ export const forgotPassword = async ({ accountEmail, recipientEmail }) => {
     });
   } catch (err) {
     await PasswordReset.deleteOne({ _id: resetRecord._id }).catch(() => {});
-    throw new ValidationError(err.message || 'Không gửi được email đặt lại mật khẩu');
+    console.error('[Auth] Gửi email đặt lại mật khẩu thất bại:', err?.message || err);
+    throw new ValidationError('Hiện chưa gửi được email đặt lại mật khẩu. Vui lòng thử lại sau hoặc liên hệ Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp.');
   }
 
   return { message: GENERIC_FORGOT_MESSAGE };

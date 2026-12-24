@@ -730,7 +730,7 @@ export function BulkIssuePage() {
       </Card>
 
       {selectedForm && expectedRouting && expectedRouting.steps.length > 0 && (
-        <div className="rounded-lg border border-blue-200/80 bg-blue-50/50 dark:bg-blue-950/20 px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs">
+        <div className="rounded-lg border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/20 px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-[var(--app-text)]">Luồng trình duyệt của mẫu:</span>
           {expectedRouting.steps.map((st, idx) => (
             <span key={`${st.stepOrder}-${st.role}`} className="inline-flex items-center gap-1.5">
@@ -757,8 +757,8 @@ export function BulkIssuePage() {
         <Alert
           type="warning"
           showIcon
-          message="Mẫu đơn này chưa cấu hình quy trình duyệt riêng"
-          description="Hệ thống sẽ áp dụng quy trình mặc định nếu có. Khuyến nghị gắn quy trình duyệt trong phần Quản lý quy trình trước khi cấp đồng loạt."
+          message="Mẫu đơn này chưa được gắn quy trình phê duyệt"
+          description="Vui lòng cấu hình quy trình duyệt cho mẫu đơn này tại mục Quản lý quy trình trước khi cấp đơn đồng loạt."
         />
       )}
 

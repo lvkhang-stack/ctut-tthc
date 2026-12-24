@@ -297,21 +297,26 @@ export function DashboardPage() {
                           fillOpacity="0.95"
                           className="transition-all duration-300"
                         />
-                        {isHovered && (
-                          <g>
-                            <rect x={x - 30} y={Math.max(topY - 32, 4)} width={94} height={26} rx="6" fill="#0f172a" />
-                            <text
-                              x={x + 17}
-                              y={Math.max(topY - 15, 21)}
-                              fill="#ffffff"
-                              fontSize="9"
-                              fontWeight="bold"
-                              textAnchor="middle"
-                            >
-                              Nhận: {item.requests} · Duyệt: {item.approved}
-                            </text>
-                          </g>
-                        )}
+                        {isHovered && (() => {
+                          const tipW = 128;
+                          const tipX = Math.max(4, Math.min(chartWidth - tipW - 4, x + singleBarWidth + 2 - tipW / 2));
+                          const tipY = Math.max(topY - 32, 4);
+                          return (
+                            <g>
+                              <rect x={tipX} y={tipY} width={tipW} height={26} rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1" />
+                              <text
+                                x={tipX + tipW / 2}
+                                y={tipY + 17}
+                                fill="#ffffff"
+                                fontSize="9.5"
+                                fontWeight="bold"
+                                textAnchor="middle"
+                              >
+                                Nhận: {item.requests} · Duyệt: {item.approved}
+                              </text>
+                            </g>
+                          );
+                        })()}
                         <text
                           x={padding + gap * index + gap / 2}
                           y={chartHeight - padding + 18}

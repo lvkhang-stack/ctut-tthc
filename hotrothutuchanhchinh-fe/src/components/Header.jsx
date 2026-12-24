@@ -61,18 +61,21 @@ export default function Header({
     const [menuOpen, setMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
 
-    // Notifications state (từ API hồ sơ thật)
+    // Notifications state (từ API hồ sơ thật) — tách key theo studentId để tránh lộ trạng thái trên máy dùng chung
+    const readStorageKey = studentId ? `readNotifications:${studentId}` : 'readNotifications';
     const [notifications, setNotifications] = useState([]);
-    const [readKeys, setReadKeys] = useState(() => {
-        try {
-            const stored = localStorage.getItem('readNotifications');
-            const parsed = stored ? JSON.parse(stored) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch {
-            return [];
-        }
-    });
+    const [readKeys, setReadKeys] = useState([]);
     const [bellOpen, setBellOpen] = useState(false);
+
+    useEffect(() => {
+        try {
+            const stored = localStorage.getItem(readStorageKey);
+            const parsed = stored ? JSON.parse(stored) : [];
+            setReadKeys(Array.isArray(parsed) ? parsed : []);
+        } catch {
+            setReadKeys([]);
+        }
+    }, [readStorageKey]);
 
     const avatar = studentUser?.avatar || null;
 
@@ -123,7 +126,7 @@ export default function Header({
         if (!readKeys.includes(notif.key)) {
             const updated = [...readKeys, notif.key].slice(-100);
             setReadKeys(updated);
-            localStorage.setItem('readNotifications', JSON.stringify(updated));
+            localStorage.setItem(readStorageKey, JSON.stringify(updated));
         }
         setBellOpen(false);
         setSelectedSubmissionId?.(notif.id);
@@ -133,17 +136,25 @@ export default function Header({
     const handleMarkAllRead = () => {
         const allKeys = Array.from(new Set([...readKeys, ...notifications.map((n) => n.key)])).slice(-100);
         setReadKeys(allKeys);
-        localStorage.setItem('readNotifications', JSON.stringify(allKeys));
+        localStorage.setItem(readStorageKey, JSON.stringify(allKeys));
     };
 
-    // Close dropdowns on click outside
+    // Close dropdowns & mobile menu on click outside / Escape
     useEffect(() => {
         const closeDropdowns = () => {
             setDropdownOpen(false);
             setBellOpen(false);
+            setMenuOpen(false);
+        };
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') closeDropdowns();
         };
         document.addEventListener('click', closeDropdowns);
-        return () => document.removeEventListener('click', closeDropdowns);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('click', closeDropdowns);
+            window.removeEventListener('keydown', onKeyDown);
+        };
     }, []);
 
     const handleNavClick = (pageId, e) => {
@@ -183,7 +194,7 @@ export default function Header({
                         />
                     </div>
                     <div className="brand-text" id="text_6_412">
-                        <h1 className="brand-title" id="title_6_414">{branding.unitShort}</h1>
+                        <div className="brand-title" id="title_6_414">{branding.unitShort}</div>
                         <span className="brand-subtitle" id="subtitle_6_416">{branding.portalSubtitle}</span>
                     </div>
                 </div>
@@ -315,8 +326,8 @@ export default function Header({
                                                     onClick={(e) => {
                                                         e.preventDefault();
                                                         showConfirm(
-                                                            "ĐĂNG XUẤT",
-                                                            "Bạn có chắc muốn đăng xuất khỏi hệ thống?",
+                                                            "Đăng xuất",
+                                                            "Xác nhận đăng xuất khỏi tài khoản sinh viên hiện tại?",
                                                             onLogout,
                                                             null,
                                                             "warning",
@@ -346,9 +357,10 @@ export default function Header({
 
                 {/* Mobile Menu Toggle Button (Square rounded menu button) */}
                 <button
+                    type="button"
                     className={`mobile-menu-toggle ${menuOpen ? 'active' : ''}`}
                     onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                    aria-label="Toggle menu"
+                    aria-label="Mở/đóng menu điều hướng"
                 >
                     <i className={`fa-solid ${menuOpen ? 'fa-xmark' : 'fa-bars'}`}></i>
                 </button>

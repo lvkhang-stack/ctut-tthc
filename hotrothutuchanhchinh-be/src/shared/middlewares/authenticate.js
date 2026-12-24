@@ -7,7 +7,7 @@ export const authenticate = async (req, _res, next) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
-      throw new UnauthorizedError('Access token required');
+      throw new UnauthorizedError('Vui lòng đăng nhập để tiếp tục.');
     }
 
     const token = authHeader.split(' ')[1];
@@ -36,6 +36,6 @@ export const authenticate = async (req, _res, next) => {
     if (error instanceof UnauthorizedError) {
       return next(error);
     }
-    next(new UnauthorizedError('Invalid or expired token'));
+    next(new UnauthorizedError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'));
   }
 };

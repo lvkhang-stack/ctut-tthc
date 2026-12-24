@@ -37,8 +37,10 @@ export function Header() {
       key: 'profile-info',
       label: (
         <div className="px-2 py-1.5 min-w-[200px] leading-tight">
-          <div className="font-semibold text-[var(--app-text)] leading-tight">{user?.fullName ?? 'Họ và tên'}</div>
-          <div className="text-xs text-[var(--app-text-muted)] mt-0.5 leading-tight">{user?.email ?? 'email@tthc.local'}</div>
+          <div className="font-semibold text-[var(--app-text)] leading-tight">{user?.fullName ?? 'Người dùng'}</div>
+          {user?.email && (
+            <div className="text-xs text-[var(--app-text-muted)] mt-0.5 leading-tight">{user.email}</div>
+          )}
         </div>
       ),
     },
@@ -99,11 +101,13 @@ export function Header() {
             />
             <div className="hidden md:flex flex-col justify-center gap-0.5 leading-tight text-left max-w-[140px] lg:max-w-[200px] min-h-0 self-center">
               <span className="block text-xs font-semibold leading-tight text-[var(--app-text)] group-hover:text-[var(--app-accent)] transition-colors truncate">
-                {user?.fullName ?? 'User'}
+                {user?.fullName ?? 'Người dùng'}
               </span>
-              <span className="block text-[11px] leading-tight text-[var(--app-text-muted)] truncate">
-                {user?.email ?? 'email@tthc.local'}
-              </span>
+              {user?.email && (
+                <span className="block text-[11px] leading-tight text-[var(--app-text-muted)] truncate">
+                  {user.email}
+                </span>
+              )}
             </div>
           </button>
         </Dropdown>

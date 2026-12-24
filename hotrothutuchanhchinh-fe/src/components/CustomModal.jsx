@@ -6,11 +6,12 @@ export default function CustomModal({ isOpen, type, title, message, confirmText,
         const handleKeyDown = (e) => {
             if (e.key === 'Escape' && isOpen) {
                 if (onCancel) onCancel();
+                else if (onConfirm) onConfirm();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onCancel]);
+    }, [isOpen, onCancel, onConfirm]);
 
     if (!isOpen) return null;
 

@@ -136,7 +136,7 @@ export function UsersPage() {
       if (!nextStatus) {
         message.warning(`Tài khoản ${user.fullName} đã bị khóa tạm thời.`);
       } else {
-        message.success(`Tài khoản ${user.fullName} đã được kích hoạt hoạt động.`);
+        message.success(`Tài khoản ${user.fullName} đã được kích hoạt trở lại.`);
       }
       await fetchUsers();
     } catch (error) {
@@ -167,7 +167,7 @@ export function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <PageHeader 
-          title="Quản lý Người Dùng" 
+          title="Quản lý người dùng" 
           subtitle="Danh sách tài khoản và phân quyền lãnh đạo, cán bộ phòng và sinh viên" 
         />
         <Button
@@ -184,7 +184,7 @@ export function UsersPage() {
         <div className="w-full md:w-80">
           <Input
             prefix={<SearchOutlined className="text-[var(--app-text-muted)] mr-2" />}
-            placeholder="Tìm theo họ tên, email, khoa..."
+            placeholder="Tìm theo họ tên, email, MSSV, đơn vị..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             allowClear

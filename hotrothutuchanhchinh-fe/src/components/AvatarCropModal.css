@@ -1,7 +1,7 @@
 .avatar-crop-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1200;
+    z-index: 2500;
     background: rgba(15, 23, 42, 0.55);
     display: flex;
     align-items: center;

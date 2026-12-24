@@ -300,9 +300,12 @@ export function SignApproveModal({
             : 'Duyệt'
       }
       cancelText="Hủy"
-      onCancel={onCancel}
+      onCancel={loading ? undefined : onCancel}
       onOk={handleOk}
       confirmLoading={loading}
+      maskClosable={!loading}
+      closable={!loading}
+      cancelButtonProps={{ disabled: !!loading }}
       destroyOnClose
       width={requiresSignature ? 680 : 560}
     >
@@ -350,7 +353,7 @@ export function SignApproveModal({
       )}
 
       <Spin spinning={loadingProviders}>
-        <Form form={form} layout="vertical">
+        <Form form={form} layout="vertical" disabled={!!loading}>
           {isHandwritten && (
             <>
               <Form.Item label="Nguồn chữ ký tay">
@@ -378,7 +381,7 @@ export function SignApproveModal({
                     <img
                       src={savedSignatureUrl}
                       alt="Ảnh chữ ký đã lưu"
-                      className="max-h-28 object-contain bg-[var(--app-surface)] border border-[var(--app-border)] rounded"
+                      className="max-h-28 object-contain bg-white p-1.5 border border-[var(--app-border)] rounded"
                     />
                   ) : (
                     <Typography.Text type="secondary">
@@ -430,7 +433,7 @@ export function SignApproveModal({
                     <img
                       src={effectiveDigitalImageUrl}
                       alt={isInitialMode ? 'Ảnh chữ ký nháy' : 'Ảnh chữ ký'}
-                      className="max-h-24 object-contain bg-[var(--app-surface)] border border-[var(--app-border)] rounded"
+                      className="max-h-24 object-contain bg-white p-1.5 border border-[var(--app-border)] rounded"
                     />
                   ) : (
                     <Typography.Text type="secondary">
@@ -510,10 +513,10 @@ export function SignApproveModal({
                     extra={
                       user?.smartCaUserId
                         ? 'Đã điền từ Cài đặt tài khoản. Có thể sửa nếu cần dùng thuê bao khác lần này.'
-                        : 'Nhập CCCD đã kích hoạt VNPT SmartCA. Mở app trên điện thoại để duyệt khi hệ thống gửi yêu cầu.'
+                        : 'Nhập CCCD đã kích hoạt VNPT SmartCA. Mở ứng dụng trên điện thoại để duyệt khi hệ thống gửi yêu cầu.'
                     }
                   >
-                    <Input placeholder="vd: 083187028029" inputMode="numeric" />
+                    <Input placeholder="VD: 0920xxxxxxxx" inputMode="numeric" />
                   </Form.Item>
                 </>
               )}
@@ -542,7 +545,7 @@ export function SignApproveModal({
                   type="warning"
                   showIcon
                   className="mb-4"
-                  message={`Đang chờ duyệt trên app VNPT SmartCA (${formatCountdown(countdown)})`}
+                  message={`Đang chờ duyệt trên ứng dụng VNPT SmartCA (${formatCountdown(countdown)})`}
                   description="Mở ứng dụng VNPT SmartCA trên điện thoại và phê duyệt giao dịch. Hệ thống sẽ tự hoàn tất ngay sau khi xác nhận."
                 />
               )}

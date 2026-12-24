@@ -124,7 +124,7 @@ export function PendingTasksTable({
       ),
     },
     {
-      title: 'Còn mấy ngày',
+      title: 'Hạn xử lý',
       key: 'daysRemaining',
       width: 140,
       render: (_: unknown, record: PendingTask) => renderDaysRemaining(record),

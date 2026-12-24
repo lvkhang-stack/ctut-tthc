@@ -3,12 +3,12 @@
     "category": "Tài khoản & Đăng nhập",
     "questions": [
       {
-        "q": "Tôi có thể đăng nhập bằng tài khoản email cá nhân không?",
-        "a": "Không. Hệ thống dịch vụ công sinh viên Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp yêu cầu đăng nhập bằng địa chỉ email sinh viên do nhà trường cấp (có đuôi @student.ctuet.edu.vn)."
+        "q": "Có thể đăng nhập bằng tài khoản email cá nhân không?",
+        "a": "Không. Hệ thống dịch vụ sinh viên Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp yêu cầu đăng nhập bằng địa chỉ email sinh viên do nhà trường cấp (có đuôi @student.ctuet.edu.vn)."
       },
       {
-        "q": "Tôi bị quên mật khẩu hoặc không đăng nhập được thì phải làm sao?",
-        "a": "Bạn nên ưu tiên chọn nút \"Đăng nhập bằng Google\" với tài khoản @student.ctuet.edu.vn đã được cấp. Trường hợp cần cấp lại mật khẩu tài khoản hệ thống, vui lòng liên hệ Phòng Công tác Chính trị - Quản lý sinh viên - Khởi nghiệp để được hỗ trợ."
+        "q": "Quên mật khẩu hoặc không đăng nhập được thì phải làm sao?",
+        "a": "Ưu tiên chọn nút \"Đăng nhập bằng Google\" với tài khoản @student.ctuet.edu.vn đã được cấp. Trường hợp cần cấp lại mật khẩu tài khoản hệ thống, vui lòng liên hệ Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp để được hỗ trợ."
       }
     ]
   },
@@ -16,12 +16,12 @@
     "category": "Quy trình Ký duyệt & Chữ ký số",
     "questions": [
       {
-        "q": "Chữ ký số trên biểu mẫu điện tử có giá trị pháp lý tương đương chữ ký tay không?",
-        "a": "Có. Tất cả chữ ký số được ký duyệt bởi Phụ huynh, Cố vấn học tập, Ban chủ nhiệm Khoa, các Phòng ban chức năng và Ban Giám Hiệu trên hệ thống một cửa đều sử dụng chứng thư số hợp lệ và có giá trị pháp lý đầy đủ tương đương với chữ ký tay và con dấu đỏ truyền thống."
+        "q": "Chữ ký số trên giấy xác nhận điện tử có giá trị pháp lý tương đương bản giấy đóng dấu đỏ không?",
+        "a": "Có. Mọi giấy xác nhận sau khi được Lãnh đạo Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp ký nháy và Ban Giám hiệu ký số bằng chứng thư số VNPT SmartCA (chuẩn PAdES) đều có giá trị pháp lý đầy đủ theo Luật Giao dịch điện tử 2023 và có mã QR tra cứu bản gốc trực tuyến."
       },
       {
-        "q": "Tại sao đơn của tôi cần có chữ ký của phụ huynh?",
-        "a": "Theo quy chế đào tạo, đối với một số thủ tục đặc biệt quan trọng ảnh hưởng trực tiếp đến học tịch của sinh viên (như đơn xin thôi học, đơn xin tạm nghỉ học/bảo lưu), bắt buộc phải có chữ ký xác nhận đồng ý của phụ huynh để nhà trường làm căn cứ giải quyết."
+        "q": "Khi nộp bản in giấy cho ngân hàng hoặc địa phương thì xác thực như thế nào?",
+        "a": "Mỗi văn bản ban hành đều được cấp số văn bản theo mẫu (X.Y – Z) và đóng mã QR xác thực ở góc trang. Cán bộ tiếp nhận bên ngoài chỉ cần quét mã QR để xem và tải bản PDF ký số gốc trực tiếp trên cổng trường, hoặc đối chiếu chữ ký số tại cổng neac.gov.vn."
       }
     ]
   },
@@ -29,16 +29,16 @@
     "category": "Nộp hồ sơ & Nhận kết quả",
     "questions": [
       {
-        "q": "Thời gian xử lý một bộ hồ sơ hành chính thường mất bao lâu?",
-        "a": "Thông thường, thời gian xử lý từ lúc sinh viên nộp đơn đến khi ra quyết định/ban hành giấy tờ là từ 3 đến 5 ngày làm việc, tùy thuộc vào tiến độ duyệt của các bên liên quan (CVHT, Khoa, Phòng ban). Bạn có thể theo dõi trạng thái cụ thể trên trang 'Hồ sơ của tôi'."
+        "q": "Thời gian xử lý một hồ sơ hành chính thường mất bao lâu?",
+        "a": "Thông thường, thời gian xử lý theo quy trình 3 bước (Chuyên viên Phòng CTCT - QLSV - KN → Trưởng/Phó phòng → Ban Giám hiệu) là từ 2 đến 4 ngày làm việc. Sinh viên có thể theo dõi trạng thái trực tiếp tại mục 'Hồ sơ của tôi'."
       },
       {
-        "q": "Tôi có thể rút hoặc chỉnh sửa đơn sau khi đã nộp không?",
-        "a": "Khi đơn đang chờ xử lý hoặc đang duyệt (kể cả đã có chữ ký một phần), sinh viên vào trang tiến độ hồ sơ, chọn 'Rút đơn' và bắt buộc nhập lý do. Hồ sơ sẽ dừng và biến mất khỏi danh sách chờ của cán bộ. Muốn tiếp tục thủ tục phải nộp đơn mới. Khi hồ sơ đã hoàn tất tất cả bước phê duyệt, bạn không thể rút."
+        "q": "Có thể rút hoặc chỉnh sửa đơn sau khi đã nộp không?",
+        "a": "Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ, chọn 'Rút đơn' và nhập lý do để hủy đơn cũ và nộp lại đơn mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất, không thể tự rút đơn."
       },
       {
         "q": "Làm sao để tải về bản kết quả có chữ ký số?",
-        "a": "Sau khi hồ sơ hiển thị trạng thái 'Đã phê duyệt' (hoàn tất bước cuối cùng), bạn vào chi tiết hồ sơ, chọn 'Tải hồ sơ điện tử' hoặc 'In quyết định'. Tệp tải về định dạng PDF sẽ chứa đầy đủ chữ ký số hợp lệ của các bên."
+        "a": "Sau khi hồ sơ hiển thị trạng thái 'Đã phê duyệt' (hoàn tất bước cuối cùng), vào mục 'Hồ sơ của tôi' chọn 'Xem PDF' hoặc mở chi tiết tiến độ hồ sơ và chọn 'Xem file đơn' / 'Tải PDF'. Tệp PDF tải về chứa đầy đủ chữ ký số VNPT SmartCA, số văn bản và mã QR xác thực."
       }
     ]
   }

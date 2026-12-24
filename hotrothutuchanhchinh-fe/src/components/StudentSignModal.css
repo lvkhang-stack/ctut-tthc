@@ -279,7 +279,7 @@
 .student-sign-minimized-tab {
     position: fixed;
     bottom: 24px;
-    right: 24px;
+    left: 24px;
     z-index: 1100;
     display: inline-flex;
     align-items: center;

@@ -1265,7 +1265,7 @@ export default function Detail({
 
             if (name === "THANG_CAP" || name === "NAM_CAP") {
                 const group = dateDropdownGroups[name];
-                const maxDay = getDaysInDateDropdownMonth(next[group.month] || next[name], next[group.year] || next[name]);
+                const maxDay = getDaysInDateDropdownMonth(next[group.month], next[group.year]);
                 const selectedDay = Number(getDateDropdownValue(group.day, next[group.day]));
 
                 if (selectedDay > maxDay) {
@@ -1439,7 +1439,7 @@ export default function Detail({
                             <div className="detail-form-legend">
                                 <i className="fa-solid fa-circle-info" aria-hidden="true" />
                                 <span>
-                                    Các trường có biểu tượng khóa (<i className="fa-solid fa-lock" style={{ fontSize: '0.72rem', color: '#64748b' }} />) được đồng bộ tự động từ hồ sơ sinh viên và ngày hệ thống. Vui lòng kiểm tra và điền đầy đủ các mục có dấu <strong style={{ color: '#dc2626' }}>*</strong>.
+                                    Các trường có biểu tượng khóa (<i className="fa-solid fa-lock" style={{ fontSize: '0.72rem', color: '#64748b' }} />) được đồng bộ tự động từ hồ sơ sinh viên. Vui lòng kiểm tra và điền đầy đủ các mục có dấu <strong style={{ color: '#dc2626' }}>*</strong>.
                                 </span>
                             </div>
 
@@ -2686,6 +2686,14 @@ export default function Detail({
                                                             const file = e.target.files?.[0];
                                                             e.target.value = '';
                                                             if (!file) return;
+                                                            if (!file.type?.startsWith('image/')) {
+                                                                toast.warning('Chỉ chấp nhận tệp hình ảnh (PNG, JPG, WebP) cho chữ ký.');
+                                                                return;
+                                                            }
+                                                            if (file.size > 3 * 1024 * 1024) {
+                                                                toast.warning('Ảnh chữ ký không được vượt quá 3MB.');
+                                                                return;
+                                                            }
                                                             if (inlineUploadedSigPreview) URL.revokeObjectURL(inlineUploadedSigPreview);
                                                             setInlineUploadedSigFile(file);
                                                             setInlineUploadedSigPreview(URL.createObjectURL(file));

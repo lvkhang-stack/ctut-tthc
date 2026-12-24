@@ -9,7 +9,7 @@ const formatMulterErrorMessage = (err) => {
     case 'LIMIT_FILE_COUNT':
       return 'Số lượng tệp tải lên vượt quá giới hạn cho phép.';
     case 'LIMIT_UNEXPECTED_FILE':
-      return `Trường tệp tải lên không hợp lệ (${err.field || 'unknown'}). Nếu máy chủ vừa cập nhật, hãy khởi động lại Backend.`;
+      return 'Trường tệp tải lên không hợp lệ. Vui lòng tải lại trang và thử lại.';
     case 'LIMIT_FIELD_VALUE':
       return 'Dữ liệu biểu mẫu gửi lên quá lớn.';
     default:
@@ -26,8 +26,21 @@ export const errorHandler = (err, _req, res, _next) => {
     return errorResponse(res, formatMulterErrorMessage(err), 400, err.code || 'UPLOAD_ERROR');
   }
 
+  if (err.name === 'CastError') {
+    return errorResponse(res, 'Mã định danh không hợp lệ.', 400, 'INVALID_ID');
+  }
+
   if (err.name === 'ValidationError') {
-    return errorResponse(res, err.message, 422, 'VALIDATION_ERROR');
+    const firstMsg = err.errors
+      ? Object.values(err.errors)[0]?.message
+      : err.message;
+    const isLikelyEnglish = /^[A-Za-z0-9\s:._\-`'"]+$/.test(String(firstMsg || ''));
+    return errorResponse(
+      res,
+      isLikelyEnglish || !firstMsg ? 'Dữ liệu gửi lên chưa đúng định dạng yêu cầu.' : firstMsg,
+      422,
+      'VALIDATION_ERROR',
+    );
   }
 
   if (err.code === 11000) {
@@ -67,6 +80,6 @@ export const errorHandler = (err, _req, res, _next) => {
   const msg =
     config.nodeEnv !== 'production' && err?.message
       ? `Lỗi máy chủ: ${err.message}`
-      : 'Internal server error';
+      : 'Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau ít phút.';
   return errorResponse(res, msg, 500, 'INTERNAL_ERROR');
 };

@@ -194,7 +194,12 @@ export default function StudentSignModal({
 
     // ── Full modal ──────────────────────────────────────────────────────────
     return (
-        <div className="custom-modal-overlay show student-sign-overlay" onClick={onCancel}>
+        <div
+            className="custom-modal-overlay show student-sign-overlay"
+            onClick={() => {
+                if (!loading) onCancel?.();
+            }}
+        >
             <div className="custom-modal-card student-sign-modal" onClick={(e) => e.stopPropagation()}>
                 <div className="student-sign-header">
                     <div className="student-sign-header-row">
@@ -202,15 +207,17 @@ export default function StudentSignModal({
                             <h3>{step === 'parent' ? 'Phụ huynh ký xác nhận' : 'Sinh viên ký đơn'}</h3>
                             {formName && <p className="student-sign-subtitle">{formName}</p>}
                         </div>
-                        <button
-                            type="button"
-                            className="student-sign-minimize-btn"
-                            onClick={() => setMinimized(true)}
-                            title="Thu nhỏ để xem bản xem trước"
-                        >
-                            <i className="fa-solid fa-eye" />
-                            <span>Xem bản xem trước</span>
-                        </button>
+                        {purpose !== 'preview' && (
+                            <button
+                                type="button"
+                                className="student-sign-minimize-btn"
+                                onClick={() => setMinimized(true)}
+                                title="Thu nhỏ để xem bản xem trước"
+                            >
+                                <i className="fa-solid fa-eye" />
+                                <span>Xem bản xem trước</span>
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -230,10 +237,9 @@ export default function StudentSignModal({
                     <div className="student-sign-alert">
                         <i className="fa-solid fa-circle-info" />
                         <div>
-                            <strong>Bạn sắp nộp đơn với chữ ký tay</strong>
+                            <strong>{purpose === 'preview' ? 'Xác nhận chữ ký tay trên bản xem trước' : 'Xác nhận nộp đơn với chữ ký tay'}</strong>
                             <p>
-                                Vẽ chữ ký hoặc dùng ảnh đã lưu để chèn vào vị trí Người học trên tài liệu.
-                                {!STUDENT_SMARTCA_ENABLED && ' (Kiến trúc đã sẵn sàng mở rộng ký số VNPT SmartCA cho sinh viên khi Trường triển khai.)'}
+                                Vẽ chữ ký hoặc dùng ảnh đã lưu để chèn vào mục Người học trên tài liệu.
                             </p>
                         </div>
                     </div>
@@ -316,7 +322,7 @@ export default function StudentSignModal({
                                 <i className="fa-solid fa-circle-info" />
                                 <div>
                                     <strong>Sinh viên đã hoàn tất bước ký</strong>
-                                    <p>Phụ huynh vui lòng ký trực tiếp hoặc tải ảnh chữ ký để chèn vào vị trí %CHU_KY_PH.</p>
+                                    <p>Phụ huynh vui lòng ký trực tiếp hoặc tải ảnh chữ ký để chèn vào mục chữ ký phụ huynh trên biểu mẫu.</p>
                                 </div>
                             </div>
 

@@ -3,13 +3,15 @@ import { WorkflowInstance } from './workflow.model.js';
 import * as workflowRepository from './workflow.repository.js';
 import { resolveWorkflowForLoaiDon } from './workflow.service.js';
 import { WORKFLOW_APPROVER_ROLES } from './workflow.constants.js';
+import { ROLE_LABELS } from '../../config/roles.js';
 import { NotFoundError, ForbiddenError } from '../../shared/errors/AppError.js';
 import { applyOverdueIfNeeded } from './workflowOverdue.service.js';
 import { getStepDeadlineAt, getCurrentStepDef } from './engines/workflowEngine.js';
 
-const ROLE_LABEL_MAP = Object.fromEntries(
-  WORKFLOW_APPROVER_ROLES.map((r) => [r.value, r.label]),
-);
+const ROLE_LABEL_MAP = {
+  ...ROLE_LABELS,
+  ...Object.fromEntries(WORKFLOW_APPROVER_ROLES.map((r) => [r.value, r.label])),
+};
 
 const ACTION_MESSAGES = {
   approved: 'đã duyệt',
@@ -25,7 +27,7 @@ const formatDateTime = (value) => {
   if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('vi-VN');
+  return date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 };
 
 const getRoleLabel = (role) => ROLE_LABEL_MAP[role] || role || '';
@@ -152,7 +154,9 @@ const buildTimeline = (file, instance) => {
   items.push({
     at: file.createdAt,
     timeDisplay: formatDateTime(file.createdAt),
-    message: 'Sinh viên ký và nộp đơn thành công',
+    message: file.bulkBatchId
+      ? 'Chuyên viên phòng lập hồ sơ cấp đồng loạt'
+      : 'Sinh viên nộp đơn thành công',
     icon: 'fa-file-signature',
   });
 
@@ -166,7 +170,12 @@ const buildTimeline = (file, instance) => {
   }
 
   for (const entry of instance?.steps || []) {
-    const actionText = ACTION_MESSAGES[entry.action] || entry.action;
+    const isInternalReturn =
+      entry.action === 'returned' &&
+      (file.trangThai !== 'nhap' || (instance?.currentStepOrder || 0) > 0);
+    const actionText = isInternalReturn
+      ? 'đã chuyển lại bước trước để kiểm tra'
+      : ACTION_MESSAGES[entry.action] || entry.action;
     items.push({
       at: entry.handledAt,
       timeDisplay: formatDateTime(entry.handledAt),

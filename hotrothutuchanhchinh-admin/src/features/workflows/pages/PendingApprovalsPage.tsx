@@ -63,9 +63,10 @@ export function PendingApprovalsPage() {
     open: boolean;
     loading: boolean;
     blob: Blob | null;
+    isImage: boolean;
     title: string;
     fileName: string;
-  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  }>({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   const pdfSeqRef = useRef(0);
 
   useEffect(() => {
@@ -247,17 +248,18 @@ export function PendingApprovalsPage() {
       open: true,
       loading: true,
       blob: null,
+      isImage: false,
       title: `${task.submissionCode} — ${task.formName}`,
       fileName: `${task.submissionCode}_${task.formName}.pdf`,
     });
     try {
       const raw = await workflowsApi.viewSubmissionFile(task.fileUrl);
-      const { blob } = await normalizePdfOrImageBlob(raw);
+      const { blob, isImage } = await normalizePdfOrImageBlob(raw);
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
+      setPdfModal((prev) => ({ ...prev, loading: false, blob, isImage }));
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+      setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingId(null);
@@ -267,7 +269,7 @@ export function PendingApprovalsPage() {
   const closePdfModal = () => {
     pdfSeqRef.current += 1;
     setViewingId(null);
-    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   };
 
   const openBulk = (mode: StaffProcessMode | 'reject') => {
@@ -329,11 +331,17 @@ export function PendingApprovalsPage() {
                 <strong>{data.failedCount}</strong>
               </p>
               <ul className="max-h-40 overflow-y-auto overflow-x-hidden pl-4 space-y-1">
-                {data.failed.slice(0, 15).map((f) => (
-                  <li key={f.submissionId} className="break-words">
-                    <span className="font-mono">{f.submissionId}</span>: {f.message}
-                  </li>
-                ))}
+                {data.failed.slice(0, 15).map((f) => {
+                  const matchedTask = selectedTasks.find((t) => t.submissionId === f.submissionId);
+                  const displayLabel = matchedTask
+                    ? `${matchedTask.submissionCode}${matchedTask.submittedBy ? ` (${matchedTask.submittedBy})` : ''}`
+                    : f.submissionId.slice(-6).toUpperCase();
+                  return (
+                    <li key={f.submissionId} className="break-words">
+                      <span className="font-mono font-semibold">{displayLabel}</span>: {f.message}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ),
@@ -456,6 +464,7 @@ export function PendingApprovalsPage() {
         title={pdfModal.title}
         loading={pdfModal.loading}
         blob={pdfModal.blob}
+        isImage={pdfModal.isImage}
         fileName={pdfModal.fileName}
         onClose={closePdfModal}
       />
@@ -466,6 +475,7 @@ export function PendingApprovalsPage() {
         mode={processMode}
         loading={approving}
         onCancel={() => {
+          if (approving) return;
           setSignModalOpen(false);
           setSelectedTask(null);
         }}

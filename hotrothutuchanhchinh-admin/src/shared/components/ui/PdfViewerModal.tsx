@@ -98,6 +98,7 @@ export function PdfViewerModal({
       open={open}
       onCancel={onClose}
       width={920}
+      centered
       destroyOnClose
       title={
         <div className="flex items-center gap-2 pr-6 min-w-0">
@@ -138,18 +139,18 @@ export function PdfViewerModal({
         </div>
       ) : objectUrl ? (
         isImage ? (
-          <div className="max-h-[75vh] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-4">
+          <div className="max-h-[70vh] max-h-[calc(100dvh-180px)] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-4">
             <img
               src={objectUrl}
               alt={title}
-              className="max-w-full max-h-[70vh] object-contain rounded"
+              className="max-w-full max-h-[65vh] object-contain rounded"
             />
           </div>
         ) : (
           <iframe
             src={objectUrl}
             title={title}
-            className="w-full h-[75vh] border border-[var(--app-border)] rounded-lg bg-white"
+            className="w-full h-[70vh] max-h-[calc(100dvh-180px)] border border-[var(--app-border)] rounded-lg bg-white"
           />
         )
       ) : (

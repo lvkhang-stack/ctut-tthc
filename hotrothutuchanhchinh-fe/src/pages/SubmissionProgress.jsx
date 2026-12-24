@@ -78,7 +78,13 @@ export default function SubmissionProgress({
     };
 
     const loadProgress = async ({ silent } = {}) => {
-        if (!submissionId) return;
+        if (!submissionId) {
+            if (!silent) {
+                setLoading(false);
+                setErrorMessage('Không tìm thấy mã hồ sơ cần theo dõi.');
+            }
+            return;
+        }
         if (!silent) {
             setLoading(true);
             setErrorMessage('');
@@ -294,7 +300,17 @@ export default function SubmissionProgress({
 
                 <section className={`banner-notification ${getStatusClass(statusDisplay)}`} style={{ display: 'flex', marginBottom: 24 }}>
                     <div className="banner-icon-wrapper">
-                        <i className="fa-solid fa-circle-info banner-icon"></i>
+                        <i
+                            className={`fa-solid ${
+                                submission.trangThai === 'da_duyet'
+                                    ? 'fa-circle-check'
+                                    : submission.trangThai === 'tu_choi' || submission.trangThai === 'da_huy'
+                                      ? 'fa-circle-xmark'
+                                      : submission.trangThai === 'tre_han'
+                                        ? 'fa-triangle-exclamation'
+                                        : 'fa-circle-info'
+                            } banner-icon`}
+                        ></i>
                     </div>
                     <div className="banner-text-wrapper">
                         <h4 className="banner-title">{statusDisplay}</h4>
@@ -434,7 +450,7 @@ export default function SubmissionProgress({
                         <p className="custom-modal-message">
                             Thao tác không hoàn tác. Hồ sơ đang duyệt sẽ dừng. Muốn tiếp tục thủ tục phải nộp đơn mới.
                         </p>
-                        <label htmlFor="cancelReason" style={{ display: 'block', textAlign: 'left', marginBottom: 8, fontWeight: 600 }}>
+                        <label htmlFor="cancelReason" style={{ display: 'block', width: '100%', textAlign: 'left', marginBottom: 8, fontWeight: 600 }}>
                             Lý do rút đơn <span style={{ color: '#c5221f' }}>*</span>
                         </label>
                         <textarea
@@ -459,7 +475,7 @@ export default function SubmissionProgress({
                                 resize: 'vertical',
                             }}
                         />
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.8rem', color: '#64748b' }}>
+                        <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', marginTop: 6, fontSize: '0.8rem', color: '#64748b' }}>
                             <span>{cancelError ? <span style={{ color: '#c5221f' }}>{cancelError}</span> : 'Tối thiểu 5 ký tự'}</span>
                             <span>{cancelReason.trim().length}/500</span>
                         </div>

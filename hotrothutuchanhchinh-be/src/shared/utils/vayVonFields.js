@@ -154,13 +154,17 @@ export const applyVayVonDerivedFields = (
       if (enrollmentYear) next.KHOA_HOC = enrollmentYear;
     }
 
+    const maxCourseMonths = Math.max(
+      12,
+      Number(String(next.SO_THANG_HOC || '').replace(/\D/g, '')) || DEFAULT_QD50_COURSE_MONTHS,
+    );
     const startIdx = monthIndex(startRaw);
     const nowIdx = now.getFullYear() * 12 + (now.getMonth() + 1);
     const elapsedMonths =
       startIdx != null && nowIdx >= startIdx
-        ? Math.min(DEFAULT_QD50_COURSE_MONTHS, Math.max(1, nowIdx - startIdx))
+        ? Math.min(maxCourseMonths, Math.max(1, nowIdx - startIdx))
         : Math.min(
-            DEFAULT_QD50_COURSE_MONTHS,
+            maxCourseMonths,
             Math.max(0, Number(String(next.SO_THANG_DA_HOC || '').replace(/\D/g, '')) || 0),
           );
 
@@ -175,7 +179,7 @@ export const applyVayVonDerivedFields = (
         leaveRaw && leaveRaw !== '/' && normVi(leaveRaw) !== 'khong co' && leadDigits
           ? Math.min(60, Math.max(0, Number(leadDigits[1]) || 0))
           : 0;
-      const effectiveMonths = Math.max(0, Math.min(DEFAULT_QD50_COURSE_MONTHS, elapsedMonths - leaveMonths));
+      const effectiveMonths = Math.max(0, Math.min(maxCourseMonths, elapsedMonths - leaveMonths));
       next.TONG_HOC_PHI_DA_NOP = formatVndDots(monthlyFee * effectiveMonths);
     }
 

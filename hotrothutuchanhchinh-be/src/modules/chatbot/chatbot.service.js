@@ -478,7 +478,9 @@ export const listMySubmissions = async (user) => {
   const enriched = await studentProgressService.enrichStudentSubmissions(files);
   const lines = enriched.map((item, i) => {
     const status = item.progress?.statusDisplay || item.trangThai || '—';
-    const canWithdraw = ['cho_duyet', 'tre_han', 'nhap'].includes(item.trangThai);
+    const stepOrder = Number(item.currentStepOrder || 1);
+    const canWithdraw =
+      ['cho_duyet', 'tre_han', 'nhap'].includes(item.trangThai) && stepOrder <= 1;
     const can = canWithdraw ? ' (có thể rút)' : '';
     return `${i + 1}. ${item.tenDon} — ${status}${can}`;
   });
@@ -666,13 +668,13 @@ export const ask = async ({ message, user }) => {
       intent: 'fallback',
       confidence: 0,
       answer:
-        'Bạn hãy nhập câu hỏi (ví dụ: cố vấn lớp tôi là ai?, em muốn bảo lưu thì làm đơn nào?, cấp lại thẻ cần gì?).',
+        'Vui lòng nhập câu hỏi cụ thể (ví dụ: Có những thủ tục nào?, Quy trình giấy xác nhận NVQS, Điều kiện vay vốn STEM Phụ lục 1, Làm sao rút đơn?).',
       actions: [],
       suggestions: [
         'Có những đơn nào trên hệ thống?',
-        'Em muốn tạm nghỉ học thì làm đơn nào?',
-        'Bảo lưu khác thôi học thế nào?',
-        'Mất thẻ SV làm đơn nào?',
+        'Quy trình giấy xác nhận tạm hoãn NVQS',
+        'Vay vốn STEM Phụ lục 1 cần điều kiện gì?',
+        'Làm sao để tải kết quả đã ký số?',
       ],
     };
   }
@@ -787,20 +789,19 @@ export const ask = async ({ message, user }) => {
     intent: 'fallback',
     confidence,
     answer: [
-      'Em chưa khớp câu hỏi với chủ đề hỗ trợ hiện có.',
-      'Bạn có thể hỏi về các thủ tục đang mở trên cổng (tự cập nhật khi có đơn mới), cố vấn/trưởng khoa, nộp/rút đơn, trạng thái hồ sơ.',
-      'Ví dụ: có những đơn nào?, [tên đơn] là gì?, em muốn … thì làm đơn nào?',
+      'Chưa tìm thấy câu trả lời khớp hoàn toàn với câu hỏi này.',
+      'Có thể hỏi về danh sách thủ tục đang mở (NVQS, QĐ 50, Vay vốn STEM Phụ lục 1/2), cách nộp hoặc rút đơn, thời gian xử lý và trạng thái hồ sơ đã nộp.',
     ].join(' '),
     actions: [
       { type: 'navigate', page: 'home', label: 'Trang chủ thủ tục' },
-      { type: 'navigate', page: 'faq', label: 'Xem FAQ' },
+      { type: 'navigate', page: 'faq', label: 'Câu hỏi thường gặp' },
       { type: 'navigate', page: 'search', label: 'Hồ sơ của tôi' },
     ],
     suggestions: [
-      'Có những đơn nào?',
-      'Em muốn bảo lưu thì làm đơn nào?',
-      'Bảo lưu khác thôi học thế nào?',
-      'Cấp lại thẻ sinh viên cần gì?',
+      'Có những đơn nào trên hệ thống?',
+      'Quy trình giấy xác nhận tạm hoãn NVQS',
+      'Vay vốn STEM Phụ lục 1 cần gì?',
+      'Cách nộp đơn trực tuyến',
     ],
     sources: [],
   };
@@ -808,9 +809,9 @@ export const ask = async ({ message, user }) => {
 
 export const getSuggestions = () => [
   'Có những đơn nào trên hệ thống?',
-  'Các bước quy trình đơn thôi học',
-  'Em muốn tạm nghỉ học thì làm đơn nào?',
-  'Bảo lưu khác thôi học thế nào?',
-  'Mất thẻ SV làm đơn nào?',
-  'Giấy giới thiệu thực tập là gì?',
+  'Quy trình giấy xác nhận tạm hoãn NVQS',
+  'Vay vốn STEM Phụ lục 1 là gì?',
+  'Giấy xác nhận tình trạng học tập QĐ 50',
+  'Thời gian xử lý hồ sơ bao lâu?',
+  'Làm sao để rút đơn hoặc tải bản ký số?',
 ];

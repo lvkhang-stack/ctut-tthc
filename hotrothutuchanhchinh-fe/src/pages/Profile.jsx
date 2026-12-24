@@ -241,7 +241,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
         }
         try {
             setChangingPassword(true);
-            await authApi.changePassword({ currentPassword, newPassword });
+            await authApi.changePassword({ currentPassword, newPassword, confirmPassword });
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
@@ -310,8 +310,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             <input
                                 id="profileCurrentPw"
                                 type="password"
-                                className="form-control-read"
-                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
+                                className="form-control"
                                 value={currentPassword}
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 autoComplete="current-password"
@@ -323,8 +322,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             <input
                                 id="profileNewPw"
                                 type="password"
-                                className="form-control-read"
-                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
+                                className="form-control"
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 autoComplete="new-password"
@@ -336,8 +334,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             <input
                                 id="profileConfirmPw"
                                 type="password"
-                                className="form-control-read"
-                                style={{ background: '#fff', cursor: 'text', color: '#0f172a' }}
+                                className="form-control"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 autoComplete="new-password"
@@ -346,7 +343,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                         </div>
                         <div>
                             <button type="submit" className="btn btn-primary" disabled={changingPassword}>
-                                <i className="fa-solid fa-shield-halved" style={{ marginRight: 6 }} />
+                                <i className="fa-solid fa-shield-halved" />
                                 {changingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
                             </button>
                         </div>
@@ -358,7 +355,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             Liên kết tài khoản Google
                         </h3>
                         <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569' }}>
-                            Liên kết email Google giúp bạn đăng nhập nhanh bằng Google và nhận liên kết đặt lại mật khẩu an toàn.
+                            Liên kết email sinh viên Google (<code>@student.ctuet.edu.vn</code>) để đăng nhập nhanh bằng tài khoản Google của Trường.
                         </p>
                         {googleEmail ? (
                             <div style={{ padding: 14, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
@@ -372,7 +369,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                     disabled={linkingGoogle}
                                     onClick={handleUnlinkGoogle}
                                 >
-                                    <i className="fa-solid fa-link-slash" style={{ marginRight: 6 }} />
+                                    <i className="fa-solid fa-link-slash" />
                                     {linkingGoogle ? 'Đang xử lý...' : 'Hủy liên kết Google'}
                                 </button>
                             </div>
@@ -388,63 +385,65 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             </div>
                         ) : (
                             <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
-                                Đăng nhập Google chưa được cấu hình trên môi trường này.
+                                Tính năng đăng nhập bằng Google hiện đang tạm ngưng trên hệ thống.
                             </p>
                         )}
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, gridColumn: '1 / -1', borderTop: '1px solid #e2e8f0', paddingTop: 16 }}>
-                        <h3 style={{ margin: '0 0 4px', fontSize: '1.05rem', color: '#1e293b' }}>
-                            <i className="fa-solid fa-file-signature" style={{ marginRight: 8, color: '#0b5ed7' }} />
-                            Chữ ký số điện tử (VNPT SmartCA)
-                        </h3>
-                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569' }}>
-                            Liên kết số CCCD/MST thuê bao VNPT SmartCA để sử dụng ký số PAdES trực tiếp khi nộp các biểu mẫu hành chính (như Vay vốn STEM).
-                        </p>
-                        {smartCaId ? (
-                            <div style={{ padding: 14, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-                                <p style={{ margin: '0 0 6px', color: '#166534', fontWeight: 600 }}>
-                                    <i className="fa-solid fa-circle-check" style={{ marginRight: 6 }} />
-                                    Đã liên kết VNPT SmartCA: {smartCaId}
-                                </p>
-                                {smartCaCertSubject && (
-                                    <p style={{ margin: '0 0 10px', fontSize: '0.83rem', color: '#15803d' }}>
-                                        Chứng thư: {smartCaCertSubject}
+                    {import.meta.env.VITE_ENABLE_STUDENT_SMARTCA !== 'false' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, gridColumn: '1 / -1', borderTop: '1px solid #e2e8f0', paddingTop: 16 }}>
+                            <h3 style={{ margin: '0 0 4px', fontSize: '1.05rem', color: '#1e293b' }}>
+                                <i className="fa-solid fa-file-signature" style={{ marginRight: 8, color: '#0b5ed7' }} />
+                                Chữ ký số điện tử (VNPT SmartCA)
+                            </h3>
+                            <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569' }}>
+                                Liên kết số CCCD/MST thuê bao VNPT SmartCA để sử dụng ký số PAdES trực tiếp khi nộp các biểu mẫu hành chính (như Vay vốn STEM).
+                            </p>
+                            {smartCaId ? (
+                                <div style={{ padding: 14, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+                                    <p style={{ margin: '0 0 6px', color: '#166534', fontWeight: 600 }}>
+                                        <i className="fa-solid fa-circle-check" style={{ marginRight: 6 }} />
+                                        Đã liên kết VNPT SmartCA: {smartCaId}
                                     </p>
-                                )}
-                                <button
-                                    type="button"
-                                    className="btn btn-secondary"
-                                    disabled={smartCaLoading}
-                                    onClick={handleUnlinkSmartCa}
-                                >
-                                    <i className="fa-solid fa-link-slash" style={{ marginRight: 6 }} />
-                                    {smartCaLoading ? 'Đang xử lý...' : 'Hủy liên kết SmartCA'}
-                                </button>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleLinkSmartCa} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                                <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    className="form-control-read"
-                                    style={{ maxWidth: 280, background: '#fff', cursor: 'text', color: '#0f172a' }}
-                                    placeholder="Nhập số CCCD / MST (9–13 số)"
-                                    value={smartCaInput}
-                                    maxLength={13}
-                                    onChange={(e) => setSmartCaInput(e.target.value.replace(/\D/g, '').slice(0, 13))}
-                                />
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary"
-                                    disabled={smartCaLoading}
-                                >
-                                    <i className="fa-solid fa-shield-halved" style={{ marginRight: 6 }} />
-                                    {smartCaLoading ? 'Đang xác thực...' : 'Liên kết VNPT SmartCA'}
-                                </button>
-                            </form>
-                        )}
-                    </div>
+                                    {smartCaCertSubject && (
+                                        <p style={{ margin: '0 0 10px', fontSize: '0.83rem', color: '#15803d' }}>
+                                            Chứng thư: {smartCaCertSubject}
+                                        </p>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary"
+                                        disabled={smartCaLoading}
+                                        onClick={handleUnlinkSmartCa}
+                                    >
+                                        <i className="fa-solid fa-link-slash" />
+                                        {smartCaLoading ? 'Đang xử lý...' : 'Hủy liên kết SmartCA'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <form onSubmit={handleLinkSmartCa} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        className="form-control"
+                                        style={{ maxWidth: 280 }}
+                                        placeholder="Nhập số CCCD / MST (9–13 số)"
+                                        value={smartCaInput}
+                                        maxLength={13}
+                                        onChange={(e) => setSmartCaInput(e.target.value.replace(/\D/g, '').slice(0, 13))}
+                                    />
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                        disabled={smartCaLoading}
+                                    >
+                                        <i className="fa-solid fa-shield-halved" />
+                                        {smartCaLoading ? 'Đang xác thực...' : 'Liên kết VNPT SmartCA'}
+                                    </button>
+                                </form>
+                            )}
+                        </div>
+                    )}
                 </div>
             );
         }

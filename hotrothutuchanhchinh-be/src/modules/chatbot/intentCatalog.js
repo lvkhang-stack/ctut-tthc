@@ -237,54 +237,54 @@ export const FAQ_ENTRIES = [
   {
     intent: 'login_help',
     answer:
-      'Bạn cần đăng nhập bằng email sinh viên do nhà trường cấp (thường dạng @student.ctuet.edu.vn hoặc tài khoản tương đương trên cổng). Email cá nhân (Gmail thường) không dùng để đăng nhập cổng dịch vụ công.',
+      'Sinh viên đăng nhập bằng địa chỉ email do Trường cấp (đuôi @student.ctuet.edu.vn) hoặc chọn "Đăng nhập bằng Google" bằng tài khoản email trường. Email cá nhân (Gmail thường) không dùng để đăng nhập cổng dịch vụ sinh viên.',
     actions: [{ type: 'navigate', page: 'login', label: 'Đến trang đăng nhập' }],
   },
   {
     intent: 'forgot_password',
     answer:
-      'Nếu quên mật khẩu email sinh viên / không đăng nhập được, vui lòng liên hệ Khoa Công nghệ thông tin để được hỗ trợ cấp lại. Trên cổng quản trị có chức năng quên mật khẩu cho tài khoản nội bộ; sinh viên thường lấy lại qua đơn vị quản lý tài khoản email trường.',
+      'Sinh viên ưu tiên chọn nút "Đăng nhập bằng Google" bằng tài khoản @student.ctuet.edu.vn đã được cấp. Trường hợp cần cấp lại mật khẩu tài khoản hệ thống, vui lòng liên hệ trực tiếp Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp để được hỗ trợ.',
     actions: [{ type: 'navigate', page: 'login', label: 'Thử đăng nhập lại' }],
   },
   {
     intent: 'digital_signature',
     answer:
-      'Chữ ký số trên biểu mẫu điện tử của hệ thống một cửa được thiết kế để có giá trị pháp lý tương đương chữ ký tay và con dấu trong quy trình phê duyệt nội bộ. Bạn có thể xem bản PDF đã ký sau khi hồ sơ hoàn tất.',
+      'Mọi giấy xác nhận điện tử trên hệ thống được Lãnh đạo Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp ký nháy và Ban Giám hiệu ký số bằng chứng thư số VNPT SmartCA (chuẩn PAdES), có giá trị pháp lý đầy đủ theo Luật Giao dịch điện tử 2023 kèm mã QR xác thực bản gốc.',
     actions: [{ type: 'navigate', page: 'search', label: 'Hồ sơ của tôi' }],
   },
   {
     intent: 'parent_signature',
     answer:
-      'Trong 6 thủ tục trên cổng: **bảo lưu**, **thôi học**, **học lại (sau bảo lưu)** thường bắt buộc chữ ký phụ huynh vì liên quan học tịch. **Cấp lại thẻ**, **hoàn cảnh khó khăn**, **giấy giới thiệu thực tập** thường không bắt buộc chữ ký phụ huynh. Khi nộp, hệ thống sẽ hiện bước ký nếu mẫu có trường chữ ký phụ huynh.',
+      'Các biểu mẫu hiện hành của Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp (NVQS, Xác nhận tình trạng học tập QĐ 50, Vay vốn STEM Phụ lục 1/2) không yêu cầu chữ ký phụ huynh. Đối với mẫu Vay vốn STEM, sinh viên chỉ cần ký tên người học trực tiếp trên form trước khi xem trước và nộp đơn.',
   },
   {
     intent: 'processing_time',
     answer:
-      'Thông thường hồ sơ được xử lý khoảng 3 đến 5 ngày làm việc, tùy tiến độ CVHT, Khoa và các phòng ban. Bạn nên theo dõi trạng thái cụ thể tại trang Hồ sơ của tôi.',
+      'Thông thường hồ sơ được xử lý trong khoảng 2 đến 4 ngày làm việc theo quy trình 3 bước: Chuyên viên Phòng CTCT - QLSV - KN kiểm tra → Trưởng/Phó phòng ký nháy → Ban Giám hiệu ký số ban hành. Có thể theo dõi tiến độ trực tiếp tại mục Hồ sơ của tôi.',
     actions: [{ type: 'navigate', page: 'search', label: 'Xem hồ sơ của tôi' }],
   },
   {
     intent: 'how_to_withdraw',
     answer:
-      'Khi đơn đang chờ xử lý / đang duyệt / trễ hạn / nháp (kể cả đã có chữ ký một phần), vào trang tiến độ hồ sơ → chọn Rút đơn → nhập lý do (bắt buộc). Hồ sơ sẽ dừng và không còn trong danh sách chờ của cán bộ. Muốn tiếp tục phải nộp đơn mới. Khi đã phê duyệt hoàn tất thì không rút được.',
+      'Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ → chọn Rút đơn → nhập lý do để hủy đơn cũ và nộp lại đơn mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất thì không thể rút đơn.',
     actions: [{ type: 'navigate', page: 'search', label: 'Mở hồ sơ để rút' }],
   },
   {
     intent: 'download_result',
     answer:
-      'Khi hồ sơ ở trạng thái Đã phê duyệt, vào chi tiết / tiến độ hồ sơ và chọn xem hoặc tải file PDF. Bản đã ký số (nếu có) nằm trong file đó — thường xem ở các trang cuối PDF.',
+      'Khi hồ sơ hiển thị trạng thái Đã phê duyệt, vào mục Hồ sơ của tôi chọn Xem PDF hoặc mở chi tiết tiến độ và chọn Tải PDF. Tệp PDF tải về chứa đầy đủ chữ ký số VNPT SmartCA, số văn bản và mã QR tra cứu.',
     actions: [{ type: 'navigate', page: 'search', label: 'Hồ sơ của tôi' }],
   },
   {
     intent: 'how_to_submit',
     answer:
-      'Cách nộp: (1) Chọn thủ tục trên trang chủ, (2) Đăng nhập bằng email SV, (3) Điền form (một số trường tự điền từ hồ sơ), (4) Xem trước PDF, (5) Ký tay / ký phụ huynh nếu mẫu yêu cầu, (6) Nộp đơn. Sau khi nộp, theo dõi tại Hồ sơ của tôi.',
+      'Quy trình nộp đơn: (1) Đăng nhập bằng email @student.ctuet.edu.vn, (2) Chọn biểu mẫu trên trang chủ, (3) Kiểm tra thông tin tự động điền và bổ sung các mục bắt buộc (*), (4) Đính kèm minh chứng và ký tên người học nếu mẫu yêu cầu, (5) Nhấn Xem trước PDF kiểm tra kỹ, (6) Xác nhận & Nộp đơn.',
     actions: [{ type: 'navigate', page: 'home', label: 'Chọn thủ tục' }],
   },
   {
     intent: 'status_meaning',
     answer:
-      'Một số trạng thái thường gặp: Chờ xử lý / Đang xử lý — đang trong quy trình duyệt; Đã trễ hạn — bước hiện tại quá hạn; Cần chỉnh sửa — bị trả về để SV sửa và nộp lại; Đã phê duyệt — hoàn tất; Bị từ chối — không được duyệt; Đã rút — SV đã rút đơn.',
+      'Ý nghĩa các trạng thái hồ sơ: Đang xử lý — hồ sơ đang trong luồng duyệt của Phòng/Ban Giám hiệu; Đã trễ hạn — bước hiện tại quá hạn xử lý; Cần chỉnh sửa — hồ sơ được trả về để sinh viên sửa và nộp lại; Đã phê duyệt — đã ban hành PDF ký số; Bị từ chối — hồ sơ không đạt điều kiện; Đã rút — sinh viên đã hủy đơn.',
     actions: [{ type: 'navigate', page: 'search', label: 'Xem hồ sơ của tôi' }],
   },
 ];

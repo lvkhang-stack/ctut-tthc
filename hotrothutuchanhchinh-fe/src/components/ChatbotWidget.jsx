@@ -263,6 +263,12 @@ export default function ChatbotWidget({
                 onPointerMove={onFabPointerMove}
                 onPointerUp={(e) => endFabPointer(e, false)}
                 onPointerCancel={(e) => endFabPointer(e, true)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setOpen(true);
+                    }
+                }}
                 style={{ left: fabPos.left, top: fabPos.top, right: 'auto', bottom: 'auto' }}
                 aria-label="Mở trợ lý dịch vụ công"
                 title="Kéo để di chuyển · Nhấn để mở trợ lý"
@@ -344,7 +350,7 @@ export default function ChatbotWidget({
                 <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ví dụ: em muốn bảo lưu thì làm đơn nào?"
+                    placeholder="Ví dụ: xin giấy xác nhận NVQS hoặc vay vốn STEM cần làm đơn nào?"
                     maxLength={1000}
                     disabled={sending}
                 />

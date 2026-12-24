@@ -328,7 +328,7 @@ export function FormsListPage() {
         return config?.hasCustomWorkflow ? (
           <Tag color="green">{config.stepsCount} bước riêng</Tag>
         ) : (
-          <Tag>dùng mặc định</Tag>
+          <Tag color="orange">Chưa cấu hình</Tag>
         );
       },
     },
@@ -477,7 +477,8 @@ export function FormsListPage() {
         <div
           id="preview-container"
           style={{
-            background: 'var(--app-surface)',
+            background: '#ffffff',
+            color: '#0f172a',
             minHeight: '100%',
             padding: '20px',
             borderRadius: '8px',
@@ -499,7 +500,7 @@ export function FormsListPage() {
                 {...uploadProps}
                 className="max-w-full [&_.ant-upload-list]:max-w-[320px] [&_.ant-upload-list-item-name]:truncate"
               >
-                <Button icon={<ImportOutlined />}>Import</Button>
+                <Button icon={<ImportOutlined />}>Chọn file Word (.docx)</Button>
               </Upload>
               <Button
                 type="primary"
@@ -508,7 +509,7 @@ export function FormsListPage() {
                 loading={uploading}
                 icon={<SendOutlined />}
               >
-                {fileList.length > 1 ? `Submit (${fileList.length})` : 'Submit'}
+                {fileList.length > 1 ? `Tải lên (${fileList.length})` : 'Tải lên mẫu'}
               </Button>
               <Input
                 allowClear

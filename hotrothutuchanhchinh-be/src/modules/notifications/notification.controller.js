@@ -28,6 +28,11 @@ const syncStaffNotifications = async (user) => {
       if (workflowService.isAssistantOverviewRole?.(user.role) || workflowService.isAssistantRole?.(user.role)) {
         const monitor = await workflowService.getAssistantMonitor(user, 'all');
         await workflowNotification.syncAssistantScopeNotifications(user, monitor);
+        if (user.role === ROLES.PHONG_ASSISTANT) {
+          const pending = await workflowService.getPendingTasks(user);
+          await workflowNotification.syncPendingNotificationsForUser(user, pending);
+        }
+        lastSyncedByUser.set(key, Date.now());
         return;
       }
 
@@ -66,10 +71,10 @@ export const getUnreadCount = async (req, res) => {
 
 export const markAsRead = async (req, res) => {
   await notificationService.markAsRead(req.params.id, req.user.id);
-  return successResponse(res, null, 'Marked as read');
+  return successResponse(res, null, 'Đã đánh dấu thông báo đã đọc');
 };
 
 export const markAllAsRead = async (req, res) => {
   await notificationService.markAllAsRead(req.user.id);
-  return successResponse(res, null, 'All marked as read');
+  return successResponse(res, null, 'Đã đánh dấu tất cả thông báo là đã đọc');
 };

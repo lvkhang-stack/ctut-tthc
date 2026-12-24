@@ -1,27 +1,27 @@
 [
   {
     "title": "Đăng nhập hệ thống",
-    "desc": "Sử dụng tài khoản email sinh viên do nhà trường cấp (@student.ctuet.edu.vn) hoặc chọn Đăng nhập bằng Google để truy cập cổng dịch vụ sinh viên.",
+    "desc": "Sử dụng tài khoản email sinh viên do nhà trường cấp (@student.ctuet.edu.vn) hoặc chọn Đăng nhập bằng Google để truy cập Cổng dịch vụ sinh viên.",
     "icon": "fa-solid fa-right-to-bracket"
   },
   {
     "title": "Chọn loại biểu mẫu",
-    "desc": "Tại trang chủ, duyệt qua danh sách các dịch vụ công hoặc thủ tục hành chính. Click vào biểu mẫu mong muốn để xem thông tin chi tiết và số lượng thông tin cần khai báo.",
+    "desc": "Tại trang chủ, chọn thủ tục hành chính cần thực hiện (Xác nhận NVQS, NVQS trễ hạn, Xác nhận tình trạng học tập QĐ 50, Vay vốn STEM Phụ lục 1/2) để kiểm tra thông tin tự động điền và các mục cần khai báo.",
     "icon": "fa-solid fa-file-circle-plus"
   },
   {
-    "title": "Khai báo & ký số trực tuyến",
-    "desc": "Điền đầy đủ thông tin vào mẫu đơn, đính kèm file minh chứng (ảnh hoặc tài liệu PDF nếu được yêu cầu) và thực hiện các bước ký số trực tuyến theo cấu trúc của đơn.",
+    "title": "Khai báo, ký tay & xem trước PDF",
+    "desc": "Điền đầy đủ thông tin bắt buộc, đính kèm minh chứng học tập (nếu yêu cầu), ký tên người học và nhấn Xem trước PDF để rà soát toàn bộ nội dung trước khi xác nhận nộp đơn.",
     "icon": "fa-solid fa-pen-nib"
   },
   {
     "title": "Theo dõi luồng phê duyệt",
-    "desc": "Truy cập mục 'Hồ sơ của tôi' (Trang Tra cứu) để kiểm tra lịch sử ký duyệt, trạng thái xử lý chi tiết qua từng bước (CVHT -> Khoa -> Phòng ban) theo thời gian thực.",
+    "desc": "Truy cập mục 'Hồ sơ của tôi' để theo dõi lịch sử xử lý và trạng thái từng bước (Chuyên viên Phòng CTCT - QLSV - KN → Trưởng/Phó phòng → Ban Giám hiệu) theo thời gian thực.",
     "icon": "fa-solid fa-chart-line"
   },
   {
-    "title": "Tải kết quả điện tử",
-    "desc": "Ngay khi hồ sơ được ký số phê duyệt hoàn tất ở bước cuối cùng, hệ thống sẽ cấp bản điện tử có chữ ký số hợp lệ của nhà trường. Bạn có thể xem trực tuyến hoặc tải về lưu trữ.",
+    "title": "Tải kết quả điện tử có chữ ký số",
+    "desc": "Ngay khi Ban Giám hiệu hoàn tất ký số, hệ thống tự động cấp số văn bản, gắn mã QR xác thực và trả bản PDF ký số hợp lệ để sinh viên xem trực tuyến hoặc tải về sử dụng.",
     "icon": "fa-solid fa-file-arrow-down"
   }
 ]

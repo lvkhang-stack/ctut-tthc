@@ -36,9 +36,10 @@ export function NotificationsPage() {
     open: boolean;
     loading: boolean;
     blob: Blob | null;
+    isImage: boolean;
     title: string;
     fileName: string;
-  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  }>({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   const pdfSeqRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -133,17 +134,18 @@ export function NotificationsPage() {
       open: true,
       loading: true,
       blob: null,
+      isImage: false,
       title,
       fileName: `${title.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.pdf`,
     });
     try {
       const raw = await workflowsApi.viewSubmissionFile(item.fileUrl);
-      const { blob } = await normalizePdfOrImageBlob(raw);
+      const { blob, isImage } = await normalizePdfOrImageBlob(raw);
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
+      setPdfModal((prev) => ({ ...prev, loading: false, blob, isImage }));
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+      setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingId(null);
@@ -153,7 +155,7 @@ export function NotificationsPage() {
   const closePdfModal = () => {
     pdfSeqRef.current += 1;
     setViewingId(null);
-    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   };
 
   return (
@@ -247,6 +249,7 @@ export function NotificationsPage() {
         title={pdfModal.title}
         loading={pdfModal.loading}
         blob={pdfModal.blob}
+        isImage={pdfModal.isImage}
         fileName={pdfModal.fileName}
         onClose={closePdfModal}
       />

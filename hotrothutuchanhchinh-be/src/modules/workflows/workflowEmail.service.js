@@ -131,9 +131,14 @@ export const notifySubmissionCreated = async (instance, workflow, submitterId, o
   if (!activeStep?.role) return;
 
   const approvers = await getApproversForStep(activeStep, context.file);
+  const stepNeedsSign =
+    activeStep.allowSign !== false &&
+    (activeStep.requiresSignature || activeStep.action === 'sign');
   await sendToUsers(approvers, (user) => ({
-    subject: `[CTUT] Có đơn cần ký xác nhận: ${context.formName}`,
-    heading: 'Có hồ sơ chờ xử lý',
+    subject: stepNeedsSign
+      ? `[CTUT] Có hồ sơ cần ký xác nhận: ${context.formName}`
+      : `[CTUT] Có hồ sơ chờ kiểm tra duyệt: ${context.formName}`,
+    heading: stepNeedsSign ? 'Có hồ sơ chờ ký xác nhận' : 'Có hồ sơ chờ kiểm tra duyệt',
     paragraphs: isBulkIssued
       ? [
           `Kính gửi ${b(user.fullName)},`,
@@ -200,17 +205,27 @@ export const notifyStepApproved = async ({
   }
 
   const nextStepName = nextStepDef?.stepName || 'Bước tiếp theo';
+  const completedStepWasSigned =
+    completedStep?.allowSign !== false &&
+    (completedStep?.requiresSignature || completedStep?.action === 'sign');
+  const nextStepNeedsSign =
+    nextStepDef?.allowSign !== false &&
+    (nextStepDef?.requiresSignature || nextStepDef?.action === 'sign');
 
   await sendToStudent(context, {
-    subject: `[CTUT] Đơn đã được ký: ${context.formName}`,
-    heading: 'Đơn đã được ký xác nhận',
+    subject: completedStepWasSigned
+      ? `[CTUT] Hồ sơ đã được ký xác nhận: ${context.formName}`
+      : `[CTUT] Hồ sơ đã được kiểm tra duyệt: ${context.formName}`,
+    heading: completedStepWasSigned ? 'Hồ sơ đã được ký xác nhận' : 'Hồ sơ đã qua bước kiểm tra',
     paragraphs: [
       `Xin chào ${b(context.submitterName)},`,
-      `Đơn ${b(context.formName)} đã được ${b(actorName)} (${escapeHtml(actorRole)}) ký tại bước ${b(completedStepName)}.`,
-      `Đơn hiện chuyển tới ${b(nextStepName)} để tiếp tục xử lý.`,
+      completedStepWasSigned
+        ? `Hồ sơ ${b(context.formName)} đã được ${b(actorName)} (${escapeHtml(actorRole)}) ký tại bước ${b(completedStepName)}.`
+        : `Hồ sơ ${b(context.formName)} đã được ${b(actorName)} (${escapeHtml(actorRole)}) rà soát duyệt tại bước ${b(completedStepName)}.`,
+      `Hồ sơ hiện chuyển tới ${b(nextStepName)} để tiếp tục xử lý.`,
     ],
     details: baseDetails(context, [
-      { label: 'Người vừa ký', value: `${actorName} (${actorRole})` },
+      { label: completedStepWasSigned ? 'Người vừa ký' : 'Người vừa duyệt', value: `${actorName} (${actorRole})` },
       { label: 'Bước vừa hoàn thành', value: completedStepName },
       { label: 'Bước tiếp theo', value: nextStepName },
       ...(comment ? [{ label: 'Ghi chú', value: comment }] : []),
@@ -223,15 +238,17 @@ export const notifyStepApproved = async ({
 
   const approvers = await getApproversForStep(nextStepDef, context.file);
   await sendToUsers(approvers, (user) => ({
-    subject: `[CTUT] Có đơn cần ký xác nhận: ${context.formName}`,
-    heading: 'Có hồ sơ chờ xử lý',
+    subject: nextStepNeedsSign
+      ? `[CTUT] Có hồ sơ cần ký xác nhận: ${context.formName}`
+      : `[CTUT] Có hồ sơ chờ xử lý: ${context.formName}`,
+    heading: nextStepNeedsSign ? 'Có hồ sơ chờ ký xác nhận' : 'Có hồ sơ chờ xử lý',
     paragraphs: [
       `Kính gửi ${b(user.fullName)},`,
-      `Đơn ${b(context.formName)} của sinh viên ${b(context.submitterName)} đã qua bước ${b(completedStepName)}.`,
+      `Hồ sơ ${b(context.formName)} của sinh viên ${b(context.submitterName)} đã qua bước ${b(completedStepName)}.`,
       `Hồ sơ đang chờ xử lý ở bước ${b(nextStepName)}.`,
     ],
     details: baseDetails(context, [
-      { label: 'Người vừa ký', value: `${actorName} (${actorRole})` },
+      { label: completedStepWasSigned ? 'Người vừa ký' : 'Người vừa duyệt', value: `${actorName} (${actorRole})` },
       { label: 'Bước cần xử lý', value: nextStepName },
       { label: 'Vai trò xử lý', value: getRoleLabel(nextStepDef.role) },
     ]),

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../services/http';
+import PdfPreview from '../components/PdfPreview';
 
 const formatDateTime = (iso) => {
     if (!iso) return '—';
@@ -25,6 +26,8 @@ export default function VerifyDocument({ token, onGoHome }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [info, setInfo] = useState(null);
+    const [pdfBlob, setPdfBlob] = useState(null);
+    const [pdfLoading, setPdfLoading] = useState(false);
 
     const apiOrigin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
@@ -34,6 +37,7 @@ export default function VerifyDocument({ token, onGoHome }) {
             setLoading(true);
             setError('');
             setInfo(null);
+            setPdfBlob(null);
             try {
                 const res = await fetch(`${API_BASE_URL}/public/verify/${encodeURIComponent(token || '')}`);
                 const payload = await res.json().catch(() => ({}));
@@ -64,6 +68,29 @@ export default function VerifyDocument({ token, onGoHome }) {
 
     const pdfUrl = info?.pdfPath ? `${apiOrigin}${info.pdfPath}` : '';
     const downloadUrl = info?.downloadPath ? `${apiOrigin}${info.downloadPath}` : '';
+
+    useEffect(() => {
+        if (!info?.valid || !pdfUrl) {
+            setPdfBlob(null);
+            return undefined;
+        }
+        let cancelled = false;
+        setPdfLoading(true);
+        fetch(pdfUrl)
+            .then((res) => (res.ok ? res.blob() : null))
+            .then((blob) => {
+                if (!cancelled && blob && blob.size > 0) setPdfBlob(blob);
+            })
+            .catch(() => {
+                if (!cancelled) setPdfBlob(null);
+            })
+            .finally(() => {
+                if (!cancelled) setPdfLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [info?.valid, pdfUrl]);
 
     return (
         <main className="main-container" style={{ maxWidth: 1020, margin: '96px auto 32px', padding: '0 16px' }}>
@@ -169,7 +196,7 @@ export default function VerifyDocument({ token, onGoHome }) {
                                     <div>
                                         <div style={{ fontWeight: 700, fontSize: 16 }}>
                                             {info.valid
-                                                ? 'Văn bản hợp lệ — Do Trường ĐH Kỹ thuật - Công nghệ Cần Thơ ban hành'
+                                                ? 'Văn bản hợp lệ — Do Trường Đại học Kỹ thuật - Công nghệ Cần Thơ ban hành'
                                                 : 'Văn bản chưa ban hành hoàn tất hoặc đã bị hủy'}
                                         </div>
                                         {info.documentNumber && (
@@ -183,6 +210,9 @@ export default function VerifyDocument({ token, onGoHome }) {
                                 {info.valid && downloadUrl && (
                                     <a
                                         href={downloadUrl}
+                                        download
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -303,21 +333,38 @@ export default function VerifyDocument({ token, onGoHome }) {
 
                             {info.valid && pdfUrl && (
                                 <div>
-                                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a', marginBottom: 8 }}>
-                                        Bản PDF đã ký số gốc
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>
+                                            Bản PDF đã ký số gốc
+                                        </div>
+                                        <a
+                                            href={pdfUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{ fontSize: 13, fontWeight: 600, color: '#1d5bbf', textDecoration: 'none' }}
+                                        >
+                                            <i className="fa-solid fa-up-right-from-square" style={{ marginRight: 6 }} />
+                                            Mở PDF ở tab mới
+                                        </a>
                                     </div>
-                                    <iframe
-                                        src={pdfUrl}
-                                        title={`Văn bản ${info.documentNumber || ''}`}
-                                        style={{
-                                            width: '100%',
-                                            height: '72vh',
-                                            minHeight: 520,
-                                            border: '1px solid #cbd5e1',
-                                            borderRadius: 12,
-                                            background: '#f1f5f9',
-                                        }}
-                                    />
+                                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 12, overflow: 'hidden', background: '#f1f5f9', minHeight: 420 }}>
+                                        {pdfLoading ? (
+                                            <div style={{ textAlign: 'center', padding: '64px 16px', color: '#475569' }}>
+                                                <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: 24, marginBottom: 10, color: '#1d5bbf' }} />
+                                                <div>Đang tải bản PDF ký số...</div>
+                                            </div>
+                                        ) : pdfBlob ? (
+                                            <PdfPreview blob={pdfBlob} />
+                                        ) : (
+                                            <div style={{ textAlign: 'center', padding: '48px 16px', color: '#475569' }}>
+                                                <p style={{ marginBottom: 12 }}>Không thể hiển thị trực tiếp bản PDF trên trình duyệt này.</p>
+                                                <a href={downloadUrl || pdfUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                                                    <i className="fa-solid fa-download" />
+                                                    Tải bản PDF ký số gốc
+                                                </a>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>

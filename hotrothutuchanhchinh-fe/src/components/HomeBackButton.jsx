@@ -5,11 +5,6 @@ export default function HomeBackButton({
 }) {
     const handleClick = (event) => {
         event.preventDefault();
-        // Ưu tiên trang trước trong lịch sử app; không có thì về trang đích
-        if (window.history.state?.app) {
-            window.history.back();
-            return;
-        }
         setCurrentPage(targetPage);
     };
 

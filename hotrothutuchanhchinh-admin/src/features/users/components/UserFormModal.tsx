@@ -44,7 +44,6 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
   const [form] = Form.useForm();
   const selectedRole = Form.useWatch('role', form);
   const khoaId = Form.useWatch('khoaId', form);
-  const boMonId = Form.useWatch('boMonId', form);
   const lopId = Form.useWatch('lopId', form);
   const [khoas, setKhoas] = useState<Khoa[]>([]);
   const [boMons, setBoMons] = useState<BoMon[]>([]);
@@ -60,7 +59,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
   const isStudent = selectedRole === ROLES.STUDENT;
   const isLecturer = selectedRole === ROLES.LECTURER;
   const showKhoaBoMon = Boolean(selectedRole) && !schoolLevel && !officeLevel;
-  const showBoMon = showKhoaBoMon && !facultyLevel;
+  const showBoMon = showKhoaBoMon && !facultyLevel && !isStudent;
   const showPhongBan = officeLevel;
   const showLopStudent = isStudent;
 
@@ -89,12 +88,12 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
       setLops([]);
       return;
     }
-    if (!boMonId) {
+    if (!khoaId) {
       setLops([]);
       return;
     }
-    organizationApi.lops.list({ boMonId, limit: 200 }).then((r) => setLops(r.data.data));
-  }, [boMonId, schoolLevel, facultyLevel, officeLevel, isStudent]);
+    organizationApi.lops.list({ khoaId, limit: 200 }).then((r) => setLops(r.data.data));
+  }, [khoaId, schoolLevel, facultyLevel, officeLevel, isStudent]);
 
   useEffect(() => {
     if (!open || !officeLevel) return;
@@ -357,7 +356,6 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
       destroyOnClose
       okButtonProps={{ className: 'bg-blue-600 font-bold' }}
       cancelButtonProps={{ className: 'font-semibold' }}
-      className="dark:bg-slate-900"
       width={520}
     >
       <Form
@@ -603,7 +601,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
           >
             <Select
               placeholder="Chọn lớp"
-              disabled={!boMonId}
+              disabled={!khoaId}
               options={lops.map((l) => ({ value: l._id, label: `${l.code} — ${l.name}` }))}
             />
           </Form.Item>
@@ -619,7 +617,6 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
             disabled={editingUser?.role === ROLES.ADMIN}
             checkedChildren="Hoạt động"
             unCheckedChildren="Bị khóa"
-            className="bg-slate-300 dark:bg-slate-700"
           />
         </Form.Item>
       </Form>

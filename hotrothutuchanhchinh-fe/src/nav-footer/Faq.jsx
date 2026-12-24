@@ -37,9 +37,9 @@ export default function Faq({ setCurrentPage }) {
                     <span className="guide-badge-pill" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
                         <i className="fa-solid fa-circle-question"></i> Hỏi đáp nhanh
                     </span>
-                    <h2 className="guide-banner-title">Câu Hỏi Thường Gặp (FAQs)</h2>
+                    <h2 className="guide-banner-title">Câu hỏi thường gặp</h2>
                     <p className="guide-banner-desc">
-                        Giải đáp các thắc mắc phổ biến của sinh viên về quy trình đăng nhập, bảo mật chữ ký số, và các bước nộp/nhận hồ sơ hành chính trực tuyến.
+                        Giải đáp các thắc mắc phổ biến của sinh viên về quy trình đăng nhập, bảo mật chữ ký số và các bước nộp, theo dõi, nhận hồ sơ hành chính trực tuyến.
                     </p>
                 </div>
             </div>
@@ -51,7 +51,7 @@ export default function Faq({ setCurrentPage }) {
                     <input
                         type="text"
                         className="guide-search-input"
-                        placeholder="Nhập câu hỏi hoặc nội dung bạn cần tìm câu trả lời..."
+                        placeholder="Nhập câu hỏi hoặc từ khóa cần tìm câu trả lời..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -104,9 +104,9 @@ export default function Faq({ setCurrentPage }) {
                     ))
                 ) : (
                     <div className="guide-empty-state">
-                        <i className="fa-solid fa-magnifying-glass-blur"></i>
+                        <i className="fa-solid fa-magnifying-glass"></i>
                         <h3>Không tìm thấy câu hỏi phù hợp</h3>
-                        <p>Thử nhập từ khóa đơn giản hơn như: mật khẩu, ký số, phụ huynh, rút đơn...</p>
+                        <p>Thử nhập từ khóa đơn giản hơn như: mật khẩu, ký số, STEM, rút đơn...</p>
                     </div>
                 )}
             </div>
@@ -119,9 +119,9 @@ export default function Faq({ setCurrentPage }) {
                     </div>
                     <div className="guide-support-info">
                         <h4 style={{ color: '#15803d' }}>Vẫn còn thắc mắc khác?</h4>
-                        <p style={{ color: '#166534' }}>Đừng ngần ngại liên hệ trực tiếp với chúng tôi qua kênh hỗ trợ trực tuyến để nhận giải đáp nhanh chóng nhất.</p>
+                        <p style={{ color: '#166534' }}>Liên hệ trực tiếp {branding.unitFull} qua email hỗ trợ để được giải đáp nhanh chóng.</p>
                     </div>
-                    <a href={`mailto:${branding.email}`} className="btn btn-primary guide-support-btn" style={{ backgroundColor: '#10b981' }}>
+                    <a href={`mailto:${branding.email}`} className="btn btn-success guide-support-btn">
                         <i className="fa-solid fa-paper-plane"></i> Gửi câu hỏi
                     </a>
                 </div>

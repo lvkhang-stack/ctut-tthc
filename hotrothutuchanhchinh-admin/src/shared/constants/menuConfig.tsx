@@ -40,10 +40,10 @@ const pendingLabel = (role?: string) => {
 };
 
 const portalSubtitle = (role?: string) => {
-  if (isAdmin(role)) return 'Admin Management';
-  if (isStudent(role)) return 'Student Portal';
-  if (isAssistant(role)) return 'Assistant Portal';
-  return 'Staff Portal';
+  if (isAdmin(role)) return 'Quản trị hệ thống';
+  if (isStudent(role)) return 'Cổng sinh viên';
+  if (isAssistant(role)) return 'Chuyên viên xử lý';
+  return 'Cổng cán bộ & lãnh đạo';
 };
 
 export const getPortalSubtitle = portalSubtitle;

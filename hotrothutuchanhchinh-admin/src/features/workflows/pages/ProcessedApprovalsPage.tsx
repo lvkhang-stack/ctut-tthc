@@ -214,9 +214,10 @@ export function ProcessedApprovalsPage() {
     open: boolean;
     loading: boolean;
     blob: Blob | null;
+    isImage: boolean;
     title: string;
     fileName: string;
-  }>({ open: false, loading: false, blob: null, title: '', fileName: '' });
+  }>({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   const pdfSeqRef = useRef(0);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [viewingBatch, setViewingBatch] = useState<ProcessedDisplayRow | null>(null);
@@ -324,17 +325,18 @@ export function ProcessedApprovalsPage() {
       open: true,
       loading: true,
       blob: null,
+      isImage: false,
       title: `${task.submissionCode || 'Hồ sơ'} — ${task.formName || ''}`,
       fileName: task.downloadFileName || `${task.submissionCode || 'Ho_So'}.pdf`,
     });
     try {
       const raw = await workflowsApi.viewSubmissionFile(task.fileUrl);
-      const { blob } = await normalizePdfOrImageBlob(raw);
+      const { blob, isImage } = await normalizePdfOrImageBlob(raw);
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal((prev) => ({ ...prev, loading: false, blob }));
+      setPdfModal((prev) => ({ ...prev, loading: false, blob, isImage }));
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
-      setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+      setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
       message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingKey(null);
@@ -344,7 +346,7 @@ export function ProcessedApprovalsPage() {
   const closePdfModal = () => {
     pdfSeqRef.current += 1;
     setViewingKey(null);
-    setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
+    setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
   };
 
   const handleDownloadSingle = async (task: ProcessedTask) => {
@@ -838,6 +840,7 @@ export function ProcessedApprovalsPage() {
               dataSource={modalBatchItems}
               rowKey="_id"
               size="small"
+              scroll={{ x: 760 }}
               pagination={modalBatchItems.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
             />
           </div>
@@ -849,6 +852,7 @@ export function ProcessedApprovalsPage() {
         title={pdfModal.title}
         loading={pdfModal.loading}
         blob={pdfModal.blob}
+        isImage={pdfModal.isImage}
         fileName={pdfModal.fileName}
         onClose={closePdfModal}
       />

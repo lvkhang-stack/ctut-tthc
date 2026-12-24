@@ -496,21 +496,23 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         </div>
                     )}
 
-                    <div className="pagination-footer-row" id="group_184_741">
-                        <span className="pagination-text">Trang</span>
-                        <div className="pagination-pages">
-                            {[...Array(totalPages)].map((_, index) => (
-                                <button
-                                    key={index + 1}
-                                    type="button"
-                                    className={`page-num ${safePage === index + 1 ? 'active' : ''}`}
-                                    onClick={() => setPage(index + 1)}
-                                >
-                                    {index + 1}
-                                </button>
-                            ))}
+                    {totalPages > 1 && (
+                        <div className="pagination-footer-row" id="group_184_741">
+                            <span className="pagination-text">Trang</span>
+                            <div className="pagination-pages">
+                                {[...Array(totalPages)].map((_, index) => (
+                                    <button
+                                        key={index + 1}
+                                        type="button"
+                                        className={`page-num ${safePage === index + 1 ? 'active' : ''}`}
+                                        onClick={() => setPage(index + 1)}
+                                    >
+                                        {index + 1}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </section>
             </div>
 

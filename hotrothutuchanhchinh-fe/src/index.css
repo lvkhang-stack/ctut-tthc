@@ -73,6 +73,7 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     padding: 14px 28px;
     font-size: 0.95rem;
     font-weight: 600;
@@ -718,7 +719,7 @@ a {
 
 .footer-brand-desc {
     font-size: 0.9rem;
-    color: #94a3b8;
+    color: #dbeafe;
     line-height: 1.6;
 }
 
@@ -747,11 +748,11 @@ a {
 
 .footer-links-list a {
     font-size: 0.9rem;
-    color: #94a3b8;
+    color: #dbeafe;
 }
 
 .footer-links-list a:hover {
-    color: var(--color-primary-light);
+    color: #ffffff;
     padding-left: 4px;
 }
 
@@ -761,17 +762,17 @@ a {
     gap: 12px;
     margin-bottom: 16px;
     font-size: 0.9rem;
-    color: #94a3b8;
+    color: #dbeafe;
 }
 
 .contact-icon {
     font-size: 1rem;
-    color: var(--color-primary-light);
+    color: #93c5fd;
     margin-top: 4px;
 }
 
 .footer-bottom {
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
     padding-top: 32px;
     display: flex;
     align-items: center;
@@ -780,7 +781,7 @@ a {
 
 .copyright-text {
     font-size: 0.85rem;
-    color: #64748b;
+    color: #cbd5e1;
 }
 
 .footer-bottom-links {
@@ -791,15 +792,15 @@ a {
 
 .footer-bottom-links a {
     font-size: 0.85rem;
-    color: #64748b;
+    color: #cbd5e1;
 }
 
 .footer-bottom-links a:hover {
-    color: var(--color-primary-light);
+    color: #ffffff;
 }
 
 .link-divider {
-    color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.35);
     font-size: 0.85rem;
 }
 
@@ -3785,6 +3786,21 @@ body.has-sidebar .main-header .logo-wrapper {
     border-top: 1px solid var(--color-border);
     transform: rotate(45deg);
     z-index: 1;
+}
+
+@media (max-width: 576px) {
+    .notifications-dropdown {
+        position: fixed;
+        top: 76px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        margin-top: 0;
+    }
+
+    .notifications-dropdown::before {
+        display: none;
+    }
 }
 
 .notifications-dropdown.show {

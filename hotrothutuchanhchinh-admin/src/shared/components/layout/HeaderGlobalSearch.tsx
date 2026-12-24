@@ -10,7 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/store/hooks';
 import { isAdmin, isAssistant, isStaff } from '@/shared/constants/roleGroups';
-import { ROLES } from '@/shared/constants/roles';
+import { ROLES, ROLE_LABELS, type Role } from '@/shared/constants/roles';
 import { getSidebarMenuItems } from '@/shared/constants/menuConfig';
 import { organizationApi } from '@/features/organization/services/organizationApi';
 import { usersApi } from '@/features/users/services/usersApi';
@@ -78,7 +78,7 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
       key: `menu-${item.key}`,
       kind: 'menu' as const,
       title: item.label,
-      subtitle: item.key,
+      subtitle: 'Chức năng hệ thống',
       path: item.key,
     }));
   hits.push(...menuHits);
@@ -120,7 +120,7 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
               key: `user-${u._id}`,
               kind: 'user' as const,
               title: u.fullName,
-              subtitle: [u.email, u.studentId, u.role].filter(Boolean).join(' · '),
+              subtitle: [u.email, u.studentId, ROLE_LABELS[u.role as Role] || u.role].filter(Boolean).join(' · '),
               path: `/users?search=${encodeURIComponent(u.email || u.studentId || u.fullName || q)}`,
             })),
           );

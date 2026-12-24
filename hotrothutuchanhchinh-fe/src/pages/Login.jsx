@@ -99,7 +99,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
 
                     {/* Left Footer Copyright */}
                     <div className="brand-footer-text" id="container_10_514">
-                        <span>Can Tho University of Technology © 2026</span>
+                        <span>{branding.university} © {new Date().getFullYear()}</span>
                     </div>
                 </div>
 
@@ -118,7 +118,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
                         {/* Header Info */}
                         <div className="form-header" id="container_10_528">
                             <h2 className="form-header-title" id="title_10_530">Đăng nhập hệ thống</h2>
-                            <p className="form-header-desc" id="text_10_532">Chào mừng bạn quay trở lại với Cổng Dịch vụ Sinh viên.</p>
+                            <p className="form-header-desc" id="text_10_532">Đăng nhập bằng tài khoản sinh viên để sử dụng Cổng dịch vụ sinh viên.</p>
                         </div>
 
                         {/* Requirement Note */}
@@ -227,7 +227,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
                                     className="btn btn-secondary btn-block btn-google-login" 
                                     id="btn_10_560"
                                     onClick={() => {
-                                        showAlert("Đăng nhập Google", "Thiếu cấu hình Google Client ID cho giao diện sinh viên.", "warning");
+                                        showAlert("Đăng nhập Google", "Tính năng đăng nhập bằng Google hiện tạm ngưng. Vui lòng đăng nhập bằng Email sinh viên và mật khẩu.", "warning");
                                     }}
                                 >
                                     Đăng nhập bằng Google

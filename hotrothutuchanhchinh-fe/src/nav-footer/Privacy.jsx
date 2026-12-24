@@ -53,7 +53,7 @@ export default function Privacy({ setCurrentPage }) {
                         </p>
                         <ul style={{ paddingLeft: '20px', listStyleType: 'disc', fontSize: '0.95rem', color: 'var(--color-gray)', gap: '8px', display: 'flex', flexDirection: 'column' }}>
                             <li>Xác thực danh tính sinh viên đang theo học và tự động điền thông tin chính xác vào biểu mẫu hành chính.</li>
-                            <li>Luân chuyển hồ sơ theo quy trình phê duyệt và ký số điện tử đến đúng đơn vị phụ trách (Chuyên viên, Lãnh đạo {branding.unitFull}, Lãnh đạo Khoa/Phòng ban, Ban Giám hiệu).</li>
+                            <li>Luân chuyển hồ sơ theo quy trình phê duyệt và ký số điện tử đến đúng đơn vị phụ trách (Chuyên viên, Lãnh đạo {branding.unitFull} và Ban Giám hiệu).</li>
                             <li>Gửi thông báo tiến độ xử lý hồ sơ và trả kết quả PDF đã ký số về tài khoản sinh viên.</li>
                         </ul>
                     </div>

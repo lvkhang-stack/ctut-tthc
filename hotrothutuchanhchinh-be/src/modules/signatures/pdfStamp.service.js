@@ -92,7 +92,14 @@ const loadItalicFont = async (pdfDoc, fallback) => {
 export const formatCanThoSignDate = (value = new Date()) => {
   const d = value instanceof Date ? value : new Date(value);
   const date = Number.isNaN(d.getTime()) ? new Date() : d;
-  return `Cần Thơ, ngày ${date.getDate()} tháng ${date.getMonth() + 1} năm ${date.getFullYear()}`;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+  }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type)?.value || '';
+  return `Cần Thơ, ngày ${get('day')} tháng ${get('month')} năm ${get('year')}`;
 };
 
 /** Timestamp trong khung chữ ký — khớp mẫu SmartCA: `14/08/2026 15:45:36 GMT+7` */

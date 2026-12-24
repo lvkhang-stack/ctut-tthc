@@ -4,7 +4,7 @@ const normalizeClientUrl = (raw) => {
   let url = String(raw || '').trim();
   // Render env đôi khi bị dán nhầm: CLIENT_URL=https://...
   url = url.replace(/^CLIENT_URL\s*=\s*/i, '');
-  return url.trim();
+  return url.trim().replace(/\/+$/, '');
 };
 
 const pickPortalUrl = (urls, matchers, fallback) => {

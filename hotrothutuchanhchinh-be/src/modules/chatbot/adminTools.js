@@ -20,7 +20,7 @@ const escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g,
 const fmtDate = (d) => {
   if (!d) return '—';
   try {
-    return new Date(d).toLocaleString('vi-VN');
+    return new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   } catch {
     return String(d);
   }
@@ -326,7 +326,7 @@ export const listBoMon = async (message) => {
   });
   return {
     answer: [`Bộ môn (${total}):`, '', ...(lines.length ? lines : ['(trống)'])].join('\n'),
-    actions: [{ type: 'navigate', path: '/organization/khoa-bo-mon', label: 'Mở Khoa & Bộ môn' }],
+    actions: [{ type: 'navigate', path: '/organization/don-vi', label: 'Mở Đơn vị' }],
     sources: ['db:boMon'],
   };
 };
