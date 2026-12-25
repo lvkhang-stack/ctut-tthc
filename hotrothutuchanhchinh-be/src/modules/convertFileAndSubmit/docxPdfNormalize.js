@@ -2146,15 +2146,49 @@ const fixStemPairedTabParagraph = (paragraph, tabPositions) => {
   return next;
 };
 
+const getPrintableWidthTwips = (xml) => {
+  const pgSzMatch = xml.match(/<w:pgSz\b[^>]*w:w="(\d+)"/);
+  const pgMarMatch = xml.match(/<w:pgMar\b[^>]*\/>/);
+  const pageW = pgSzMatch ? Number(pgSzMatch[1]) : A4_WIDTH_TWIP;
+  const leftM = pgMarMatch ? Number(pgMarMatch[0].match(/w:left="(\d+)"/)?.[1] || 0) : 1417;
+  const rightM = pgMarMatch ? Number(pgMarMatch[0].match(/w:right="(\d+)"/)?.[1] || 0) : 850;
+  return Math.max(4000, pageW - leftM - rightM);
+};
+
+const updateHorizontalConnectorBlock = (block, { posOffsetEmu, widthEmu }) => {
+  let updated = block;
+  if (widthEmu) {
+    updated = updated
+      .replace(/<wp:extent\s+cx="\d+"\s+cy="0"\/>/, `<wp:extent cx="${widthEmu}" cy="0"/>`)
+      .replace(/<a:ext\s+cx="\d+"\s+cy="0"\/>/, `<a:ext cx="${widthEmu}" cy="0"/>`);
+  }
+  updated = updated.replace(
+    /(<wp:positionH\b[^>]*>)\s*(?:<wp:posOffset>-?\d+<\/wp:posOffset>|<wp:align>[^<]+<\/wp:align>)\s*(<\/wp:positionH>)/,
+    `$1<wp:posOffset>${posOffsetEmu}</wp:posOffset>$2`,
+  );
+  const cxMatch = updated.match(/<wp:extent\s+cx="(\d+)"\s+cy="0"\/>/);
+  const finalCx = widthEmu || (cxMatch ? Number(cxMatch[1]) : 0);
+  if (finalCx > 0) {
+    const x1Pt = (posOffsetEmu / 12700).toFixed(2);
+    const x2Pt = ((posOffsetEmu + finalCx) / 12700).toFixed(2);
+    updated = updated.replace(
+      /\bfrom="[^",]+,([^"]+)"\s+to="[^",]+,([^"]+)"/,
+      `from="${x1Pt}pt,$1" to="${x2Pt}pt,$2"`,
+    );
+  }
+  return updated;
+};
+
 /**
- * Chuẩn hóa nhẹ các mẫu STEM QĐ 29/2025 & mẫu chuẩn sẵn (không phá bố cục gốc):
- * 1. Nới hộp "Phụ lục 1/2 - Kèm theo Quyết định số 29/2025/QĐ-TTg" khi hộp quá hẹp (~5.2cm)
- *    và đổi font theme majorHAnsi sang Times New Roman (Liberation Serif trên Linux) để không
- *    bị rớt chữ "định" xuống dòng riêng.
+ * Chuẩn hóa nhẹ các mẫu STEM QĐ 29/2025, QĐ 50/2026 & mẫu chuẩn sẵn (không phá bố cục gốc):
+ * 1. Nới & kẹp hộp "Phụ lục..." không tràn lề phải; đổi font theme sang Times New Roman.
+ * 1a. Căn giữa tuyệt đối đường gạch dưới tiêu ngữ ("Độc lập - Tự do - Hạnh phúc") và tên trường
+ *     theo đúng bề rộng vùng in / bề rộng ô bảng hiện tại (chống lệch khi đổi lề hoặc xuất PDF).
+ * 1b. Chuẩn hóa chính tả "CỘNG HÒA", bỏ khoảng trắng thừa đầu dòng trong các đoạn căn giữa.
  * 2. Chuẩn hóa tab stop + bỏ căn đều (both) ở các dòng 2-3 cột (Ngày sinh/Giới tính, CCCD/Ngày cấp,
  *    Ngày nhập học/Đang học năm thứ, Lớp 10/11/12) để không bị rớt chữ "Hai"/"Nhất" sang dòng mới.
- * 3. Bỏ các dòng trống thừa sau tên người ký trong bảng chữ ký và các đoạn trống thừa
- *    sau bảng cuối trước <w:sectPr> để không sinh thêm trang trắng cuối file PDF.
+ * 3. Kẹp bảng chữ ký <= 100% bề rộng vùng in, bỏ dòng trống thừa sau tên người ký và sau bảng cuối
+ *    trước <w:sectPr> để không sinh thêm trang trắng cuối file PDF.
  * 4. Với Phụ lục 1 (có mục 1 + mục 2): căn lề chuẩn NĐ 30 (2.5/1.5cm) và siết nhẹ khoảng đoạn mục 1
  *    để toàn bộ Mục 1 nằm gọn trên Trang 1, Mục 2 + 3 + Chữ ký nằm gọn trên Trang 2 (đúng 2 trang).
  */
@@ -2162,6 +2196,7 @@ const sanitizeStemAndCleanXml = (xml) => {
   let next = xml;
   const isStemPhuLuc1 =
     isStemQ29Document(next) && /2\.\s*Điều\s*kiện\s*vay\s*vốn/i.test(paragraphPlainText(next));
+  const isFullWidthNationalHeader = isStemQ29Document(next) || isQd50ConfirmationDocument(next);
 
   // 0. Với STEM Phụ lục 1: đặt lề chuẩn gọn (trên 1.6cm, dưới 1.5cm, trái 2.5cm, phải 1.5cm)
   if (isStemPhuLuc1) {
@@ -2171,56 +2206,137 @@ const sanitizeStemAndCleanXml = (xml) => {
     );
   }
 
-  // 1. Nới hộp Phụ lục QĐ 29/2025 nếu bề rộng nhỏ hơn 2.300.000 EMU (~6.4 cm)
+  const contentTwip = getPrintableWidthTwips(next);
+  const contentEmu = contentTwip * 635;
+
+  // 0b. Chuẩn hóa chính tả Quốc hiệu ("CỘNG HÒA") và bỏ dấu cách thừa đầu dòng căn giữa
+  next = next
+    .replace(/CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM/g, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM')
+    .replace(/(<w:t\b[^>]*>)\s+(Độc lập\b)/g, '$1$2')
+    .replace(/<w:p\b[\s\S]*?<\/w:p>/g, (p) => {
+      if (!/<w:jc\s+w:val="center"\/>/.test(p)) return p;
+      const plain = paragraphPlainText(p).trim();
+      if (!/^(KT\.\s*HIỆU TRƯỞNG|PHÓ HIỆU TRƯỞNG)$/i.test(plain)) return p;
+      return p.replace(
+        /(<w:pPr\b[\s\S]*?<\/w:pPr>)(?:<w:r\b[^>]*>(?:<w:rPr\b[\s\S]*?<\/w:rPr>)?<w:t[^>]*>\s+<\/w:t><\/w:r>)+/,
+        '$1',
+      );
+    });
+
+  // 1. Nới & kẹp hộp Phụ lục (QĐ 29/2025 và QĐ 50/2026) gọn trong mép phải vùng in
   next = next.replace(/<mc:AlternateContent[\s\S]*?<\/mc:AlternateContent>/g, (block) => {
     const plain = paragraphPlainText(block);
-    if (!/Phụ\s*lục\s*[12].*29\/2025\/QĐ-TTg/i.test(plain)) return block;
+    const isStemBox = /Phụ\s*lục\s*[12].*29\/2025\/QĐ-TTg/i.test(plain);
+    const isQd50Box = /Phụ\s*lục.*50\/2026\/QĐ-TTg/i.test(plain);
+    if (!isStemBox && !isQd50Box) return block;
+
     let updated = block;
     const extMatch = updated.match(/<wp:extent\s+cx="(\d+)"\s+cy="(\d+)"\/>/);
     const oldCx = extMatch ? Number(extMatch[1]) : 0;
-    const targetCx = 2362200; // 186pt (~6.56 cm)
-    if (oldCx > 0 && oldCx < 2300000) {
-      const deltaEmu = targetCx - oldCx;
-      const deltaPt = deltaEmu / 12700;
-      updated = updated.replace(
-        /(<wp:positionH\b[^>]*>\s*<wp:posOffset>)(-?\d+)(<\/wp:posOffset>\s*<\/wp:positionH>)/,
-        (_m, pre, val, post) => `${pre}${Math.max(0, Number(val) - deltaEmu)}${post}`,
-      );
-      updated = updated.replace(
-        new RegExp(`cx="${oldCx}"\\s+cy="\\d+"`, 'g'),
-        `cx="${targetCx}" cy="520000"`,
-      );
-      updated = updated.replace(/<wp14:sizeRelV\b[\s\S]*?<\/wp14:sizeRelV>/g, '');
-      updated = updated.replace(/margin-left:([\d.]+)pt/g, (_m, v) =>
-        `margin-left:${Math.max(0, Number(v) - deltaPt).toFixed(2)}pt`,
-      );
-      updated = updated.replace(/width:[\d.]+pt/g, 'width:186pt');
-      updated = updated.replace(/height:[\d.]+pt/g, 'height:41pt');
-    }
-    if (isStemPhuLuc1) {
+    let finalCx = oldCx;
+
+    if (isStemBox) {
+      const targetCx = 2362200; // 186pt (~6.56 cm)
+      if (oldCx > 0 && oldCx < 2300000) {
+        finalCx = targetCx;
+        updated = updated.replace(
+          new RegExp(`cx="${oldCx}"\\s+cy="\\d+"`, 'g'),
+          `cx="${targetCx}" cy="520000"`,
+        );
+        updated = updated.replace(/<wp14:sizeRelV\b[\s\S]*?<\/wp14:sizeRelV>/g, '');
+        updated = updated.replace(/width:[\d.]+pt/g, 'width:186pt');
+        updated = updated.replace(/height:[\d.]+pt/g, 'height:41pt');
+      }
+      const alignedPosH = Math.max(0, contentEmu - (finalCx || targetCx));
       updated = updated.replace(
         /(<wp:positionH\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionH>)/,
-        '$13758565$2',
+        `$1${alignedPosH}$2`,
       );
       updated = updated.replace(
-        /(<wp:positionV\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionV>)/,
-        '$1-550000$2',
+        /margin-left:[\d.]+pt/g,
+        `margin-left:${(alignedPosH / 12700).toFixed(2)}pt`,
       );
-      updated = updated.replace(/margin-left:[\d.]+pt/g, 'margin-left:295.95pt');
-      updated = updated.replace(/margin-top:-?[\d.]+pt/g, 'margin-top:-43.3pt');
+      if (isStemPhuLuc1) {
+        updated = updated.replace(
+          /(<wp:positionV\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionV>)/,
+          '$1-550000$2',
+        );
+        updated = updated.replace(/margin-top:-?[\d.]+pt/g, 'margin-top:-43.3pt');
+      }
+      updated = updated.replace(
+        /<w:rFonts\b[^>]*majorHAnsi[^>]*\/>/g,
+        '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',
+      );
+      updated = updated.replace(/<w:jc w:val="right"\/>/g, '<w:jc w:val="center"/>');
+      updated = updated.replace(/Quyết định <\/w:t>/g, 'Quyết định</w:t>');
+      return updated;
     }
-    updated = updated.replace(
-      /<w:rFonts\b[^>]*majorHAnsi[^>]*\/>/g,
-      '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',
-    );
-    updated = updated.replace(/<w:jc w:val="right"\/>/g, '<w:jc w:val="center"/>');
-    updated = updated.replace(/Quyết định <\/w:t>/g, 'Quyết định</w:t>');
+
+    // QĐ 50/2026: kẹp hộp Phụ lục không tràn qua lề phải vùng in
+    if (isQd50Box && oldCx > 0) {
+      const maxPosH = Math.max(0, contentEmu - oldCx);
+      const curPosMatch = updated.match(
+        /<wp:positionH\b[^>]*>\s*<wp:posOffset>(-?\d+)<\/wp:posOffset>/,
+      );
+      const curPos = curPosMatch ? Number(curPosMatch[1]) : maxPosH;
+      if (curPos > maxPosH) {
+        updated = updated.replace(
+          /(<wp:positionH\b[^>]*>\s*<wp:posOffset>)-?\d+(<\/wp:posOffset>\s*<\/wp:positionH>)/,
+          `$1${maxPosH}$2`,
+        );
+        updated = updated.replace(
+          /margin-left:[\d.]+pt/g,
+          `margin-left:${(maxPosH / 12700).toFixed(2)}pt`,
+        );
+      }
+    }
     return updated;
   });
 
+  // 1a. Căn giữa chính xác các đường gạch dưới tiêu ngữ / tên trường (Straight Connector)
+  if (isFullWidthNationalHeader) {
+    // Các mẫu Quốc hiệu căn giữa toàn trang (STEM 1, STEM 2, QĐ 50): căn giữa đường kẻ ngang theo contentEmu
+    next = next.replace(/<mc:AlternateContent[\s\S]*?<\/mc:AlternateContent>/g, (block) => {
+      if (!/prst="line"/.test(block)) return block;
+      const extMatch = block.match(/<wp:extent\s+cx="(\d+)"\s+cy="0"\/>/);
+      if (!extMatch) return block;
+      const oldCx = Number(extMatch[1]);
+      if (!oldCx) return block;
+      // Chuẩn hóa chiều rộng gạch dưới "Độc lập - Tự do - Hạnh phúc" trên STEM 1 bằng STEM 2 (163pt)
+      const targetCx = isStemPhuLuc1 && oldCx < 2050000 ? 2070340 : oldCx;
+      const centeredOffset = Math.max(0, Math.round((contentEmu - targetCx) / 2));
+      return updateHorizontalConnectorBlock(block, {
+        posOffsetEmu: centeredOffset,
+        widthEmu: targetCx,
+      });
+    });
+  } else {
+    // Các mẫu Quốc hiệu 2 cột trong bảng (như NVQS_CTUT_2026): căn giữa đường kẻ nằm trong từng ô bảng
+    next = next.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (tc) => {
+      if (!/prst="line"/.test(tc)) return tc;
+      const tcWMatch = tc.match(/<w:tcW\b[^>]*w:w="(\d+)"[^>]*w:type="dxa"/);
+      if (!tcWMatch) return tc;
+      const cellTwip = Number(tcWMatch[1]);
+      const innerEmu = Math.max(100000, (cellTwip - 216) * 635);
+      return tc.replace(/<mc:AlternateContent[\s\S]*?<\/mc:AlternateContent>/g, (block) => {
+        if (!/prst="line"/.test(block)) return block;
+        const extMatch = block.match(/<wp:extent\s+cx="(\d+)"\s+cy="0"\/>/);
+        if (!extMatch) return block;
+        const cx = Number(extMatch[1]);
+        if (!cx) return block;
+        const centeredOffset = Math.max(0, Math.round((innerEmu - cx) / 2));
+        return updateHorizontalConnectorBlock(block, {
+          posOffsetEmu: centeredOffset,
+          widthEmu: cx,
+        });
+      });
+    });
+  }
+
   // 1b. Chuẩn hóa các dòng ghép 2-3 cột dùng tab & khoảng đoạn Mục 1 của mẫu STEM
   if (isStemQ29Document(next)) {
-    const sigTblIdx = next.lastIndexOf('<w:tbl');
+    const stemTblMatches = [...next.matchAll(/<w:tbl(?:\s|>)/g)];
+    const sigTblIdx = stemTblMatches.length ? stemTblMatches[stemTblMatches.length - 1].index : -1;
     const headPart = sigTblIdx > -1 ? next.slice(0, sigTblIdx) : next;
     const tailPart = sigTblIdx > -1 ? next.slice(sigTblIdx) : '';
     const fixedHead = headPart.replace(/<w:p\b[\s\S]*?<\/w:p>/g, (p) => {
@@ -2291,13 +2407,35 @@ const sanitizeStemAndCleanXml = (xml) => {
     }
   }
 
-  // 3. Cắt các đoạn trống thừa sau tên người ký trong các ô của bảng chữ ký cuối cùng
-  const lastTblStart = next.lastIndexOf('<w:tbl');
+  // 3. Cắt các đoạn trống thừa sau tên người ký & kẹp bảng chữ ký <= 100% bề rộng vùng in
+  const tblOpenMatches = [...next.matchAll(/<w:tbl(?:\s|>)/g)];
+  const lastTblStart = tblOpenMatches.length ? tblOpenMatches[tblOpenMatches.length - 1].index : -1;
   const lastTblEnd = next.lastIndexOf('</w:tbl>');
   if (lastTblStart !== -1 && lastTblEnd > lastTblStart) {
     const tbl = next.slice(lastTblStart, lastTblEnd + 8);
     if (/NGƯỜI HỌC|HIỆU TRƯỞNG|XÁC NHẬN/i.test(paragraphPlainText(tbl))) {
-      const trimmedTbl = tbl.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (tc) => {
+      let trimmedTbl = tbl.replace(
+        /<w:tblW\s+w:w="(\d+)"\s+w:type="pct"\/>/g,
+        (_m, pct) => `<w:tblW w:w="${Math.min(Number(pct), 5000)}" w:type="pct"/>`,
+      );
+      const gridCols = [...trimmedTbl.matchAll(/<w:gridCol\s+w:w="(\d+)"\/>/g)].map((m) =>
+        Number(m[1]),
+      );
+      const sumCols = gridCols.reduce((a, b) => a + b, 0);
+      if (sumCols > contentTwip && gridCols.length > 0) {
+        const ratio = contentTwip / sumCols;
+        const scaledCols = gridCols.map((w) => Math.floor(w * ratio));
+        let colIdx = 0;
+        trimmedTbl = trimmedTbl.replace(
+          /<w:gridCol\s+w:w="\d+"\/>/g,
+          () => `<w:gridCol w:w="${scaledCols[colIdx++] ?? Math.floor(contentTwip / gridCols.length)}"/>`,
+        );
+        trimmedTbl = trimmedTbl.replace(
+          /<w:tcW\s+w:w="(\d+)"\s+w:type="dxa"\/>/g,
+          (_m, w) => `<w:tcW w:w="${Math.floor(Number(w) * ratio)}" w:type="dxa"/>`,
+        );
+      }
+      trimmedTbl = trimmedTbl.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (tc) => {
         const ps = [...tc.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)];
         if (ps.length <= 1) return tc;
         let lastNonBlank = -1;
