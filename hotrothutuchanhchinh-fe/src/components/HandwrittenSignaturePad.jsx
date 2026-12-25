@@ -118,9 +118,9 @@ export default function HandwrittenSignaturePad({ width = 440, height = 160, val
 
     return (
         <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                 <span style={{ fontSize: '0.85rem', color: '#666' }}>Vẽ chữ ký bằng chuột hoặc ngón tay</span>
-                <button type="button" className="btn btn-secondary" onClick={clear} disabled={!hasInk} style={{ padding: '4px 10px', fontSize: '0.8rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={clear} disabled={!hasInk} style={{ padding: '7px 12px', minHeight: 36, fontSize: '0.82rem' }}>
                     Xóa chữ ký
                 </button>
             </div>

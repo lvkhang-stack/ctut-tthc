@@ -7,14 +7,18 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
+    overflow-y: auto;
 }
 
 .avatar-crop-card {
     width: min(520px, 100%);
+    max-height: calc(100dvh - 32px);
     background: #fff;
     border-radius: 12px;
     box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
 }
 
 .avatar-crop-header {
@@ -73,7 +77,25 @@
 }
 
 @media (max-width: 600px) {
+    .avatar-crop-header {
+        padding: 16px 16px 10px;
+    }
+
     .avatar-crop-stage {
-        height: 260px;
+        height: min(240px, 42dvh);
+    }
+
+    .avatar-crop-controls {
+        padding: 12px 16px 8px;
+    }
+
+    .avatar-crop-actions {
+        padding: 10px 16px 16px;
+        flex-wrap: wrap;
+    }
+
+    .avatar-crop-actions .btn {
+        flex: 1 1 120px;
+        min-height: 44px;
     }
 }

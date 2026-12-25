@@ -71,7 +71,7 @@ function IntegrationCard({
             {extra}
           </div>
         </div>
-        <Badge status={statusColor(ok)} text={ok ? 'OK' : 'Thiếu'} />
+        <Badge className="shrink-0" status={statusColor(ok)} text={ok ? 'OK' : 'Thiếu'} />
       </div>
     </Card>
   );

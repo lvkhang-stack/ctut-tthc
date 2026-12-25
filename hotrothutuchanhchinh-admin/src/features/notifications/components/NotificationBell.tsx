@@ -124,7 +124,7 @@ export function NotificationBell() {
   };
 
   const content = (
-    <div className="w-[340px] max-w-[90vw]">
+    <div className="w-[340px] max-w-[calc(100vw-48px)]">
       <div className="flex items-center justify-between mb-2 px-1">
         <Typography.Text strong>Thông báo</Typography.Text>
         <SpaceActions

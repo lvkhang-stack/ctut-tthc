@@ -263,8 +263,7 @@ export function KhoaBoMonPanel({
                   dataSource={khoas}
                   pagination={false}
                   topScrollbar={false}
-                  scroll={false}
-                  tableLayout="fixed"
+                  scroll={{ x: 520 }}
                   rowSelection={
                     onRequestBoMonTab || !embeddedTab
                       ? {
@@ -423,10 +422,10 @@ export function KhoaBoMonPanel({
                   </div>
                 }
               >
-                <Space wrap className="mb-3 w-full">
+                <div className="flex flex-wrap gap-2 mb-3 w-full">
                   <Select
                     placeholder="Chọn khoa"
-                    style={{ width: 280 }}
+                    className="w-full sm:w-[280px]"
                     allowClear
                     value={selectedKhoa?._id}
                     onChange={(id) => {
@@ -440,13 +439,13 @@ export function KhoaBoMonPanel({
                   <Input
                     prefix={<SearchOutlined />}
                     placeholder="Tìm bộ môn..."
-                    style={{ width: 240 }}
+                    className="w-full sm:w-[240px]"
                     value={searchBoMon}
                     onChange={(e) => setSearchBoMon(e.target.value)}
                     allowClear
                     disabled={!selectedKhoa}
                   />
-                </Space>
+                </div>
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
                   Import/Thêm bộ môn: cần chọn khoa. File cần cột <strong>Tên khoa</strong> +{' '}
                   <strong>Tên bộ môn</strong> (nút Tải mẫu đã điền sẵn tên khoa đang chọn).
@@ -463,8 +462,7 @@ export function KhoaBoMonPanel({
                     dataSource={boMons}
                     pagination={false}
                     topScrollbar={false}
-                    scroll={false}
-                    tableLayout="fixed"
+                    scroll={{ x: 520 }}
                     locale={{ emptyText: 'Chưa có bộ môn' }}
                     columns={[
                       { title: 'Mã', dataIndex: 'code', width: '18%', ellipsis: true },

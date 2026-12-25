@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Card, Dropdown, Form, Input, Modal, Select, Space, Tag, Tooltip, message } from 'antd';
+import { Button, Card, Dropdown, Form, Input, Modal, Select, Tag, Tooltip, message } from 'antd';
 import {
   CheckCircleOutlined,
   DeleteOutlined,
@@ -142,12 +142,12 @@ export function PhongBanPanel({ fixedKind, onCountChange }: PhongBanPanelProps) 
   return (
     <>
       <Card className="border border-[var(--app-border)] shadow-none rounded-xl">
-        <Space wrap className="mb-4">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
           {!fixedKind && (
             <Select
               value={kindFilter}
               onChange={setKindFilter}
-              style={{ width: 180 }}
+              className="w-full sm:w-[180px]"
               options={[
                 { value: 'all', label: 'Tất cả loại' },
                 { value: 'phong', label: 'Phòng chức năng' },
@@ -160,13 +160,13 @@ export function PhongBanPanel({ fixedKind, onCountChange }: PhongBanPanelProps) 
             placeholder={fixedKind === 'trung_tam' ? 'Tìm trung tâm...' : 'Tìm phòng chức năng...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 260 }}
+            className="w-full sm:w-[260px]"
             allowClear
           />
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate} className="w-full sm:w-auto">
             {addButtonLabel}
           </Button>
-        </Space>
+        </div>
         <p className="text-xs text-[var(--app-text-muted)] mb-3">
           Tên đơn vị được gắn vào tài khoản cán bộ và các bước phê duyệt quy trình. Khi đổi tên,
           hệ thống tự động đồng bộ các tài khoản và quy trình đang liên kết.

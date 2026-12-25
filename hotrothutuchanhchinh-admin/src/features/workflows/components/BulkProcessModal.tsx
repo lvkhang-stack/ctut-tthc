@@ -389,6 +389,7 @@ export function BulkProcessModal({
                 <Radio.Group
                   optionType="button"
                   buttonStyle="solid"
+                  className="flex flex-wrap gap-1.5 w-full [&_.ant-radio-button-wrapper]:flex-1 [&_.ant-radio-button-wrapper]:min-w-[140px] [&_.ant-radio-button-wrapper]:text-center [&_.ant-radio-button-wrapper]:h-auto [&_.ant-radio-button-wrapper]:py-1.5 [&_.ant-radio-button-wrapper]:leading-snug [&_.ant-radio-button-wrapper]:rounded-md [&_.ant-radio-button-wrapper::before]:hidden"
                   value={signatureType}
                   onChange={(e) => setSignatureType(e.target.value as SignatureStyleMode)}
                   options={[

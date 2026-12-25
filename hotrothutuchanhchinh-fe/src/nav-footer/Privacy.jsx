@@ -28,7 +28,7 @@ export default function Privacy({ setCurrentPage }) {
 
             {/* Privacy content */}
             <div className="guide-main-content">
-                <div className="guide-features-section" style={{ padding: '40px', lineHeight: '1.7', color: 'var(--color-dark)' }}>
+                <div className="guide-features-section legal-doc-card" style={{ lineHeight: '1.7', color: 'var(--color-dark)' }}>
                     <div style={{ marginBottom: '32px' }}>
                         <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginBottom: '16px' }}>
                             1. Thu thập thông tin cá nhân &amp; Đăng nhập Google (OAuth 2.0)

@@ -212,7 +212,7 @@ export function DashboardPage() {
           ) : (
             <>
               <div className="w-full overflow-x-auto py-2">
-                <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full min-w-[360px] sm:min-w-[450px] overflow-visible">
+                <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full min-w-[290px] sm:min-w-[440px]">
                   {yAxisTicks.map((labelVal) => {
                     const ratio = labelVal / chartMaxVal;
                     const y = padding + graphHeight * (1 - ratio);
@@ -369,7 +369,7 @@ export function DashboardPage() {
             <Empty description="Chưa có hồ sơ để phân loại" className="py-10" />
           ) : (
             <div className="flex flex-col sm:flex-row lg:flex-col items-center justify-around py-2 gap-4">
-              <div className="relative w-[190px] h-[190px]">
+              <div className="relative w-[190px] h-[190px] shrink-0">
                 <svg width="190" height="190" viewBox="0 0 190 190">
                   <circle
                     cx={cx}
@@ -416,19 +416,19 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="w-full space-y-2.5">
+              <div className="w-full min-w-0 flex-1 space-y-2.5">
                 {requestTypes.map((type, index) => {
                   const isHovered = hoveredSlice === index;
                   return (
                     <div
                       key={`${type.name}-legend`}
-                      className={`flex items-center justify-between p-2 rounded-lg transition-colors ${
+                      className={`flex items-center justify-between gap-2 p-2 rounded-lg transition-colors ${
                         isHovered ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent'
                       }`}
                       onMouseEnter={() => setHoveredSlice(index)}
                       onMouseLeave={() => setHoveredSlice(null)}
                     >
-                      <div className="flex items-center space-x-2.5 truncate">
+                      <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                         <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: type.color }}></span>
                         <span
                           className={`text-xs font-semibold truncate transition-colors ${
@@ -438,7 +438,7 @@ export function DashboardPage() {
                           {type.name}
                         </span>
                       </div>
-                      <div className="flex items-center space-x-2 font-mono text-xs font-semibold text-[var(--app-text-muted)]">
+                      <div className="flex items-center space-x-1.5 shrink-0 font-mono text-xs font-semibold text-[var(--app-text-muted)]">
                         <span>{type.value}</span>
                         <span className="text-[10px] text-[var(--app-text-muted)]">({type.percentage}%)</span>
                       </div>

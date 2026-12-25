@@ -277,13 +277,14 @@ export function AssistantReportsPage() {
           title="Thống kê đơn vị"
           subtitle={`${data?.scopeLabel ? `Phạm vi: ${data.scopeLabel}. ` : ''}Theo dõi hiệu suất xử lý đơn thuộc khoa/phòng/trung tâm phụ trách.`}
         />
-        <Space wrap className="shrink-0">
+        <Space wrap className="w-full lg:w-auto shrink-0">
           <RangePicker
             value={range}
             onChange={(values) => setRange(values)}
             format="DD/MM/YYYY"
             allowClear
             placeholder={['Từ ngày', 'Đến ngày']}
+            className="w-full sm:w-auto"
           />
           <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
             Làm mới
@@ -314,30 +315,31 @@ export function AssistantReportsPage() {
         />
       )}
 
-      <Row gutter={[16, 16]}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {statCards.map((card) => (
-          <Col key={card.title} xs={24} sm={12} lg={8} xl={4} flex="1 1 180px">
-            <Card className="border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] h-full">
-              <div className="flex justify-between items-start gap-2">
-                <div className="space-y-1 min-w-0">
-                  <span className="text-[11px] font-semibold text-[var(--app-text-muted)] uppercase tracking-wide block">
-                    {card.title}
-                  </span>
-                  <div className="text-2xl font-semibold text-[var(--app-text)] tracking-tight">
-                    {loading && !summary ? '—' : card.value.toLocaleString('vi-VN')}
-                  </div>
-                  <span className="text-[11px] text-[var(--app-text-muted)]">{card.label}</span>
+          <Card
+            key={card.title}
+            className="border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] h-full"
+          >
+            <div className="flex justify-between items-start gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-semibold text-[var(--app-text-muted)] uppercase tracking-wide block">
+                  {card.title}
+                </span>
+                <div className="text-2xl font-semibold text-[var(--app-text)] tracking-tight">
+                  {loading && !summary ? '—' : card.value.toLocaleString('vi-VN')}
                 </div>
-                <div
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${card.colorClass}`}
-                >
-                  {card.icon}
-                </div>
+                <span className="text-[11px] text-[var(--app-text-muted)]">{card.label}</span>
               </div>
-            </Card>
-          </Col>
+              <div
+                className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${card.colorClass}`}
+              >
+                {card.icon}
+              </div>
+            </div>
+          </Card>
         ))}
-      </Row>
+      </div>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
@@ -359,7 +361,7 @@ export function AssistantReportsPage() {
               <Empty description="Chưa có dữ liệu theo tháng" />
             ) : (
               <div className="overflow-x-auto py-2">
-                <svg viewBox="0 0 520 220" className="w-full min-w-[360px]">
+                <svg viewBox="0 0 520 220" className="w-full min-w-[290px]">
                   {monthly.map((item, index) => {
                     const gap = 480 / monthly.length;
                     const x = 30 + gap * index + gap * 0.2;
@@ -426,6 +428,7 @@ export function AssistantReportsPage() {
               rowKey="status"
               loading={loading}
               pagination={false}
+              scroll={{ x: 320 }}
               columns={statusColumns}
               dataSource={data?.byStatus ?? []}
               locale={{ emptyText: <Empty description="Chưa có dữ liệu" /> }}

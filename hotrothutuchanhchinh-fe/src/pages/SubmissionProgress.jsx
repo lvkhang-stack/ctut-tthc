@@ -362,10 +362,12 @@ export default function SubmissionProgress({
                                             <div className="step-dot">
                                                 <i className={getStepDotIcon(step.state)}></i>
                                             </div>
-                                            <span className="step-label">{step.stepName}</span>
-                                            {showRoleSub && (
-                                                <span className="step-role-sub">{step.roleLabel}</span>
-                                            )}
+                                            <div className="step-text">
+                                                <span className="step-label">{step.stepName}</span>
+                                                {showRoleSub && (
+                                                    <span className="step-role-sub">{step.roleLabel}</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </React.Fragment>
                                 );
@@ -403,7 +405,7 @@ export default function SubmissionProgress({
                 </section>
 
                 <section className="detail-actions-row">
-                    <div className="actions-left" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    <div className="actions-left progress-actions-group">
                         {submission.trangThai === 'nhap' && submission.loaiDonId && (
                             <button
                                 type="button"
@@ -471,7 +473,7 @@ export default function SubmissionProgress({
                                 borderRadius: 8,
                                 border: '1px solid #cbd5e1',
                                 fontFamily: 'inherit',
-                                fontSize: '0.95rem',
+                                fontSize: '16px',
                                 resize: 'vertical',
                             }}
                         />

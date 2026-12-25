@@ -168,7 +168,7 @@ export function NotificationsPage() {
         size="small"
         className="border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl"
         extra={
-          <Space>
+          <Space wrap>
             <Button onClick={() => void load()} loading={loading}>
               Tải lại
             </Button>

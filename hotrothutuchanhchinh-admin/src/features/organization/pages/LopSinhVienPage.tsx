@@ -786,13 +786,16 @@ export function LopSinhVienPage() {
       <PageHeader title="Quản lý Lớp & Sinh viên" subtitle="Mặc định xem tất cả lớp trên hệ thống; chọn Khoa để lọc hoặc nhập thẳng danh sách sinh viên từ Excel" />
 
       <div className="p-4 bg-[var(--app-surface)] rounded-xl border border-[var(--app-border)]">
-        <Space wrap>
-
-        <Select placeholder="Tất cả các khoa" style={{ width: 280 }} allowClear value={khoaId} onChange={handleKhoaChange}
-
-          options={khoas.map((k) => ({ value: k._id, label: k.name }))} />
-
-      </Space>
+        <div className="flex flex-wrap gap-2">
+          <Select
+            placeholder="Tất cả các khoa"
+            className="w-full sm:w-[280px]"
+            allowClear
+            value={khoaId}
+            onChange={handleKhoaChange}
+            options={khoas.map((k) => ({ value: k._id, label: k.name }))}
+          />
+        </div>
       </div>
 
       <Tabs
@@ -978,10 +981,10 @@ export function LopSinhVienPage() {
                   </div>
                 }
               >
-                <Space wrap className="mb-3 w-full">
+                <div className="flex flex-wrap gap-2 mb-3 w-full">
                   <Select
                     placeholder="Tất cả các lớp"
-                    style={{ width: 260 }}
+                    className="w-full sm:w-[260px]"
                     allowClear
                     value={selectedLop?._id}
                     onChange={handleSelectLopById}
@@ -993,11 +996,11 @@ export function LopSinhVienPage() {
                   <Input
                     prefix={<SearchOutlined />}
                     placeholder="Tìm theo MSSV, họ tên, email..."
-                    style={{ width: 260 }}
+                    className="w-full sm:w-[260px]"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
-                </Space>
+                </div>
 
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
                   Bấm <strong>Nhập Excel</strong> trực tiếp (không cần chọn lớp trước nếu tệp đã có cột <strong>Khoa</strong> và <strong>Lớp</strong> — hệ thống sẽ tự tạo Lớp và tự tạo tài khoản sinh viên với mật khẩu mặc định <strong>Pmtthc@123</strong>). Hỗ trợ cả tệp mẫu gọn lẫn tệp xuất nguyên bản từ Phòng Đào tạo.

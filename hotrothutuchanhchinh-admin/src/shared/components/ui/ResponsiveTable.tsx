@@ -21,23 +21,28 @@ const isActionColumn = <T,>(col: TableColumnType<T>) => {
   );
 };
 
-/** Tự gắn ellipsis cho cột chữ; cột thao tác không cắt. */
+/** Tự gắn ellipsis cho cột chữ; cột thao tác không cắt và tự bỏ fixed trên màn hình nhỏ. */
 function normalizeColumns<T extends object>(
   columns: TableProps<T>['columns'],
+  isNarrow: boolean,
 ): TableProps<T>['columns'] {
   if (!columns) return columns;
   return columns.map((col) => {
     if (!col || !('title' in col)) return col;
     const c = col as TableColumnType<T>;
+    const normalizedFixed = isNarrow ? undefined : c.fixed;
     if (isActionColumn(c)) {
       return {
         ...c,
+        fixed: normalizedFixed,
         ellipsis: c.ellipsis ?? false,
         className: [c.className, 'app-table-actions-col'].filter(Boolean).join(' '),
       };
     }
-    if (c.ellipsis !== undefined) return c;
-    return { ...c, ellipsis: true };
+    if (c.ellipsis !== undefined) {
+      return normalizedFixed === c.fixed ? c : { ...c, fixed: normalizedFixed };
+    }
+    return { ...c, fixed: normalizedFixed, ellipsis: true };
   });
 }
 
@@ -45,15 +50,16 @@ export function ResponsiveTable<T extends object>({
   topScrollbar = true,
   ...props
 }: ResponsiveTableProps<T>) {
-  const { isMobile } = useBreakpoint();
+  const { screens, isMobile } = useBreakpoint();
+  const isNarrow = Object.values(screens).some(Boolean) && !screens.md;
   const topRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
 
-  const { scroll, size, className, pagination, columns, ...rest } = props;
+  const { scroll, size, className, pagination, columns, tableLayout, ...rest } = props;
 
-  const mergedColumns = normalizeColumns(columns);
+  const mergedColumns = normalizeColumns(columns, isNarrow);
 
   const mergedScroll =
     scroll === false
@@ -66,10 +72,10 @@ export function ResponsiveTable<T extends object>({
     pagination === false
       ? false
       : {
-          showSizeChanger: !isMobile,
           responsive: true,
           showLessItems: isMobile,
           ...pagination,
+          showSizeChanger: isNarrow ? false : (pagination?.showSizeChanger ?? !isMobile),
         };
 
   const getTableScroller = useCallback(() => {
@@ -155,7 +161,7 @@ export function ResponsiveTable<T extends object>({
           scroll={mergedScroll}
           pagination={mergedPagination}
           className={['app-responsive-table', className].filter(Boolean).join(' ')}
-          tableLayout="auto"
+          tableLayout={tableLayout ?? 'auto'}
         />
       </div>
     </div>

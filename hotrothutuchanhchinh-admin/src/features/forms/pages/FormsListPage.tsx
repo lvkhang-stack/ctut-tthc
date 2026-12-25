@@ -446,14 +446,7 @@ export function FormsListPage() {
       destroyOnClose
     >
       <div
-        style={{
-          position: 'relative',
-          height: '80vh',
-          width: '100%',
-          overflow: 'auto',
-          background: 'var(--app-bg)',
-          padding: '16px',
-        }}
+        className="relative h-[76dvh] sm:h-[80vh] w-full overflow-auto bg-[var(--app-bg)] p-2 sm:p-4"
       >
         {isPreviewGenerating && (
           <div
@@ -476,14 +469,7 @@ export function FormsListPage() {
         )}
         <div
           id="preview-container"
-          style={{
-            background: '#ffffff',
-            color: '#0f172a',
-            minHeight: '100%',
-            padding: '20px',
-            borderRadius: '8px',
-            border: '1px solid var(--app-border)',
-          }}
+          className="bg-white text-slate-900 min-h-full p-2 sm:p-5 rounded-lg border border-[var(--app-border)]"
         />
       </div>
     </Modal>
@@ -498,7 +484,7 @@ export function FormsListPage() {
             <Space size="middle" align="center" wrap>
               <Upload
                 {...uploadProps}
-                className="max-w-full [&_.ant-upload-list]:max-w-[320px] [&_.ant-upload-list-item-name]:truncate"
+                className="max-w-full [&_.ant-upload-list]:max-w-full sm:[&_.ant-upload-list]:max-w-[320px] [&_.ant-upload-list-item-name]:truncate"
               >
                 <Button icon={<ImportOutlined />}>Chọn file Word (.docx)</Button>
               </Upload>

@@ -1409,14 +1409,16 @@ export default function Detail({
                                                 }
                                             />
                                         </div>
-                                        <span className="step-label">
-                                            {step.stepName}
-                                        </span>
-                                        {step.roleLabel ? (
-                                            <span className="step-role-sub">
-                                                {step.roleLabel}
+                                        <div className="step-text">
+                                            <span className="step-label">
+                                                {step.stepName}
                                             </span>
-                                        ) : null}
+                                            {step.roleLabel ? (
+                                                <span className="step-role-sub">
+                                                    {step.roleLabel}
+                                                </span>
+                                            ) : null}
+                                        </div>
                                     </div>
                                 </React.Fragment>
                             ))}
@@ -1616,11 +1618,13 @@ export default function Detail({
                                                         <div
                                                             style={{
                                                                 display: 'inline-flex',
+                                                                flexWrap: 'wrap',
                                                                 padding: 3,
                                                                 borderRadius: 8,
                                                                 background: '#f1f5f9',
                                                                 border: '1px solid #e2e8f0',
                                                                 gap: 4,
+                                                                maxWidth: '100%',
                                                             }}
                                                         >
                                                             {Object.values(STEM_THPT_CURRICULA).map((cur) => {
@@ -1631,7 +1635,7 @@ export default function Detail({
                                                                         type="button"
                                                                         onClick={() => handleChangeStemCurriculum(cur.key)}
                                                                         style={{
-                                                                            padding: '4px 10px',
+                                                                            padding: '6px 10px',
                                                                             borderRadius: 6,
                                                                             border: 'none',
                                                                             cursor: 'pointer',
@@ -1652,7 +1656,7 @@ export default function Detail({
                                                     <div
                                                         style={{
                                                             display: 'grid',
-                                                            gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
+                                                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(155px, 100%), 1fr))',
                                                             gap: 10,
                                                         }}
                                                     >
@@ -1687,7 +1691,8 @@ export default function Detail({
                                                                                     type="button"
                                                                                     onClick={() => handleSelectThptRank(key, rank)}
                                                                                     style={{
-                                                                                        padding: '7px 8px',
+                                                                                        padding: '8px 10px',
+                                                                                        minHeight: 38,
                                                                                         borderRadius: 6,
                                                                                         border: `1.5px solid ${selected ? '#2563eb' : '#cbd5e1'}`,
                                                                                         background: selected ? '#eff6ff' : '#ffffff',
@@ -1759,7 +1764,7 @@ export default function Detail({
                                                     <div
                                                         style={{
                                                             display: 'grid',
-                                                            gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                                                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))',
                                                             gap: 10,
                                                         }}
                                                     >
@@ -1834,7 +1839,7 @@ export default function Detail({
                                     <div
                                         style={{
                                             display: 'grid',
-                                            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
                                             gap: 10,
                                         }}
                                     >
@@ -2628,9 +2633,10 @@ export default function Detail({
                                                 <div
                                                     style={{
                                                         display: 'flex',
+                                                        flexWrap: 'wrap',
                                                         alignItems: 'center',
-                                                        gap: 12,
-                                                        padding: 8,
+                                                        gap: 10,
+                                                        padding: 10,
                                                         background: '#fff',
                                                         borderRadius: 6,
                                                         border: '1px solid #e2e8f0',

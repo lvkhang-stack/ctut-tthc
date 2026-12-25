@@ -78,10 +78,10 @@ export default function Faq({ setCurrentPage }) {
                                     const isExpanded = expandedIndex === key;
                                     return (
                                         <div key={qIdx} className={`guide-procedure-card ${isExpanded ? 'expanded' : ''}`}>
-                                            <div className="guide-card-header" onClick={() => toggleQuestion(cat.originalIdx, qIdx)} style={{ padding: '20px 24px' }}>
-                                                <div className="guide-card-title-group" style={{ gap: '16px' }}>
+                                            <div className="guide-card-header faq-card-header" onClick={() => toggleQuestion(cat.originalIdx, qIdx)}>
+                                                <div className="guide-card-title-group" style={{ gap: '14px' }}>
                                                     <div className="faq-q-icon" style={{ fontSize: '1.1rem', fontWeight: 800, color: isExpanded ? 'var(--color-primary)' : 'var(--color-gray)' }}>Q</div>
-                                                    <h4 className="guide-card-title" style={{ fontSize: '1.05rem', margin: 0 }}>{item.q}</h4>
+                                                    <h4 className="guide-card-title" style={{ fontSize: '1.02rem', margin: 0 }}>{item.q}</h4>
                                                 </div>
                                                 <div className="guide-card-toggle-icon">
                                                     <i className={`fa-solid ${isExpanded ? 'fa-minus' : 'fa-plus'}`}></i>
@@ -89,10 +89,10 @@ export default function Faq({ setCurrentPage }) {
                                             </div>
 
                                             {isExpanded && (
-                                                <div className="guide-card-body" style={{ padding: '20px 24px', backgroundColor: '#f8fafc', borderTop: '1px solid var(--color-border)' }}>
-                                                    <div style={{ display: 'flex', gap: '16px' }}>
+                                                <div className="guide-card-body faq-card-body">
+                                                    <div style={{ display: 'flex', gap: '14px' }}>
                                                         <div className="faq-a-icon" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#10b981' }}>A</div>
-                                                        <p style={{ fontSize: '0.95rem', color: 'var(--color-dark)', lineHeight: 1.6, margin: 0 }}>{item.a}</p>
+                                                        <p style={{ fontSize: '0.95rem', color: 'var(--color-dark)', lineHeight: 1.6, margin: 0, overflowWrap: 'anywhere' }}>{item.a}</p>
                                                     </div>
                                                 </div>
                                             )}

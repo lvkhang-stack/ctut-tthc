@@ -93,33 +93,14 @@ export default function VerifyDocument({ token, onGoHome }) {
     }, [info?.valid, pdfUrl]);
 
     return (
-        <main className="main-container" style={{ maxWidth: 1020, margin: '96px auto 32px', padding: '0 16px' }}>
-            <div
-                style={{
-                    background: '#ffffff',
-                    borderRadius: 16,
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 4px 20px rgba(15, 23, 42, 0.06)',
-                    overflow: 'hidden',
-                }}
-            >
-                <div
-                    style={{
-                        background: 'linear-gradient(135deg, #0f3a7d 0%, #1d5bbf 100%)',
-                        color: '#ffffff',
-                        padding: '20px 24px',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                    }}
-                >
-                    <div>
+        <main className="main-container verify-main">
+            <div className="verify-card">
+                <div className="verify-header">
+                    <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', opacity: 0.85 }}>
                             Trường Đại học Kỹ thuật - Công nghệ Cần Thơ
                         </div>
-                        <h1 style={{ margin: '4px 0 0', fontSize: 21, fontWeight: 700, color: '#ffffff' }}>
+                        <h1 className="verify-title">
                             Xác thực văn bản điện tử ký số
                         </h1>
                     </div>
@@ -127,23 +108,14 @@ export default function VerifyDocument({ token, onGoHome }) {
                         <button
                             type="button"
                             onClick={onGoHome}
-                            style={{
-                                background: 'rgba(255,255,255,0.16)',
-                                color: '#ffffff',
-                                border: '1px solid rgba(255,255,255,0.32)',
-                                borderRadius: 8,
-                                padding: '8px 14px',
-                                cursor: 'pointer',
-                                fontWeight: 600,
-                                fontSize: 13,
-                            }}
+                            className="verify-home-btn"
                         >
                             Về Cổng dịch vụ sinh viên
                         </button>
                     )}
                 </div>
 
-                <div style={{ padding: 24 }}>
+                <div className="verify-body">
                     {loading && (
                         <div style={{ textAlign: 'center', padding: '48px 16px', color: '#475569' }}>
                             <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: 26, marginBottom: 12, color: '#1d5bbf' }} />
@@ -175,32 +147,26 @@ export default function VerifyDocument({ token, onGoHome }) {
                     {!loading && info && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                             <div
+                                className="verify-status-banner"
                                 style={{
                                     background: info.valid ? '#f0fdf4' : '#fff7ed',
                                     border: `1px solid ${info.valid ? '#86efac' : '#fdba74'}`,
                                     color: info.valid ? '#166534' : '#9a3412',
-                                    borderRadius: 12,
-                                    padding: '16px 20px',
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: 12,
                                 }}
                             >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minWidth: 0, flex: '1 1 260px' }}>
                                     <i
                                         className={info.valid ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'}
-                                        style={{ fontSize: 24 }}
+                                        style={{ fontSize: 22, flexShrink: 0, marginTop: 2 }}
                                     />
-                                    <div>
-                                        <div style={{ fontWeight: 700, fontSize: 16 }}>
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 15.5, lineHeight: 1.4 }}>
                                             {info.valid
                                                 ? 'Văn bản hợp lệ — Do Trường Đại học Kỹ thuật - Công nghệ Cần Thơ ban hành'
                                                 : 'Văn bản chưa ban hành hoàn tất hoặc đã bị hủy'}
                                         </div>
                                         {info.documentNumber && (
-                                            <div style={{ fontSize: 14, marginTop: 2 }}>
+                                            <div style={{ fontSize: 14, marginTop: 4, wordBreak: 'break-word' }}>
                                                 Số văn bản: <strong style={{ fontFamily: 'monospace', fontSize: 15 }}>{info.documentNumber}</strong>
                                             </div>
                                         )}
@@ -213,18 +179,7 @@ export default function VerifyDocument({ token, onGoHome }) {
                                         download
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: 8,
-                                            background: '#15803d',
-                                            color: '#ffffff',
-                                            padding: '10px 16px',
-                                            borderRadius: 8,
-                                            fontWeight: 600,
-                                            fontSize: 14,
-                                            textDecoration: 'none',
-                                        }}
+                                        className="verify-download-btn"
                                     >
                                         <i className="fa-solid fa-download" />
                                         Tải bản PDF ký số gốc
@@ -232,18 +187,7 @@ export default function VerifyDocument({ token, onGoHome }) {
                                 )}
                             </div>
 
-                            <div
-                                style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                                    gap: 12,
-                                    background: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: 12,
-                                    padding: 16,
-                                    fontSize: 14,
-                                }}
-                            >
+                            <div className="verify-info-grid">
                                 <div>
                                     <span style={{ color: '#64748b' }}>Loại văn bản:</span>
                                     <div style={{ fontWeight: 600, color: '#0f172a', marginTop: 2 }}>{info.formName}</div>
@@ -299,12 +243,13 @@ export default function VerifyDocument({ token, onGoHome }) {
                                                     fontSize: 13.5,
                                                 }}
                                             >
-                                                <div>
-                                                    <strong style={{ color: '#0f172a' }}>{sig.fullName}</strong>
-                                                    {sig.roleLabel ? ` — ${sig.roleLabel}` : ''}
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
+                                                    <span>
+                                                        <strong style={{ color: '#0f172a' }}>{sig.fullName}</strong>
+                                                        {sig.roleLabel ? ` — ${sig.roleLabel}` : ''}
+                                                    </span>
                                                     <span
                                                         style={{
-                                                            marginLeft: 8,
                                                             padding: '2px 8px',
                                                             borderRadius: 999,
                                                             background: '#dbeafe',

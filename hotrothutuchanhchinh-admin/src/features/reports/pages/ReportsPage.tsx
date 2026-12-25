@@ -371,6 +371,7 @@ export function ReportsPage() {
                 size="small"
                 rowKey="status"
                 pagination={false}
+                scroll={{ x: 320 }}
                 columns={statusColumns}
                 dataSource={data?.byStatus ?? []}
                 locale={{ emptyText: <Empty description="Chưa có dữ liệu" /> }}

@@ -445,11 +445,11 @@
     }
 
     .student-sign-minimized-tab {
-        right: 12px;
-        bottom: calc(72px + env(safe-area-inset-bottom));
+        right: 84px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
         left: 12px;
         justify-content: center;
-        padding: 12px 16px;
+        padding: 12px 14px;
     }
 }
 

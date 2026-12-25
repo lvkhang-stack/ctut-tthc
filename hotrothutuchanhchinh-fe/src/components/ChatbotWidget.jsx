@@ -9,10 +9,13 @@ const DRAG_THRESHOLD = 6;
 
 const HEADER_SAFE_TOP = 84;
 
-const defaultFabPos = () => ({
-    left: Math.max(12, window.innerWidth - FAB_SIZE - 22),
-    top: Math.max(HEADER_SAFE_TOP, window.innerHeight - FAB_SIZE - 148),
-});
+const defaultFabPos = () => {
+    const isMobile = window.innerWidth <= 640;
+    return {
+        left: Math.max(12, window.innerWidth - FAB_SIZE - (isMobile ? 16 : 22)),
+        top: Math.max(HEADER_SAFE_TOP, window.innerHeight - FAB_SIZE - (isMobile ? 20 : 148)),
+    };
+};
 
 const clampPos = (left, top) => {
     const maxLeft = Math.max(8, window.innerWidth - FAB_SIZE - 8);

@@ -378,7 +378,7 @@ export function PendingApprovalsPage() {
                 setSelectedRowKeys([]);
                 updateSearchParams(filterQuery, value);
               }}
-              style={{ minWidth: 220 }}
+              className="w-full sm:w-[220px]"
               showSearch
               optionFilterProp="label"
             />
@@ -392,7 +392,7 @@ export function PendingApprovalsPage() {
                 setFilterQuery(value);
                 updateSearchParams(value, formFilter);
               }}
-              style={{ maxWidth: 320 }}
+              className="w-full sm:w-[300px]"
             />
             {(filterQuery.trim() || formFilter) && (
               <Button
@@ -417,7 +417,7 @@ export function PendingApprovalsPage() {
           </div>
 
           {selectedTasks.length > 0 && (
-            <Space wrap className="p-3 rounded-md border border-[var(--app-border)] bg-[var(--app-accent-soft)]">
+            <Space wrap className="w-full p-3 rounded-md border border-[var(--app-border)] bg-[var(--app-accent-soft)]">
               <span className="font-medium">Đã chọn {selectedTasks.length} hồ sơ</span>
               {selectedTasks.some((task) => !task.requiresSignature) && (
                 <Button icon={<CheckOutlined />} type="primary" onClick={() => openBulk('approve')}>

@@ -730,18 +730,24 @@ export function AccountSettingsPage() {
                 <span className="font-medium">Tích hợp VNPT SmartCA</span>
               </div>
 
-              <Space.Compact style={{ width: '100%', maxWidth: 420 }} className="mb-3">
+              <div className="flex flex-col sm:flex-row gap-2 w-full max-w-[420px] mb-3">
                 <Input
                   placeholder="CCCD hoặc MST thuê bao SmartCA"
                   value={smartCaInput}
                   onChange={(e) => setSmartCaInput(e.target.value.replace(/[^\d]/g, '').slice(0, 13))}
                   maxLength={13}
                   disabled={linkingSmartCa}
+                  className="flex-1"
                 />
-                <Button type="primary" loading={linkingSmartCa} onClick={() => void handleVerifySmartCa()}>
+                <Button
+                  type="primary"
+                  loading={linkingSmartCa}
+                  onClick={() => void handleVerifySmartCa()}
+                  className="w-full sm:w-auto shrink-0"
+                >
                   Kiểm tra &amp; lưu
                 </Button>
-              </Space.Compact>
+              </div>
 
               {user?.smartCaUserId ? (
                 <Alert

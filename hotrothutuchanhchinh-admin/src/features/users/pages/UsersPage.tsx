@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { UserTable } from '../components/UserTable';
 import { UserFormModal } from '../components/UserFormModal';
-import { Input, Button, Select, Space, message, Modal, Descriptions, Badge, Tag, Avatar } from 'antd';
+import { Input, Button, Select, message, Modal, Descriptions, Badge, Tag, Avatar } from 'antd';
 import { 
   UserAddOutlined, 
   SearchOutlined, 
@@ -192,13 +192,13 @@ export function UsersPage() {
           />
         </div>
 
-        <Space size="middle" className="w-full md:w-auto justify-end flex-wrap gap-2">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs text-[var(--app-text-muted)] font-semibold hidden sm:inline">Vai trò:</span>
+        <div className="w-full md:w-auto flex flex-wrap items-center justify-start md:justify-end gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs text-[var(--app-text-muted)] font-semibold hidden sm:inline shrink-0">Vai trò:</span>
             <Select
               value={selectedRole}
               onChange={(val) => setSelectedRole(val)}
-              className="w-56 h-10"
+              className="w-full sm:w-56 h-10"
               options={[
                 { value: 'all', label: 'Tất cả vai trò' },
                 ...USER_ROLE_OPTIONS,
@@ -206,12 +206,12 @@ export function UsersPage() {
             />
           </div>
 
-          <div className="flex items-center space-x-2">
-            <span className="text-xs text-[var(--app-text-muted)] font-semibold hidden sm:inline">Trạng thái:</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs text-[var(--app-text-muted)] font-semibold hidden sm:inline shrink-0">Trạng thái:</span>
             <Select
               value={selectedStatus}
               onChange={(val) => setSelectedStatus(val)}
-              className="w-36 h-10"
+              className="w-full sm:w-36 h-10"
               options={[
                 { value: 'all', label: 'Tất cả trạng thái' },
                 { value: 'active', label: 'Hoạt động' },
@@ -219,7 +219,7 @@ export function UsersPage() {
               ]}
             />
           </div>
-        </Space>
+        </div>
       </div>
 
       <UserTable
@@ -262,16 +262,16 @@ export function UsersPage() {
       >
         {viewingUser && (
           <div className="pt-4 space-y-6">
-            <div className="flex items-center space-x-4 bg-[var(--app-bg)] p-4 rounded-xl border border-[var(--app-border)]">
+            <div className="flex items-center gap-4 bg-[var(--app-bg)] p-4 rounded-xl border border-[var(--app-border)]">
               <Avatar 
-                size={64} 
-                className="bg-[var(--app-accent)] text-white font-semibold text-xl"
+                size={56} 
+                className="bg-[var(--app-accent)] text-white font-semibold text-xl shrink-0"
               >
                 {viewingUser.fullName.charAt(0).toUpperCase()}
               </Avatar>
-              <div className="space-y-1">
-                <h4 className="text-base font-semibold text-[var(--app-text)]">{viewingUser.fullName}</h4>
-                <div className="flex items-center space-x-2">
+              <div className="space-y-1 min-w-0 flex-1">
+                <h4 className="text-base font-semibold text-[var(--app-text)] app-break-words">{viewingUser.fullName}</h4>
+                <div className="flex flex-wrap items-center gap-2">
                   <Tag color={getRoleTagColor(viewingUser.role)} className="rounded-md px-2 py-0.5 border-none font-semibold text-[10px]">
                     {ROLE_LABELS[viewingUser.role]}
                   </Tag>

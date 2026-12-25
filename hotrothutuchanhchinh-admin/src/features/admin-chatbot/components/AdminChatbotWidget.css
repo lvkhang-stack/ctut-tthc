@@ -257,9 +257,9 @@
   .admin-chatbot-panel {
     width: calc(100vw - 16px) !important;
     left: 8px !important;
-    top: 68px !important;
-    height: calc(100dvh - 80px) !important;
-    max-height: calc(100dvh - 80px) !important;
+    top: 60px !important;
+    height: calc(100dvh - 68px) !important;
+    max-height: calc(100dvh - 68px) !important;
   }
 
   .admin-chatbot-input-row input {

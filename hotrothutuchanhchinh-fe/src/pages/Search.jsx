@@ -489,6 +489,77 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         </table>
                     </div>
 
+                    {/* Mobile card list (<= 768px) */}
+                    <div className="search-mobile-cards">
+                        {loading ? (
+                            <div className="search-mobile-loading">
+                                <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }}></i>
+                                Đang tải danh sách hồ sơ...
+                            </div>
+                        ) : (
+                            pagedForms.map((form) => (
+                                <div
+                                    key={form.id}
+                                    className="search-mobile-card"
+                                    onClick={() => handleViewProgress(form)}
+                                >
+                                    <div className="search-mobile-card-top">
+                                        <div style={{ minWidth: 0 }}>
+                                            <div className="search-mobile-code">{form.shortCode}</div>
+                                            {form.documentNumber && (
+                                                <div className="search-mobile-docno">Số: {form.documentNumber}</div>
+                                            )}
+                                        </div>
+                                        <span className={`status-badge-pill ${getStatusClass(form.trangThai, form.status)}`}>
+                                            {form.status}
+                                        </span>
+                                    </div>
+                                    <div className="search-mobile-type">{form.type}</div>
+                                    <div className="search-mobile-meta">
+                                        <span>
+                                            <i className="fa-regular fa-clock"></i> {form.dateDisplay}
+                                        </span>
+                                        {form.currentStepName && (
+                                            <span>
+                                                <i className="fa-solid fa-list-check"></i> {form.currentStepName}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div
+                                        className="search-mobile-actions"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <button
+                                            type="button"
+                                            className="search-action-btn"
+                                            onClick={() => handleViewProgress(form)}
+                                        >
+                                            <i className="fa-solid fa-route"></i> Tiến độ
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="search-action-btn"
+                                            disabled={viewingId === form.id || !form.fileUrl}
+                                            onClick={(e) => handleViewFile(form, e)}
+                                        >
+                                            <i className={`fa-solid ${viewingId === form.id ? 'fa-spinner fa-spin' : 'fa-eye'}`}></i>{' '}
+                                            {viewingId === form.id ? 'Đang mở...' : 'Xem PDF'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="search-action-btn"
+                                            disabled={downloadingId === form.id || !form.fileUrl}
+                                            onClick={(e) => handleDownloadFile(form, e)}
+                                        >
+                                            <i className={`fa-solid ${downloadingId === form.id ? 'fa-spinner fa-spin' : 'fa-download'}`}></i>{' '}
+                                            {downloadingId === form.id ? 'Đang tải...' : 'Tải'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+
                     {!loading && filteredForms.length === 0 && !errorMessage && (
                         <div id="noResultsMessage" className="no-results-alert">
                             <i className="fa-regular fa-folder-open empty-icon"></i>

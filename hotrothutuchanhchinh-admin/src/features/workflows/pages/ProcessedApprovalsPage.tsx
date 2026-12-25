@@ -682,20 +682,22 @@ export function ProcessedApprovalsPage() {
       />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <Segmented
-            value={actionFilter}
-            onChange={(val) => {
-              const next = val as ProcessedActionFilter;
-              setActionFilter(next);
-              syncParams(next, searchText, formFilter);
-            }}
-            options={[
-              { label: 'Tất cả', value: 'all' },
-              { label: 'Đã ký / duyệt', value: 'approved' },
-              { label: 'Từ chối / trả về', value: 'rejected' },
-            ]}
-          />
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="w-full sm:w-auto max-w-full overflow-x-auto">
+            <Segmented
+              value={actionFilter}
+              onChange={(val) => {
+                const next = val as ProcessedActionFilter;
+                setActionFilter(next);
+                syncParams(next, searchText, formFilter);
+              }}
+              options={[
+                { label: 'Tất cả', value: 'all' },
+                { label: 'Đã ký / duyệt', value: 'approved' },
+                { label: 'Từ chối / trả về', value: 'rejected' },
+              ]}
+            />
+          </div>
           <Select
             allowClear
             placeholder="Lọc loại đơn"
@@ -705,7 +707,7 @@ export function ProcessedApprovalsPage() {
               setFormFilter(val);
               syncParams(actionFilter, searchText, val);
             }}
-            style={{ minWidth: 200 }}
+            className="w-full sm:w-[210px]"
             showSearch
             optionFilterProp="label"
           />
@@ -719,7 +721,7 @@ export function ProcessedApprovalsPage() {
               setSearchText(val);
               syncParams(actionFilter, val, formFilter);
             }}
-            className="sm:max-w-xs"
+            className="w-full sm:max-w-xs"
           />
           {(searchText.trim() || formFilter || actionFilter !== 'all') && (
             <Button
@@ -739,7 +741,7 @@ export function ProcessedApprovalsPage() {
           </Button>
         </div>
         {selectedSubmissionIds.length > 0 && (
-          <Space>
+          <Space wrap className="w-full md:w-auto">
             <Button
               type="primary"
               icon={<DownloadOutlined />}
@@ -786,14 +788,14 @@ export function ProcessedApprovalsPage() {
         }
         footer={
           viewingBatch ? (
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-[var(--app-text-muted)]">
                 Thời gian xử lý:{' '}
                 {viewingBatch.myActionAt
                   ? new Date(viewingBatch.myActionAt).toLocaleString('vi-VN')
                   : '—'}
               </span>
-              <Space>
+              <Space wrap className="w-full sm:w-auto justify-end">
                 <Button onClick={() => setViewingBatch(null)}>Đóng</Button>
                 <Button
                   type="primary"

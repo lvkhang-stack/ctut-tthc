@@ -36,7 +36,7 @@ export function Header() {
     {
       key: 'profile-info',
       label: (
-        <div className="px-2 py-1.5 min-w-[200px] leading-tight">
+        <div className="px-2 py-1.5 min-w-[180px] max-w-[min(260px,calc(100vw-48px))] app-break-words leading-tight">
           <div className="font-semibold text-[var(--app-text)] leading-tight">{user?.fullName ?? 'Người dùng'}</div>
           {user?.email && (
             <div className="text-xs text-[var(--app-text-muted)] mt-0.5 leading-tight">{user.email}</div>

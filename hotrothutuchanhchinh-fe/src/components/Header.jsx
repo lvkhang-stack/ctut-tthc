@@ -253,7 +253,7 @@ export default function Header({
                 <div className="header-controls" id="controls_6_417">
                     <div className="btn-group" id="btn_group_6_427">
                         {studentId ? (
-                                    <div className="header-user-section" style={{ display: 'flex', alignItems: 'center', gap: '16px', position: 'relative' }}>
+                                    <div className="header-user-section">
                                         {/* Notifications bell */}
                                         <div className="notifications-container" onClick={(e) => e.stopPropagation()}>
                                             <button className="bell-btn" onClick={toggleBell} aria-label="Thông báo" title="Thông báo">

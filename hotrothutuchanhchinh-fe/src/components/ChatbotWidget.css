@@ -265,10 +265,20 @@
     .chatbot-panel {
         width: calc(100vw - 16px) !important;
         left: 8px !important;
-        top: 84px !important;
-        height: calc(100dvh - 156px) !important;
-        max-height: calc(100dvh - 156px) !important;
+        top: 76px !important;
+        bottom: max(10px, env(safe-area-inset-bottom)) !important;
+        height: auto !important;
+        max-height: calc(100dvh - 86px) !important;
         border-radius: 14px;
+    }
+
+    .chatbot-close {
+        width: 40px;
+        height: 40px;
+    }
+
+    .chatbot-input-row {
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
     }
 
     .chatbot-input-row input {

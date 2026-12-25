@@ -13,7 +13,7 @@ export function Sidebar() {
       width={260}
       breakpoint="lg"
       collapsedWidth={0}
-      className="admin-sidebar !hidden lg:!block border-r border-[var(--app-border)] transition-colors duration-250"
+      className="admin-sidebar border-r border-[var(--app-border)] transition-colors duration-250"
     >
       <SidebarNav className="h-full min-h-0" />
     </Sider>

@@ -64,7 +64,7 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
 
             {/* Bug Report Form */}
             <div className="guide-main-content">
-                <div className="guide-features-section" style={{ padding: '32px' }}>
+                <div className="guide-features-section legal-doc-card">
                     <form onSubmit={handleFormSubmit} className="bug-report-form">
                         <div className="profile-form-grid" style={{ marginBottom: '24px' }}>
                             {/* Left Column: Contact info */}
@@ -151,7 +151,7 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
                             </div>
                         </div>
 
-                        <div className="bug-form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px', borderTop: '1px solid var(--color-border)', paddingTop: '24px' }}>
+                        <div className="bug-form-actions">
                             <button 
                                 type="button" 
                                 className="btn btn-secondary"
@@ -162,7 +162,7 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
                             <button 
                                 type="submit" 
                                 className="btn btn-primary"
-                                style={{ background: '#dc2626', borderColor: '#dc2626', minWidth: '170px' }}
+                                style={{ background: '#dc2626', borderColor: '#dc2626' }}
                             >
                                 <i className="fa-solid fa-envelope"></i> Mở email gửi báo lỗi
                             </button>

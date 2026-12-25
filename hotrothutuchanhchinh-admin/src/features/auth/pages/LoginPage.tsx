@@ -78,7 +78,7 @@ export function LoginPage() {
         </div>
       </div>
 
-      <div className="col-span-1 lg:col-span-5 xl:col-span-4 flex items-center justify-center p-5 sm:p-8 bg-[var(--app-surface)] relative transition-colors duration-250 min-h-screen">
+      <div className="col-span-1 lg:col-span-5 xl:col-span-4 flex items-center justify-center p-5 pt-16 sm:p-8 bg-[var(--app-surface)] relative transition-colors duration-250 min-h-[100dvh]">
         <div className="absolute top-4 right-4 z-20">
           <ThemeToggle />
         </div>

@@ -45,6 +45,7 @@ export function SignaturePlacer({
   onChange,
 }: SignaturePlacerProps) {
   const isInitial = signatureType === 'initial';
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
@@ -53,6 +54,7 @@ export function SignaturePlacer({
   const [error, setError] = useState('');
   const [numPages, setNumPages] = useState(0);
   const [pageNum, setPageNum] = useState(1);
+  const [canvasTargetWidth, setCanvasTargetWidth] = useState(CANVAS_WIDTH);
   const [display, setDisplay] = useState({ w: CANVAS_WIDTH, h: 0 });
   const [box, setBox] = useState<BoxRatios>(isInitial ? INITIAL_BOX : DEFAULT_BOX);
   const [imageBroken, setImageBroken] = useState(false);
@@ -152,6 +154,20 @@ export function SignaturePlacer({
     };
   }, [fileUrl]);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const updateWidth = () => {
+      const next = Math.max(240, Math.min(CANVAS_WIDTH, Math.floor(el.clientWidth - 16)));
+      setCanvasTargetWidth((prev) => (Math.abs(prev - next) >= 4 ? next : prev));
+    };
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const renderPage = useCallback(async () => {
     const doc = pdfRef.current;
     const canvas = canvasRef.current;
@@ -167,7 +183,7 @@ export function SignaturePlacer({
     try {
       const page = await doc.getPage(pageNum);
       const baseViewport = page.getViewport({ scale: 1 });
-      const scale = CANVAS_WIDTH / baseViewport.width;
+      const scale = canvasTargetWidth / baseViewport.width;
       const viewport = page.getViewport({ scale });
       const outputScale = window.devicePixelRatio || 1;
       const ctx = canvas.getContext('2d');
@@ -189,7 +205,7 @@ export function SignaturePlacer({
       // eslint-disable-next-line no-console
       console.error('render page error', err);
     }
-  }, [pageNum]);
+  }, [pageNum, canvasTargetWidth]);
 
   useEffect(() => {
     if (!loading && numPages > 0) {
@@ -269,7 +285,7 @@ export function SignaturePlacer({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <Typography.Text type="secondary" className="text-xs">
           Kéo để di chuyển, kéo góc phải-dưới để đổi kích thước khung chữ ký.
         </Typography.Text>
@@ -295,10 +311,13 @@ export function SignaturePlacer({
       </div>
 
       <Spin spinning={loading}>
-        <div className="flex justify-center bg-[var(--app-bg)] rounded-md p-2 overflow-auto max-h-[420px]">
+        <div
+          ref={containerRef}
+          className="block bg-[var(--app-bg)] rounded-md p-2 overflow-auto max-h-[60dvh] sm:max-h-[420px]"
+        >
           <div
             ref={overlayRef}
-            className="relative shadow-sm"
+            className="relative mx-auto shadow-sm"
             style={{ width: display.w, height: display.h }}
           >
             <canvas ref={canvasRef} className="block" />
@@ -391,8 +410,8 @@ export function SignaturePlacer({
 
               <div
                 onPointerDown={onPointerDown('resize')}
-                className="absolute right-0 bottom-0 w-3 h-3 bg-slate-500 cursor-nwse-resize touch-none"
-                style={{ transform: 'translate(30%, 30%)' }}
+                className="absolute right-0 bottom-0 w-5 h-5 sm:w-3.5 sm:h-3.5 bg-slate-500/90 rounded-sm cursor-nwse-resize touch-none"
+                style={{ transform: 'translate(25%, 25%)' }}
               />
             </div>
           </div>

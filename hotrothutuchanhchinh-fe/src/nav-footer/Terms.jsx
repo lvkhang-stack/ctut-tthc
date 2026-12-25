@@ -31,10 +31,10 @@ export default function Terms({ setCurrentPage }) {
 
             {/* Terms content */}
             <div className="guide-main-content">
-                <div className="guide-features-section" style={{ padding: '40px', lineHeight: '1.7', color: 'var(--color-dark)' }}>
+                <div className="guide-features-section legal-doc-card" style={{ lineHeight: '1.7', color: 'var(--color-dark)' }}>
                     
                     {/* Legal Bases */}
-                    <div style={{ marginBottom: '32px', backgroundColor: '#f8fafc', padding: '24px', borderRadius: 'var(--border-radius-md)', border: '1px solid var(--color-border)' }}>
+                    <div className="legal-bases-box">
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <i className="fa-solid fa-building-shield" style={{ color: 'var(--color-primary)' }}></i> {legalBases.title}
                         </h3>

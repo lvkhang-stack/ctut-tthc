@@ -58,7 +58,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--app-bg)] transition-colors duration-300">
+    <div className="relative min-h-[100dvh] flex items-center justify-center p-4 pt-16 sm:pt-4 bg-[var(--app-bg)] transition-colors duration-300">
       <div className="absolute top-4 right-4 z-20">
         <ThemeToggle />
       </div>

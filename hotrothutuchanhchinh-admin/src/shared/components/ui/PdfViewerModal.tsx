@@ -111,7 +111,7 @@ export function PdfViewerModal({
           <span className="text-xs text-[var(--app-text-muted)]">
             {loading ? 'Đang tải dữ liệu tài liệu...' : objectUrl ? 'Sẵn sàng xem và tải xuống' : ''}
           </span>
-          <Space>
+          <Space wrap className="w-full sm:w-auto justify-end">
             {objectUrl && (
               <>
                 <Button icon={<ExportOutlined />} onClick={handleOpenNewTab}>
@@ -133,13 +133,13 @@ export function PdfViewerModal({
       }
     >
       {loading ? (
-        <div className="h-[68vh] flex flex-col items-center justify-center gap-3 text-[var(--app-text-muted)]">
+        <div className="h-[60vh] sm:h-[68vh] flex flex-col items-center justify-center gap-3 text-[var(--app-text-muted)]">
           <Spin size="large" />
           <span className="text-sm">Đang tải tệp tài liệu, vui lòng chờ...</span>
         </div>
       ) : objectUrl ? (
         isImage ? (
-          <div className="max-h-[70vh] max-h-[calc(100dvh-180px)] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-4">
+          <div className="max-h-[calc(100dvh-180px)] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-3 sm:p-4">
             <img
               src={objectUrl}
               alt={title}
@@ -147,11 +147,16 @@ export function PdfViewerModal({
             />
           </div>
         ) : (
-          <iframe
-            src={objectUrl}
-            title={title}
-            className="w-full h-[70vh] max-h-[calc(100dvh-180px)] border border-[var(--app-border)] rounded-lg bg-white"
-          />
+          <div className="space-y-2">
+            <div className="sm:hidden text-xs text-[var(--app-text-muted)] bg-[var(--app-bg)] border border-[var(--app-border)] rounded-md px-3 py-2">
+              Nếu trình duyệt điện thoại không cuộn hết trang PDF, hãy bấm <strong>Mở tab mới</strong> hoặc <strong>Tải xuống</strong> bên dưới.
+            </div>
+            <iframe
+              src={objectUrl}
+              title={title}
+              className="w-full h-[62dvh] sm:h-[70vh] max-h-[calc(100dvh-190px)] border border-[var(--app-border)] rounded-lg bg-white"
+            />
+          </div>
         )
       ) : (
         <div className="py-12 text-center text-[var(--app-text-muted)]">

@@ -322,6 +322,10 @@ html.dark .ant-descriptions-item-content {
   word-break: break-word;
 }
 
+.ant-modal {
+  max-width: calc(100vw - 24px) !important;
+}
+
 .ant-modal-body {
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -341,6 +345,91 @@ html.dark .ant-descriptions-item-content {
   .ant-modal {
     max-width: calc(100vw - 16px) !important;
     margin: 8px auto !important;
+  }
+
+  .ant-modal-content {
+    padding: 14px 16px !important;
+  }
+
+  .ant-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .ant-modal-footer > .ant-btn + .ant-btn {
+    margin-inline-start: 0 !important;
+  }
+
+  .ant-card-head {
+    min-height: auto !important;
+    padding: 10px 12px !important;
+  }
+
+  .ant-card-head-wrapper {
+    flex-wrap: wrap !important;
+    gap: 8px;
+    align-items: flex-start !important;
+  }
+
+  .ant-card-head-title {
+    white-space: normal !important;
+    padding: 2px 0 !important;
+    flex: 1 1 100%;
+  }
+
+  .ant-card-extra {
+    margin-inline-start: 0 !important;
+    padding: 2px 0 !important;
+    max-width: 100%;
+  }
+
+  .ant-card-body {
+    padding: 12px !important;
+  }
+
+  .ant-picker-dropdown {
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  .ant-picker-dropdown .ant-picker-panels {
+    flex-direction: column !important;
+  }
+
+  .ant-cascader-dropdown {
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  .ant-cascader-menus {
+    overflow-x: auto !important;
+    max-width: 100%;
+  }
+
+  .ant-list-item-action {
+    margin-inline-start: 0 !important;
+    margin-top: 6px !important;
+  }
+
+  .ant-result-extra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .ant-result-extra > * {
+    margin-inline-end: 0 !important;
+  }
+
+  .ant-descriptions-bordered .ant-descriptions-item-label {
+    width: 38%;
+    white-space: normal !important;
+    padding: 6px 8px !important;
+  }
+
+  .ant-descriptions-bordered .ant-descriptions-item-content {
+    padding: 6px 8px !important;
   }
 
   .ant-drawer-content-wrapper {

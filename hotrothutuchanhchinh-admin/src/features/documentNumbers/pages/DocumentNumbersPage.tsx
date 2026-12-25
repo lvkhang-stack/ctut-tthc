@@ -365,7 +365,7 @@ export function DocumentNumbersPage() {
               setPage(1);
             }}
             options={years.map((y) => ({ value: y, label: `Năm ${y}` }))}
-            className="w-[140px]"
+            className="w-full sm:w-[140px]"
           />
           <Select
             allowClear
@@ -376,7 +376,7 @@ export function DocumentNumbersPage() {
               setPage(1);
             }}
             options={codes.map((c) => ({ value: c, label: c }))}
-            className="w-[150px]"
+            className="w-full sm:w-[150px]"
           />
           {(search.trim() || selectedYear !== undefined || selectedCode !== undefined) && (
             <Button
@@ -392,7 +392,7 @@ export function DocumentNumbersPage() {
               Xóa lọc
             </Button>
           )}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-2">
             <Button icon={<DownloadOutlined />} onClick={handleExportCsv} disabled={!rows.length}>
               Xuất CSV
             </Button>

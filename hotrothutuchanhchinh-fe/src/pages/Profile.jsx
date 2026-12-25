@@ -359,7 +359,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                         </p>
                         {googleEmail ? (
                             <div style={{ padding: 14, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-                                <p style={{ margin: '0 0 10px', color: '#166534', fontWeight: 600 }}>
+                                <p style={{ margin: '0 0 10px', color: '#166534', fontWeight: 600, overflowWrap: 'anywhere' }}>
                                     <i className="fa-solid fa-circle-check" style={{ marginRight: 6 }} />
                                     Đã liên kết: {googleEmail}
                                 </p>
@@ -374,7 +374,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 </button>
                             </div>
                         ) : GOOGLE_CLIENT_ID ? (
-                            <div>
+                            <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
                                 <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
                                     <GoogleLogin
                                         onSuccess={handleLinkGoogle}
@@ -406,7 +406,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                         Đã liên kết VNPT SmartCA: {smartCaId}
                                     </p>
                                     {smartCaCertSubject && (
-                                        <p style={{ margin: '0 0 10px', fontSize: '0.83rem', color: '#15803d' }}>
+                                        <p style={{ margin: '0 0 10px', fontSize: '0.83rem', color: '#15803d', overflowWrap: 'anywhere' }}>
                                             Chứng thư: {smartCaCertSubject}
                                         </p>
                                     )}
@@ -421,12 +421,11 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                     </button>
                                 </div>
                             ) : (
-                                <form onSubmit={handleLinkSmartCa} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                                <form onSubmit={handleLinkSmartCa} className="profile-smartca-form">
                                     <input
                                         type="text"
                                         inputMode="numeric"
                                         className="form-control"
-                                        style={{ maxWidth: 280 }}
                                         placeholder="Nhập số CCCD / MST (9–13 số)"
                                         value={smartCaInput}
                                         maxLength={13}
@@ -519,7 +518,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                     <div className="profile-form-grid-3">
                         <ReadField label="Họ tên cha" value={profile.hoTenCha} />
                         <ReadField label="Họ tên mẹ" value={profile.hoTenMe} />
-                        <div />
+                        <div className="profile-grid-spacer" />
                         <ReadField label="Năm sinh (cha)" value={profile.namSinhCha} />
                         <ReadField label="Nghề nghiệp (cha)" value={profile.ngheNgiepCha} />
                         <ReadField label="SĐT cha" value={profile.sdtCha} />
