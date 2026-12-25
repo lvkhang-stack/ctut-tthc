@@ -82,7 +82,7 @@ describe('Official CTUT Word templates geometry & typography audit', () => {
     },
   );
 
-  test('NVQS_CTUT_2026.docx: cả 2 đường gạch dưới tiêu ngữ & tên trường đều nằm đúng tâm ô bảng', () => {
+  test('NVQS_CTUT_2026.docx: cả 2 đường gạch dưới nằm đúng đoạn (KỸ THUẬT & Độc lập) và đúng tâm ô bảng', () => {
     const rawBuf = fs.readFileSync(path.join(TEMPLATES_DIR, 'NVQS_CTUT_2026.docx'));
     const normBuf = normalizeDocxForPdfExport(rawBuf);
 
@@ -103,6 +103,17 @@ describe('Official CTUT Word templates geometry & typography audit', () => {
         const offset = Number(posH[1]);
         expect(Math.abs(offset + cx / 2 - innerEmu / 2)).toBeLessThanOrEqual(2);
         checkedConnectors += 1;
+
+        // Đảm bảo đường kẻ nằm đúng paragraph cuối ("KỸ THUẬT" hoặc "Độc lập"), KHÔNG nằm ở "UBND" hay "CỘNG HÒA"
+        const ps = tc.match(/<w:p\b[\s\S]*?<\/w:p>/g) || [];
+        for (const p of ps) {
+          if (!/prst="line"/.test(p)) continue;
+          const plain = (p.match(/<w:t[^>]*>[\s\S]*?<\/w:t>/g) || [])
+            .map((t) => t.replace(/<[^>]+>/g, ''))
+            .join('');
+          expect(plain).toMatch(/KỸ THUẬT|Độc lập/i);
+          expect(plain).not.toMatch(/UBND|CỘNG HÒA/i);
+        }
       }
 
       expect(checkedConnectors).toBe(2);
