@@ -59,7 +59,7 @@ export const submissionsApi = {
         );
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
-            throw new Error(data?.error?.message || data?.message || 'Không thể mở file hồ sơ');
+            throw new Error(data?.error?.message || data?.message || 'Không thể mở tệp hồ sơ');
         }
         return response.blob();
     },

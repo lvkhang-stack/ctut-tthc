@@ -211,7 +211,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
         } catch (err) {
             if (seq !== pdfFetchSeqRef.current) return;
             setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
-            const message = err.message || 'Không thể mở file hồ sơ';
+            const message = err.message || 'Không thể mở tệp hồ sơ';
             if (isAuthError(message)) {
                 redirectToLogin(message);
             } else {
@@ -243,7 +243,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
             link.remove();
             setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
         } catch (err) {
-            const message = err.message || 'Không thể tải file hồ sơ';
+            const message = err.message || 'Không thể tải tệp hồ sơ';
             if (isAuthError(message)) {
                 redirectToLogin(message);
             } else {

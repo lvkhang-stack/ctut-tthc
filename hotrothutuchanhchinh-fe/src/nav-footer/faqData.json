@@ -33,12 +33,12 @@
         "a": "Thông thường, thời gian xử lý theo quy trình 3 bước (Chuyên viên Phòng CTCT - QLSV - KN → Trưởng/Phó phòng → Ban Giám hiệu) là từ 2 đến 4 ngày làm việc. Sinh viên có thể theo dõi trạng thái trực tiếp tại mục 'Hồ sơ của tôi'."
       },
       {
-        "q": "Có thể rút hoặc chỉnh sửa đơn sau khi đã nộp không?",
-        "a": "Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ, chọn 'Rút đơn' và nhập lý do để hủy đơn cũ và nộp lại đơn mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất, không thể tự rút đơn."
+        "q": "Có thể rút hoặc chỉnh sửa hồ sơ sau khi đã nộp không?",
+        "a": "Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ, chọn 'Rút hồ sơ' và nhập lý do để rút hồ sơ cũ và nộp lại hồ sơ mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất, không thể tự rút hồ sơ."
       },
       {
         "q": "Làm sao để tải về bản kết quả có chữ ký số?",
-        "a": "Sau khi hồ sơ hiển thị trạng thái 'Đã phê duyệt' (hoàn tất bước cuối cùng), vào mục 'Hồ sơ của tôi' chọn 'Xem PDF' hoặc mở chi tiết tiến độ hồ sơ và chọn 'Xem file đơn' / 'Tải PDF'. Tệp PDF tải về chứa đầy đủ chữ ký số VNPT SmartCA, số văn bản và mã QR xác thực."
+        "a": "Sau khi hồ sơ hiển thị trạng thái 'Hoàn tất' (đã phê duyệt bước cuối cùng), vào mục 'Hồ sơ của tôi' chọn 'Xem PDF' hoặc mở chi tiết tiến độ hồ sơ và chọn 'Xem tệp hồ sơ' / 'Tải PDF'. Tệp PDF tải về chứa đầy đủ chữ ký số VNPT SmartCA, số văn bản và mã QR xác thực."
       }
     ]
   }

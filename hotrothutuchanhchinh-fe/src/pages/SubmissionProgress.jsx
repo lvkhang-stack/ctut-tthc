@@ -125,7 +125,7 @@ export default function SubmissionProgress({
     const handleViewFile = async () => {
         const fileUrl = progress?.submission?.duongDanFile;
         if (!fileUrl) {
-            showAlert?.('Thông báo', 'Hồ sơ này chưa có file đính kèm', 'warning');
+            showAlert?.('Thông báo', 'Hồ sơ này chưa có tệp PDF', 'warning');
             return;
         }
 
@@ -148,7 +148,7 @@ export default function SubmissionProgress({
         } catch (err) {
             if (seq !== pdfFetchSeqRef.current) return;
             setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
-            showAlert?.('Lỗi', err.message || 'Không thể mở file hồ sơ', 'error');
+            showAlert?.('Lỗi', err.message || 'Không thể mở tệp hồ sơ', 'error');
         } finally {
             if (seq === pdfFetchSeqRef.current) setViewingFile(false);
         }
@@ -163,7 +163,7 @@ export default function SubmissionProgress({
     const handleDownloadFile = async () => {
         const fileUrl = progress?.submission?.duongDanFile;
         if (!fileUrl) {
-            showAlert?.('Thông báo', 'Hồ sơ này chưa có file đính kèm', 'warning');
+            showAlert?.('Thông báo', 'Hồ sơ này chưa có tệp PDF', 'warning');
             return;
         }
         try {
@@ -180,7 +180,7 @@ export default function SubmissionProgress({
             link.remove();
             setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
         } catch (err) {
-            showAlert?.('Lỗi', err.message || 'Không thể tải file hồ sơ', 'error');
+            showAlert?.('Lỗi', err.message || 'Không thể tải tệp hồ sơ', 'error');
         } finally {
             setDownloadingFile(false);
         }
@@ -189,7 +189,7 @@ export default function SubmissionProgress({
     const handleResubmit = () => {
         const loaiDonId = progress?.submission?.loaiDonId;
         if (!loaiDonId) {
-            showAlert?.('Thông báo', 'Không xác định được mẫu đơn gốc để chỉnh sửa.', 'warning');
+            showAlert?.('Thông báo', 'Không xác định được biểu mẫu gốc để chỉnh sửa.', 'warning');
             return;
         }
         setSelectedRecordId?.(loaiDonId);
@@ -212,11 +212,11 @@ export default function SubmissionProgress({
     const handleConfirmCancel = async () => {
         const reason = cancelReason.trim();
         if (reason.length < 5) {
-            setCancelError('Vui lòng nhập lý do rút đơn (ít nhất 5 ký tự).');
+            setCancelError('Vui lòng nhập lý do rút hồ sơ (ít nhất 5 ký tự).');
             return;
         }
         if (reason.length > 500) {
-            setCancelError('Lý do rút đơn tối đa 500 ký tự.');
+            setCancelError('Lý do rút hồ sơ tối đa 500 ký tự.');
             return;
         }
 
@@ -227,8 +227,8 @@ export default function SubmissionProgress({
             await submissionsApi.cancel(submissionId, reason);
             setCancelOpen(false);
             showAlert?.(
-                'Rút đơn thành công',
-                'Hồ sơ đã được rút. Nếu cần tiếp tục thủ tục, vui lòng nộp đơn mới.',
+                'Rút hồ sơ thành công',
+                'Hồ sơ đã được rút. Nếu cần tiếp tục thủ tục, vui lòng nộp hồ sơ mới.',
                 'success',
             );
             await loadProgress();
@@ -274,7 +274,7 @@ export default function SubmissionProgress({
         ? [
               {
                   stepOrder: 0,
-                  stepName: 'Sinh viên nộp đơn & xác nhận',
+                  stepName: 'Sinh viên nộp hồ sơ & xác nhận',
                   roleLabel: 'Sinh viên',
                   state: submission.trangThai === 'nhap' ? 'current' : 'completed',
               },
@@ -422,7 +422,7 @@ export default function SubmissionProgress({
                             disabled={viewingFile || !submission.duongDanFile}
                         >
                             <i className={`fa-solid ${viewingFile ? 'fa-spinner fa-spin' : 'fa-file-pdf'}`}></i>{' '}
-                            {viewingFile ? 'Đang tải PDF...' : 'Xem file đơn'}
+                            {viewingFile ? 'Đang tải PDF...' : 'Xem tệp hồ sơ'}
                         </button>
                         <button
                             type="button"
@@ -435,7 +435,7 @@ export default function SubmissionProgress({
                         </button>
                         {canCancel && (
                             <button type="button" className="btn btn-danger" onClick={openCancelModal}>
-                                <i className="fa-solid fa-ban"></i> Rút đơn
+                                <i className="fa-solid fa-ban"></i> Rút hồ sơ
                             </button>
                         )}
                     </div>
@@ -448,12 +448,12 @@ export default function SubmissionProgress({
                         <div className="custom-modal-icon danger">
                             <i className="fa-solid fa-ban"></i>
                         </div>
-                        <h3 className="custom-modal-title">Xác nhận rút đơn</h3>
+                        <h3 className="custom-modal-title">Xác nhận rút hồ sơ</h3>
                         <p className="custom-modal-message">
-                            Thao tác không hoàn tác. Hồ sơ đang duyệt sẽ dừng. Muốn tiếp tục thủ tục phải nộp đơn mới.
+                            Thao tác không hoàn tác. Hồ sơ đang duyệt sẽ dừng. Muốn tiếp tục thủ tục phải nộp hồ sơ mới.
                         </p>
                         <label htmlFor="cancelReason" style={{ display: 'block', width: '100%', textAlign: 'left', marginBottom: 8, fontWeight: 600 }}>
-                            Lý do rút đơn <span style={{ color: '#c5221f' }}>*</span>
+                            Lý do rút hồ sơ <span style={{ color: '#c5221f' }}>*</span>
                         </label>
                         <textarea
                             id="cancelReason"

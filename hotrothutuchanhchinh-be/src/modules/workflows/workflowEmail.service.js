@@ -82,7 +82,7 @@ const sendToStudent = async (context, payload) => {
 };
 
 const baseDetails = (context, extra = []) => [
-  { label: 'Tên đơn', value: context.formName },
+  { label: 'Biểu mẫu', value: context.formName },
   { label: 'Mã hồ sơ', value: context.submissionCode },
   { label: 'Sinh viên', value: context.submitterName },
   ...extra,
@@ -303,14 +303,14 @@ export const notifyRejected = async ({ instance, actor, completedStep, comment }
 
   const actorName = actor.fullName || actor.email || 'Người xử lý';
   const actorRole = getRoleLabel(actor.role);
-  const stepName = completedStep?.stepName || 'Bước duyệt';
+  const stepName = formatConciseStepLabel(completedStep, 'Bước duyệt');
 
   await sendToStudent(context, {
-    subject: `[CTUT] Đơn bị từ chối: ${context.formName}`,
-    heading: 'Đơn đã bị từ chối',
+    subject: `[CTUT] Hồ sơ bị từ chối: ${context.formName}`,
+    heading: 'Hồ sơ đã bị từ chối',
     paragraphs: [
       `Xin chào ${b(context.submitterName)},`,
-      `Đơn ${b(context.formName)} đã bị từ chối tại bước ${b(stepName)}.`,
+      `Hồ sơ ${b(context.formName)} đã bị từ chối tại bước ${b(stepName)}.`,
       `Người xử lý: ${b(actorName)} (${escapeHtml(actorRole)}).`,
     ],
     details: baseDetails(context, [
@@ -372,14 +372,14 @@ export const notifyReturned = async ({ instance, actor, completedStep, comment }
 
   const actorName = actor.fullName || actor.email || 'Người xử lý';
   const actorRole = getRoleLabel(actor.role);
-  const stepName = completedStep?.stepName || 'Bước duyệt';
+  const stepName = formatConciseStepLabel(completedStep, 'Bước duyệt');
 
   await sendToStudent(context, {
-    subject: `[CTUT] Đơn được trả về: ${context.formName}`,
-    heading: 'Đơn được trả về để chỉnh sửa',
+    subject: `[CTUT] Hồ sơ được trả về chỉnh sửa: ${context.formName}`,
+    heading: 'Hồ sơ được trả về để chỉnh sửa',
     paragraphs: [
       `Xin chào ${b(context.submitterName)},`,
-      `Đơn ${b(context.formName)} đã được trả về tại bước ${b(stepName)}.`,
+      `Hồ sơ ${b(context.formName)} đã được trả về tại bước ${b(stepName)}.`,
       `Vui lòng chỉnh sửa và nộp lại theo hướng dẫn.`,
     ],
     details: baseDetails(context, [
@@ -397,17 +397,19 @@ export const notifyCancelled = async ({ instance, actor, currentStep, reason }) 
   const context = await loadSubmissionContext(instance);
   if (!context) return;
 
-  const stepName =
-    currentStep?.stepName || getRoleLabel(currentStep?.role) || 'Bước đang xử lý';
+  const stepName = formatConciseStepLabel(
+    currentStep,
+    getRoleLabel(currentStep?.role) || 'Bước đang xử lý',
+  );
   const studentName = actor?.fullName || context.submitterName || 'Sinh viên';
 
   await sendToStudent(context, {
-    subject: `[CTUT] Đã rút đơn: ${context.formName}`,
+    subject: `[CTUT] Đã rút hồ sơ: ${context.formName}`,
     heading: 'Bạn đã rút hồ sơ thành công',
     paragraphs: [
       `Xin chào ${b(context.submitterName)},`,
-      `Hệ thống đã ghi nhận việc rút đơn ${b(context.formName)}.`,
-      `Nếu cần tiếp tục thủ tục, vui lòng nộp đơn mới.`,
+      `Hệ thống đã ghi nhận việc rút hồ sơ ${b(context.formName)}.`,
+      `Nếu cần tiếp tục thủ tục, vui lòng nộp hồ sơ mới.`,
     ],
     details: baseDetails(context, [
       { label: 'Thời gian rút', value: formatDateTime() },
@@ -420,11 +422,11 @@ export const notifyCancelled = async ({ instance, actor, currentStep, reason }) 
 
   const approvers = currentStep?.role ? await getApproversForStep(currentStep, context.file) : [];
   await sendToUsers(approvers, (user) => ({
-    subject: `[CTUT] Sinh viên đã rút đơn: ${context.formName}`,
+    subject: `[CTUT] Sinh viên đã rút hồ sơ: ${context.formName}`,
     heading: 'Hồ sơ đã bị rút',
     paragraphs: [
       `Kính gửi ${b(user.fullName)},`,
-      `Sinh viên ${b(studentName)} đã rút đơn ${b(context.formName)} đang chờ xử lý.`,
+      `Sinh viên ${b(studentName)} đã rút hồ sơ ${b(context.formName)} đang chờ xử lý.`,
       `Hồ sơ này không còn nằm trong danh sách chờ xử lý.`,
     ],
     details: baseDetails(context, [
@@ -472,7 +474,7 @@ export const notifyReturnedToPrevious = async ({
   if (!context || !previousStep?.role) return;
 
   const actorName = actor.fullName || actor.email || 'Người xử lý';
-  const stepName = previousStep.stepName || getRoleLabel(previousStep.role);
+  const stepName = formatConciseStepLabel(previousStep, getRoleLabel(previousStep.role));
   const approvers = await getApproversForStep(previousStep, context.file);
 
   await sendToUsers(approvers, (user) => ({
@@ -480,7 +482,7 @@ export const notifyReturnedToPrevious = async ({
     heading: 'Có hồ sơ được trả về để kiểm tra lại',
     paragraphs: [
       `Kính gửi ${b(user.fullName)},`,
-      `Đơn ${b(context.formName)} của sinh viên ${b(context.submitterName)} được trả về bước ${b(stepName)}.`,
+      `Hồ sơ ${b(context.formName)} của sinh viên ${b(context.submitterName)} được trả về bước ${b(stepName)}.`,
       `Người trả: ${b(actorName)}.`,
     ],
     details: baseDetails(context, [

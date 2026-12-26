@@ -213,7 +213,7 @@ export const explainProcedure = async (message, ctx) => {
   if (!kb) {
     return {
       answer: [
-        `Bạn đang hỏi về thủ tục nào? Hiện cổng có ${forms.length} đơn đang mở:`,
+        `Bạn đang hỏi về thủ tục nào? Hiện cổng có ${forms.length} biểu mẫu đang mở:`,
         ...forms.map((f, i) => `${i + 1}. ${f.tenDon}`),
         '',
         'Ví dụ: đơn … là gì?, em muốn … thì làm đơn nào?',
@@ -469,7 +469,7 @@ export const listMySubmissions = async (user) => {
 
   if (!files.length) {
     return {
-      answer: 'Bạn chưa có hồ sơ nào trên hệ thống. Hãy chọn thủ tục trên trang chủ để nộp đơn đầu tiên.',
+      answer: 'Bạn chưa có hồ sơ nào trên hệ thống. Hãy chọn biểu mẫu trên trang chủ để nộp hồ sơ đầu tiên.',
       actions: [{ type: 'navigate', page: 'home', label: 'Chọn thủ tục' }],
       sources: ['db:generatedFile'],
     };
@@ -668,7 +668,7 @@ export const ask = async ({ message, user }) => {
       intent: 'fallback',
       confidence: 0,
       answer:
-        'Vui lòng nhập câu hỏi cụ thể (ví dụ: Có những thủ tục nào?, Quy trình giấy xác nhận NVQS, Điều kiện vay vốn STEM Phụ lục 1, Làm sao rút đơn?).',
+        'Vui lòng nhập câu hỏi cụ thể (ví dụ: Có những thủ tục nào?, Quy trình giấy xác nhận NVQS, Điều kiện vay vốn STEM Phụ lục 1, Làm sao rút hồ sơ?).',
       actions: [],
       suggestions: [
         'Có những đơn nào trên hệ thống?',
@@ -790,7 +790,7 @@ export const ask = async ({ message, user }) => {
     confidence,
     answer: [
       'Chưa tìm thấy câu trả lời khớp hoàn toàn với câu hỏi này.',
-      'Có thể hỏi về danh sách thủ tục đang mở (NVQS, QĐ 50, Vay vốn STEM Phụ lục 1/2), cách nộp hoặc rút đơn, thời gian xử lý và trạng thái hồ sơ đã nộp.',
+      'Có thể hỏi về danh sách biểu mẫu đang mở (NVQS, QĐ 50, Vay vốn STEM Phụ lục 1/2), cách nộp hoặc rút hồ sơ, thời gian xử lý và trạng thái hồ sơ đã nộp.',
     ].join(' '),
     actions: [
       { type: 'navigate', page: 'home', label: 'Trang chủ thủ tục' },
@@ -801,7 +801,7 @@ export const ask = async ({ message, user }) => {
       'Có những đơn nào trên hệ thống?',
       'Quy trình giấy xác nhận tạm hoãn NVQS',
       'Vay vốn STEM Phụ lục 1 cần gì?',
-      'Cách nộp đơn trực tuyến',
+      'Cách nộp hồ sơ trực tuyến',
     ],
     sources: [],
   };
@@ -813,5 +813,5 @@ export const getSuggestions = () => [
   'Vay vốn STEM Phụ lục 1 là gì?',
   'Giấy xác nhận tình trạng học tập QĐ 50',
   'Thời gian xử lý hồ sơ bao lâu?',
-  'Làm sao để rút đơn hoặc tải bản ký số?',
+  'Làm sao để rút hồ sơ hoặc tải văn bản ký số?',
 ];

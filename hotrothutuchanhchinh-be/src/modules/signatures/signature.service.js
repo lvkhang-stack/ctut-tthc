@@ -126,7 +126,7 @@ export const signSubmission = async (fileOrSubmissionId, user, payload = {}) => 
     throw new ValidationError('Không xác định được bước quy trình hiện tại');
   }
   if (currentStep.allowSign === false) {
-    throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không cho phép ký lên đơn');
+    throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không cho phép ký lên hồ sơ');
   }
 
   const staff = await loadStaffUser(user);
@@ -478,7 +478,7 @@ export const signSubmissionsBatch = async (fileOrSubmissionIds = [], user, paylo
         throw new ValidationError('Không xác định được bước quy trình hiện tại');
       }
       if (currentStep.allowSign === false) {
-        throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không cho phép ký lên đơn');
+        throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không cho phép ký lên hồ sơ');
       }
 
       const file = await resolveFileForScopeCheck(instance);
@@ -1004,7 +1004,7 @@ export const recordStudentHandwrittenSignature = async ({
     signatureValue: stampMeta.caResult.signatureValue,
     signedFileUrl: stampMeta.signedFileUrl,
     stampImageUrl: isDataImage(stampMeta.effectiveStamp) ? '' : stampMeta.effectiveStamp,
-    comment: 'Sinh viên ký tay khi nộp đơn',
+    comment: 'Sinh viên ký tay khi nộp hồ sơ',
     signedAt: stampMeta.caResult.signedAt,
     meta: {
       providerLabel: stampMeta.caResult.providerLabel,
@@ -1210,7 +1210,7 @@ export const recordStudentDigitalSignature = async ({
     signatureValue: stampMeta.caResult.signatureValue,
     signedFileUrl: stampMeta.signedFileUrl,
     stampImageUrl: isDataImage(stampMeta.effectiveStamp) ? '' : stampMeta.effectiveStamp,
-    comment: 'Sinh viên ký số điện tử khi nộp đơn',
+    comment: 'Sinh viên ký số điện tử khi nộp hồ sơ',
     signedAt: stampMeta.caResult.signedAt || new Date(),
     meta: {
       providerLabel: stampMeta.caResult.providerLabel,

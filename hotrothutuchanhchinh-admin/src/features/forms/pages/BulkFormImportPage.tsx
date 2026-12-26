@@ -30,7 +30,7 @@ export function BulkFormImportPage() {
       const list = (res.data.data || []).filter((f) => f.isActive !== false);
       setForms(list);
     } catch (error) {
-      message.error(getErrorMessage(error) || 'Không tải được danh sách mẫu đơn');
+      message.error(getErrorMessage(error) || 'Không tải được danh sách biểu mẫu');
     } finally {
       setLoading(false);
     }
@@ -54,7 +54,7 @@ export function BulkFormImportPage() {
       })
       .catch((error) => {
         if (!cancelled) {
-          message.error(getErrorMessage(error) || 'Không tải được chi tiết mẫu đơn');
+          message.error(getErrorMessage(error) || 'Không tải được chi tiết biểu mẫu');
           setSelectedForm(null);
         }
       })
@@ -87,7 +87,7 @@ export function BulkFormImportPage() {
 
   const handleDownloadTemplate = async () => {
     if (!selectedId) {
-      message.warning('Vui lòng chọn mẫu đơn trước');
+      message.warning('Vui lòng chọn biểu mẫu trước');
       return;
     }
     setDownloading(true);
@@ -106,20 +106,20 @@ export function BulkFormImportPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Nhập đơn từ Excel"
-        subtitle="Chọn mẫu đơn → tải file Excel đúng cột → import để hệ thống tạo hồ sơ và chạy quy trình duyệt (sinh viên không cần tự điền)."
+        title="Nhập hồ sơ từ Excel"
+        subtitle="Chọn biểu mẫu → tải tệp Excel đúng cột → nhập để hệ thống tạo hồ sơ và chạy quy trình duyệt (sinh viên không cần tự điền)."
       />
 
       <Card>
         <Space direction="vertical" size="middle" className="w-full">
           <div>
-            <Typography.Text strong>Mẫu đơn</Typography.Text>
+            <Typography.Text strong>Biểu mẫu</Typography.Text>
             <Select
               className="w-full mt-2"
               showSearch
               optionFilterProp="label"
               loading={loading}
-              placeholder="Chọn mẫu đơn để import"
+              placeholder="Chọn biểu mẫu để nhập"
               options={formOptions}
               value={selectedId}
               onChange={(value) => setSelectedId(value)}
@@ -137,9 +137,9 @@ export function BulkFormImportPage() {
               Tải mẫu Excel
             </Button>
             <ImportExcelButton
-              guard={() => (!selectedId ? 'Vui lòng chọn mẫu đơn trước khi import' : null)}
+              guard={() => (!selectedId ? 'Vui lòng chọn biểu mẫu trước khi nhập' : null)}
               onImport={async (file) => {
-                if (!selectedId) throw new Error('Chưa chọn mẫu đơn');
+                if (!selectedId) throw new Error('Chưa chọn biểu mẫu');
                 const res = await wordTemplatesApi.importSubmissions(selectedId, file);
                 const data = res.data?.data;
                 if (data?.matchedPlaceholders?.length) {
@@ -172,7 +172,7 @@ export function BulkFormImportPage() {
         loading={loadingDetail}
       >
         {!selectedId ? (
-          <Typography.Text type="secondary">Chọn mẫu đơn để xem danh sách cột.</Typography.Text>
+          <Typography.Text type="secondary">Chọn biểu mẫu để xem danh sách cột.</Typography.Text>
         ) : (
           <Table
             size="small"

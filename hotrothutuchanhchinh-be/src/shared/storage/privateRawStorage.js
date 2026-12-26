@@ -142,18 +142,18 @@ const readLocalFile = async (storedPath) => {
   const resolved = path.resolve(String(storedPath));
   const allowed = allowedLocalRoots().some((root) => isInsideRoot(resolved, root));
   if (!allowed) {
-    throw new ValidationError('Không tìm thấy file hồ sơ trên máy chủ');
+    throw new ValidationError('Không tìm thấy tệp hồ sơ trên máy chủ');
   }
   try {
     return await fs.readFile(resolved);
   } catch {
-    throw new ValidationError('Không tìm thấy file hồ sơ trên máy chủ');
+    throw new ValidationError('Không tìm thấy tệp hồ sơ trên máy chủ');
   }
 };
 
 export const readStoredFileBuffer = async (storedPath) => {
   const source = String(storedPath || '');
-  if (!source) throw new ValidationError('Không có nguồn file hồ sơ');
+  if (!source) throw new ValidationError('Không có nguồn tệp hồ sơ');
 
   const localMediaPath = resolveLocalMediaPath(source);
   if (localMediaPath) return readLocalFile(localMediaPath);
@@ -162,7 +162,7 @@ export const readStoredFileBuffer = async (storedPath) => {
 
   const parsed = parseCloudinaryDeliveryUrl(source);
   if (!parsed || !source.includes('res.cloudinary.com') || !isCloudinaryConfigured()) {
-    throw new ValidationError('Không tải được file hồ sơ');
+    throw new ValidationError('Không tải được tệp hồ sơ');
   }
 
   const deliveryUrl = await promotePublicDossier(source, parsed);
@@ -173,14 +173,14 @@ export const readStoredFileBuffer = async (storedPath) => {
   } catch (signedError) {
     if (deliveryParsed.delivery !== 'upload') {
       throw new ValidationError(
-        `Không tải được file hồ sơ. ${signedError?.message || 'Kiểm tra kho file.'}`,
+        `Không tải được tệp hồ sơ. ${signedError?.message || 'Kiểm tra kho lưu trữ tệp.'}`,
       );
     }
     try {
       return await downloadUrlToBuffer(deliveryUrl);
     } catch (error) {
       throw new ValidationError(
-        `Không tải được file hồ sơ. ${error?.message || 'Kiểm tra kho file.'}`,
+        `Không tải được tệp hồ sơ. ${error?.message || 'Kiểm tra kho lưu trữ tệp.'}`,
       );
     }
   }

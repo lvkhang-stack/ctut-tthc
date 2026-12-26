@@ -106,7 +106,7 @@ export default function Faq({ setCurrentPage }) {
                     <div className="guide-empty-state">
                         <i className="fa-solid fa-magnifying-glass"></i>
                         <h3>Không tìm thấy câu hỏi phù hợp</h3>
-                        <p>Thử nhập từ khóa đơn giản hơn như: mật khẩu, ký số, STEM, rút đơn...</p>
+                        <p>Thử nhập từ khóa đơn giản hơn như: mật khẩu, ký số, STEM, rút hồ sơ...</p>
                     </div>
                 )}
             </div>

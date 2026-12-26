@@ -123,7 +123,7 @@ export function NotificationsPage() {
     await markReadIfNeeded(item);
 
     if (!item.fileUrl) {
-      message.warning('Hồ sơ này chưa có file đính kèm để xem');
+      message.warning('Hồ sơ này chưa có tệp PDF để xem');
       return;
     }
 
@@ -146,7 +146,7 @@ export function NotificationsPage() {
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
       setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
-      message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
+      message.error(getErrorMessage(error) || 'Không thể mở tệp hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingId(null);
     }

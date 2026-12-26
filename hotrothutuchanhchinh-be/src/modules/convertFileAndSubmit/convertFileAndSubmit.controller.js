@@ -64,7 +64,7 @@ const respondConvertError = (res, err) => {
 /** Mẫu đã ngừng hoạt động vẫn hiện bên sinh viên nhưng không nộp được. */
 const assertLoaiDonOpen = (loaiDon) => {
   if (loaiDon?.isActive === false) {
-    throw new ForbiddenError('Mẫu đơn này đang ngừng hoạt động. Sinh viên chưa thể nộp hồ sơ.');
+    throw new ForbiddenError('Biểu mẫu này đang tạm ngưng hoạt động. Sinh viên chưa thể nộp hồ sơ.');
   }
 };
 
@@ -72,7 +72,7 @@ const assertLoaiDonOpen = (loaiDon) => {
 const enforceNvqsEligibility = async (req, loaiDon) => {
   if (!loaiDon || !resolveNvqsEligibilityKind(loaiDon)) return;
   if (!req.user?.id) {
-    throw new ForbiddenError('Vui lòng đăng nhập để nộp đơn tạm hoãn NVQS.');
+    throw new ForbiddenError('Vui lòng đăng nhập để nộp hồ sơ tạm hoãn NVQS.');
   }
   const profile = await getMyStudentProfile(req.user.id);
   assertNvqsEligibilityOrThrow(loaiDon, profile);
@@ -82,7 +82,7 @@ const enforceNvqsEligibility = async (req, loaiDon) => {
 const enforceStemEligibility = async (req, loaiDon, fields, { requireEvidence = false } = {}) => {
   if (!loaiDon || !resolveStemLoanKind(loaiDon)) return null;
   if (!req.user?.id) {
-    throw new ForbiddenError('Vui lòng đăng nhập để nộp đơn vay vốn STEM.');
+    throw new ForbiddenError('Vui lòng đăng nhập để nộp hồ sơ vay vốn STEM.');
   }
   const [profile, stemConfig] = await Promise.all([
     getMyStudentProfile(req.user.id),
@@ -505,7 +505,7 @@ class ConvertFileAndSubmitController {
       const loaiDon = await resolveLoaiDonFromBody(req.body);
       if (!loaiDon?.templateFile) {
         await Promise.allSettled(tempImagePaths.map(cleanupTempFile));
-        return res.status(404).json({ success: false, message: 'Không tìm thấy mẫu đơn hợp lệ' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy biểu mẫu hợp lệ' });
       }
       const templateUrl = loaiDon.templateFile;
       assertLoaiDonOpen(loaiDon);
@@ -606,7 +606,7 @@ class ConvertFileAndSubmitController {
       const loaiDon = await resolveLoaiDonFromBody(req.body);
       if (!loaiDon?.templateFile) {
         await Promise.allSettled(tempImagePaths.map(cleanupTempFile));
-        return res.status(404).json({ success: false, message: 'Không tìm thấy mẫu đơn hợp lệ' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy biểu mẫu hợp lệ' });
       }
       const templateUrl = loaiDon.templateFile;
       assertLoaiDonOpen(loaiDon);
@@ -820,7 +820,7 @@ class ConvertFileAndSubmitController {
         message: resumed
           ? 'Đã gửi lại hồ sơ. Đơn chuyển tới bước kiểm tra đầu tiên.'
           : reusedPreview
-            ? 'Nộp đơn thành công (tái sử dụng bản xem trước)'
+            ? 'Nộp hồ sơ thành công (tái sử dụng bản xem trước)'
             : 'Tạo và lưu file thành công',
         data: {
           ...(typeof newFile.toObject === 'function' ? newFile.toObject() : newFile),
@@ -950,7 +950,7 @@ class ConvertFileAndSubmitController {
         success: true,
         message: resumed
           ? 'Đã gửi lại hồ sơ. Đơn chuyển tới bước kiểm tra đầu tiên.'
-          : 'Nộp đơn thành công',
+          : 'Nộp hồ sơ thành công',
         data: {
           ...(typeof file.toObject === 'function' ? file.toObject() : file),
           currentStep,
@@ -1086,7 +1086,7 @@ class ConvertFileAndSubmitController {
       if (!file) {
         return res.status(403).json({
           success: false,
-          message: 'Tài khoản không có quyền xem file hồ sơ này',
+          message: 'Tài khoản không có quyền xem tệp hồ sơ này',
         });
       }
       await assertCanViewSubmission(file, req.user);
@@ -1113,12 +1113,12 @@ class ConvertFileAndSubmitController {
       if (/timeout|ECONNABORTED|ENOTFOUND/i.test(msg)) {
         return next(
           new ValidationError(
-            'Không tải được file hồ sơ (mạng/Cloudinary chậm). Thử lại, hoặc kiểm tra LibreOffice nếu đang chạy local.',
+            'Không tải được tệp hồ sơ (mạng/kho lưu trữ chậm). Vui lòng thử lại.',
           ),
         );
       }
       return next(
-        new ValidationError(msg || 'Không mở được file hồ sơ. Thử lại sau.'),
+        new ValidationError(msg || 'Không mở được tệp hồ sơ. Thử lại sau.'),
       );
     }
   };

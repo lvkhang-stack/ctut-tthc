@@ -71,8 +71,8 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
     const handleProcedureClick = async (loaiDon) => {
         if (loaiDon?.isActive === false) {
             showAlert?.(
-                'Đơn đang khóa',
-                'Mẫu đơn này đã ngừng hoạt động. Sinh viên chưa thể xem chi tiết hoặc nộp hồ sơ.',
+                'Biểu mẫu đang khóa',
+                'Biểu mẫu này đang tạm ngưng hoạt động. Sinh viên chưa thể xem chi tiết hoặc nộp hồ sơ.',
                 'warning',
             );
             return;
@@ -110,7 +110,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
             if (!check.allowed) {
                 showAlert?.(
                     'Không đủ điều kiện',
-                    check.message || 'Bạn không đủ điều kiện nộp mẫu đơn này.',
+                    check.message || 'Bạn không đủ điều kiện sử dụng biểu mẫu này.',
                     'warning',
                 );
                 return;
@@ -160,10 +160,10 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             Hệ thống thủ tục hành chính<br />điện tử dành cho Sinh viên
                         </h2>
                         <p className="hero-desc" id="desc_6_259">
-                            Giải quyết các loại đơn từ hành chính trực tuyến nhanh chóng, minh bạch và an toàn. Tích hợp giải pháp chữ ký số bảo mật cho quy trình phê duyệt của {branding.unitFull} và Nhà trường.
+                            Giải quyết các thủ tục hành chính sinh viên trực tuyến nhanh chóng, minh bạch và an toàn. Tích hợp giải pháp chữ ký số bảo mật cho quy trình phê duyệt của {branding.unitFull} và Nhà trường.
                         </p>
                         <div className="hero-actions" id="actions_6_260">
-                            <a href="#procedures" className="btn btn-primary" id="btn_6_261" onClick={handleScrollToProcedures}>Nộp đơn ngay</a>
+                            <a href="#procedures" className="btn btn-primary" id="btn_6_261" onClick={handleScrollToProcedures}>Nộp hồ sơ ngay</a>
                             <a href="#steps" className="btn btn-secondary" id="btn_6_265" onClick={handleViewGuideClick}>Xem hướng dẫn</a>
                         </div>
                     </div>
@@ -215,7 +215,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
 
                                 {locked && (
                                     <p className="card-desc">
-                                        Mẫu đơn đang khóa.
+                                        Biểu mẫu đang khóa.
                                     </p>
                                 )}
 
@@ -279,7 +279,7 @@ export default function Home({ studentId, setCurrentPage, setSelectedRecordId, s
                             <div className="step-num-badge" id="badge_6_312">
                                 <span className="step-num" id="num_6_314">01</span>
                             </div>
-                            <h3 className="step-title" id="title_6_316">Sinh viên nộp đơn &amp; xác nhận</h3>
+                            <h3 className="step-title" id="title_6_316">Sinh viên nộp hồ sơ &amp; xác nhận</h3>
                             <p className="step-desc" id="desc_6_318">Khai báo thông tin, đính kèm minh chứng (nếu có), xem trước PDF và ký xác nhận nộp trực tuyến.</p>
                         </div>
 

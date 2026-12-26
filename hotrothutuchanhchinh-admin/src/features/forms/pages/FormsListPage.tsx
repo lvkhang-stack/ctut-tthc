@@ -109,7 +109,7 @@ export function FormsListPage() {
 
   const handleImport = async () => {
     if (fileList.length === 0) {
-      message.warning('Vui lòng chọn file để import!');
+      message.warning('Vui lòng chọn tệp để tải lên');
       return;
     }
 
@@ -205,7 +205,7 @@ export function FormsListPage() {
     if (!editingForm) return;
     const trimmed = sanitizeFormName(editTenDon).trim();
     if (!trimmed) {
-      message.warning('Tên đơn không được để trống');
+      message.warning('Tên biểu mẫu không được để trống');
       return;
     }
     setSavingName(true);
@@ -290,7 +290,7 @@ export function FormsListPage() {
       render: (_: unknown, __: unknown, index: number) => index + 1,
     },
     {
-      title: 'Tên đơn',
+      title: 'Tên biểu mẫu',
       dataIndex: 'tenDon',
       key: 'tenDon',
       width: 240,
@@ -500,7 +500,7 @@ export function FormsListPage() {
               <Input
                 allowClear
                 prefix={<SearchOutlined />}
-                placeholder="Lọc theo tên đơn…"
+                placeholder="Lọc theo tên biểu mẫu…"
                 value={filterQuery}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -574,12 +574,12 @@ export function FormsListPage() {
         <div className="space-y-4 py-2">
           <div>
             <label className="block text-sm font-medium text-[var(--app-text-muted)] mb-1.5">
-              Tên đơn
+              Tên biểu mẫu
             </label>
             <Input
               value={editTenDon}
               onChange={(e) => setEditTenDon(sanitizeFormName(e.target.value))}
-              placeholder="Nhập tên đơn / biểu mẫu"
+              placeholder="Nhập tên biểu mẫu"
               maxLength={120}
               onPressEnter={() => void handleSaveName()}
             />

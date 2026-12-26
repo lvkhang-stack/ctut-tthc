@@ -9,8 +9,8 @@ const routeLabels: Record<string, string> = {
   dashboard: 'Tổng quan',
 
   forms: 'Biểu mẫu',
-  'bulk-issue': 'Cấp đơn đồng loạt',
-  'bulk-import': 'Nhập đơn từ Excel',
+  'bulk-issue': 'Cấp hồ sơ đồng loạt',
+  'bulk-import': 'Nhập hồ sơ từ Excel',
 
   workflows: 'Quy trình',
 

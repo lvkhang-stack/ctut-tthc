@@ -141,7 +141,7 @@ export function AssistantReportsPage() {
 
   const procedureColumns = [
     {
-      title: 'Loại đơn',
+      title: 'Biểu mẫu',
       dataIndex: 'name',
       key: 'name',
       ellipsis: true,
@@ -440,7 +440,7 @@ export function AssistantReportsPage() {
       <Card
         title={
           <span className="text-sm font-semibold text-[var(--app-text)]">
-            Thống kê theo loại đơn
+            Thống kê theo biểu mẫu
           </span>
         }
         className="border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)]"
@@ -453,7 +453,7 @@ export function AssistantReportsPage() {
           dataSource={data?.byProcedure ?? []}
           scroll={{ x: 640 }}
           pagination={{ pageSize: 8, hideOnSinglePage: true }}
-          locale={{ emptyText: <Empty description="Chưa có dữ liệu loại đơn" /> }}
+          locale={{ emptyText: <Empty description="Chưa có dữ liệu biểu mẫu" /> }}
         />
       </Card>
 

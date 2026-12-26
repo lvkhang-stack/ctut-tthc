@@ -473,7 +473,7 @@ export function DashboardPage() {
                     <span className="font-semibold text-[var(--app-text)] text-sm">
                       {staffMode
                         ? 'Bước 1: Sinh viên nộp & xác nhận hồ sơ'
-                        : 'Bước 1: Sinh viên nộp đơn & xác nhận'}
+                        : 'Bước 1: Sinh viên nộp hồ sơ & xác nhận'}
                     </span>
                   ),
                   description: (

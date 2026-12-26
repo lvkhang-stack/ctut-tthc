@@ -235,7 +235,7 @@ export function AssistantMonitorPage() {
 
   const handleView = async (row: AssistantMonitorItem) => {
     if (!row.fileUrl) {
-      message.warning('Hồ sơ chưa có file để xem');
+      message.warning('Hồ sơ chưa có tệp để xem');
       return;
     }
     const seq = ++pdfSeqRef.current;
@@ -255,7 +255,7 @@ export function AssistantMonitorPage() {
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
       setPdfModal({ open: false, loading: false, blob: null, title: '', fileName: '' });
-      message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
+      message.error(getErrorMessage(error) || 'Không thể mở tệp hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingId(null);
     }
@@ -269,14 +269,14 @@ export function AssistantMonitorPage() {
 
   const handlePrint = async (row: AssistantMonitorItem) => {
     if (!row.fileUrl) {
-      message.warning('Hồ sơ chưa có file để in');
+      message.warning('Hồ sơ chưa có tệp để in');
       return;
     }
     setPrintingId(row.submissionId);
     try {
       await openOrPrintPdf(row.fileUrl, 'print');
     } catch (error) {
-      message.error(getErrorMessage(error) || 'Không thể in tờ đơn');
+      message.error(getErrorMessage(error) || 'Không thể in tệp hồ sơ');
     } finally {
       setPrintingId(null);
     }
@@ -371,7 +371,7 @@ export function AssistantMonitorPage() {
           <Input
             allowClear
             prefix={<SearchOutlined className="text-[var(--app-text-muted)]" />}
-            placeholder="Tìm mã hồ sơ, tên đơn, người nộp, bước…"
+            placeholder="Tìm mã hồ sơ, biểu mẫu, người nộp, bước…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full lg:max-w-sm"
@@ -380,7 +380,7 @@ export function AssistantMonitorPage() {
             allowClear
             showSearch
             optionFilterProp="label"
-            placeholder="Loại đơn"
+            placeholder="Biểu mẫu"
             value={formNameFilter}
             onChange={(value) => setFormNameFilter(value)}
             options={formNameOptions}

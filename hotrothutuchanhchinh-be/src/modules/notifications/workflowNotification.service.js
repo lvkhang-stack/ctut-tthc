@@ -343,7 +343,7 @@ export const notifyRejectedInApp = async ({ instance, actor, completedStep, comm
     await createForUsers(priorApprovers, {
       type: 'submission_rejected',
       title: `Hồ sơ đã duyệt bị từ chối: ${context.formName}`,
-      message: `Đơn mã ${context.submissionCode} của sinh viên ${context.submitterName} (đã duyệt trước đó) vừa bị từ chối tại bước «${stepName}» bởi ${actorName}${comment ? `. Lý do: ${comment}` : ''}. Đơn đã được trả về sinh viên.`,
+      message: `Hồ sơ mã ${context.submissionCode} của sinh viên ${context.submitterName} (đã duyệt trước đó) vừa bị từ chối tại bước «${stepName}» bởi ${actorName}${comment ? `. Lý do: ${comment}` : ''}. Hồ sơ đã được trả về sinh viên.`,
       entityType: 'GeneratedFile',
       entityId: context.fileId,
     });
@@ -354,7 +354,7 @@ export const notifyRejectedInApp = async ({ instance, actor, completedStep, comm
     await createForUsers(remainingAdmins, {
       type: 'submission_rejected',
       title: `Hồ sơ bị từ chối: ${context.formName}`,
-      message: `Đơn mã ${context.submissionCode} bị từ chối tại «${stepName}» bởi ${actorName}${comment ? `. Lý do: ${comment}` : ''}.`,
+      message: `Hồ sơ mã ${context.submissionCode} bị từ chối tại «${stepName}» bởi ${actorName}${comment ? `. Lý do: ${comment}` : ''}.`,
       entityType: 'GeneratedFile',
       entityId: context.fileId,
     });
@@ -365,15 +365,17 @@ export const notifyCancelledInApp = async ({ instance, actor, currentStep, reaso
   const context = await loadContext(instance);
   if (!context) return;
   const studentName = actor?.fullName || context.submitterName || 'Sinh viên';
-  const stepLabel =
-    currentStep?.stepName || ROLE_LABELS[currentStep?.role] || currentStep?.role || 'đang xử lý';
+  const stepLabel = formatConciseStepLabel(
+    currentStep,
+    ROLE_LABELS[currentStep?.role] || currentStep?.role || 'đang xử lý',
+  );
 
   await notifyStaffForStep({
     role: currentStep?.role,
     step: currentStep,
     type: 'submission_cancelled',
-    title: `Sinh viên đã hủy đơn: ${context.formName}`,
-    message: `${studentName} đã hủy đơn mã ${context.submissionCode} khi đang ở bước «${stepLabel}». Lý do: ${reason || '—'}.`,
+    title: `Sinh viên đã rút hồ sơ: ${context.formName}`,
+    message: `${studentName} đã rút hồ sơ mã ${context.submissionCode} khi đang ở bước «${stepLabel}». Lý do: ${reason || '—'}.`,
     entityId: context.fileId,
     file: context.file,
   });
@@ -411,8 +413,8 @@ export const notifyOverdueInApp = async (instance, workflow) => {
         type: 'deadline_warning',
         title: `Hồ sơ quá hạn: ${context.formName}`,
         message: isAssistant
-          ? `Đơn mã ${context.submissionCode} của ${context.submitterName} đã quá hạn ở bước «${step.stepName || ROLE_LABELS[step.role]}» — hãy nhắc lãnh đạo đơn vị xử lý.`
-          : `Đơn mã ${context.submissionCode} của ${context.submitterName} đã quá hạn ở bước «${step.stepName || ROLE_LABELS[step.role]}».`,
+          ? `Hồ sơ mã ${context.submissionCode} của ${context.submitterName} đã quá hạn ở bước «${formatConciseStepLabel(step, ROLE_LABELS[step.role])}» — hãy nhắc lãnh đạo đơn vị xử lý.`
+          : `Hồ sơ mã ${context.submissionCode} của ${context.submitterName} đã quá hạn ở bước «${formatConciseStepLabel(step, ROLE_LABELS[step.role])}».`,
         entityType: 'GeneratedFile',
         entityId: context.fileId,
         channels: ['in_app'],
@@ -437,8 +439,8 @@ export const syncPendingNotificationsForUser = async (user, pendingTasks = []) =
         ? `Hồ sơ quá hạn: ${task.formName}`
         : `Hồ sơ chờ xử lý: ${task.formName}`,
       message: task.isOverdue
-        ? `Đơn mã ${task.submissionCode} của ${task.submittedBy || 'sinh viên'} đã quá hạn ở bước «${task.currentStep}».`
-        : `Đơn mã ${task.submissionCode} của ${task.submittedBy || 'sinh viên'} đang chờ xử lý ở bước «${task.currentStep}».`,
+        ? `Hồ sơ mã ${task.submissionCode} của ${task.submittedBy || 'sinh viên'} đã quá hạn ở bước «${task.currentStep}».`
+        : `Hồ sơ mã ${task.submissionCode} của ${task.submittedBy || 'sinh viên'} đang chờ xử lý ở bước «${task.currentStep}».`,
       entityId: task.submissionId,
       markUnreadOnChange: false,
     });
@@ -458,8 +460,8 @@ export const syncLeaderScopeNotifications = async (user, overviewItems = []) => 
       await notificationService.upsertEntityNotification({
         recipientId,
         type: 'submission_cancelled',
-        title: `Sinh viên đã hủy đơn: ${item.formName}`,
-        message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} đã bị hủy${
+        title: `Sinh viên đã rút hồ sơ: ${item.formName}`,
+        message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} đã được rút${
           item.cancelReason ? `. Lý do: ${item.cancelReason}` : ''
         }.`,
         entityId: item.submissionId,
@@ -472,7 +474,7 @@ export const syncLeaderScopeNotifications = async (user, overviewItems = []) => 
         recipientId,
         type: 'deadline_warning',
         title: `Hồ sơ quá hạn: ${item.formName}`,
-        message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} đã quá hạn ở bước «${
+        message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} đã quá hạn ở bước «${
           item.currentStep || 'đang xử lý'
         }» (thuộc phạm vi đơn vị phụ trách).`,
         entityId: item.submissionId,
@@ -491,8 +493,8 @@ export const syncLeaderScopeNotifications = async (user, overviewItems = []) => 
     await notificationService.upsertEntityNotification({
       recipientId,
       type: 'submission_in_progress',
-      title: `Đơn đang xử lý: ${item.formName}`,
-      message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} đang ở bước «${
+      title: `Hồ sơ đang xử lý: ${item.formName}`,
+      message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} đang ở bước «${
         item.currentStep || 'tiếp nhận'
       }».`,
       entityId: item.submissionId,
@@ -501,7 +503,7 @@ export const syncLeaderScopeNotifications = async (user, overviewItems = []) => 
 };
 
 /**
- * Trợ lý khoa/phòng/TT: sync đơn chờ trưởng / quá hạn / sắp quá hạn (không báo «cần bạn ký»).
+ * Trợ lý khoa/phòng/TT: sync hồ sơ chờ trưởng / quá hạn / sắp quá hạn (không báo «cần bạn ký»).
  */
 export const syncAssistantScopeNotifications = async (user, monitorItems = []) => {
   if (!user?.id && !user?._id) return;
@@ -515,7 +517,7 @@ export const syncAssistantScopeNotifications = async (user, monitorItems = []) =
         recipientId,
         type: 'deadline_warning',
         title: `Quá hạn — cần nhắc duyệt: ${item.formName}`,
-        message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} đã quá hạn ở bước «${
+        message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} đã quá hạn ở bước «${
           item.currentStep || 'đang xử lý'
         }». Hãy nhắc lãnh đạo đơn vị ký duyệt.`,
         entityId: item.submissionId,
@@ -528,7 +530,7 @@ export const syncAssistantScopeNotifications = async (user, monitorItems = []) =
         recipientId,
         type: 'deadline_warning',
         title: `Sắp quá hạn — cần nhắc duyệt: ${item.formName}`,
-        message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} sắp quá hạn ở bước «${
+        message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} sắp quá hạn ở bước «${
           item.currentStep || 'đang xử lý'
         }». Hãy nhắc lãnh đạo đơn vị xử lý sớm.`,
         entityId: item.submissionId,
@@ -541,7 +543,7 @@ export const syncAssistantScopeNotifications = async (user, monitorItems = []) =
         recipientId,
         type: 'submission_in_progress',
         title: `Cần nhắc duyệt: ${item.formName}`,
-        message: `Đơn mã ${item.submissionCode} của ${item.submittedBy} đang chờ «${
+        message: `Hồ sơ mã ${item.submissionCode} của ${item.submittedBy} đang chờ «${
           item.currentStep || 'lãnh đạo đơn vị'
         }» ký.`,
         entityId: item.submissionId,
@@ -550,7 +552,7 @@ export const syncAssistantScopeNotifications = async (user, monitorItems = []) =
   }
 };
 
-/** Thông báo hủy đơn tới lãnh đạo khoa/bộ môn đúng phạm vi hồ sơ */
+/** Thông báo rút hồ sơ tới lãnh đạo khoa/bộ môn đúng phạm vi hồ sơ */
 export const notifyLeadersOfCancellation = async ({ instance, actor, reason }) => {
   const context = await loadContext(instance);
   if (!context?.file) return;
@@ -574,8 +576,8 @@ export const notifyLeadersOfCancellation = async ({ instance, actor, reason }) =
   const studentName = actor?.fullName || context.submitterName || 'Sinh viên';
   await createForUsers(scoped, {
     type: 'submission_cancelled',
-    title: `Sinh viên đã hủy đơn: ${context.formName}`,
-    message: `${studentName} đã hủy đơn mã ${context.submissionCode}${
+    title: `Sinh viên đã rút hồ sơ: ${context.formName}`,
+    message: `${studentName} đã rút hồ sơ mã ${context.submissionCode}${
       reason ? `. Lý do: ${reason}` : ''
     }.`,
     entityType: 'GeneratedFile',

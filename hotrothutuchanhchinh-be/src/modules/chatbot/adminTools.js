@@ -120,7 +120,7 @@ export const getDashboardStats = async () => {
     `• Quá hạn: **${overdue}**`,
     `• Tài khoản đang hoạt động: **${stats.totalUsers}**`,
     '',
-    'Theo loại đơn (top):',
+    'Theo biểu mẫu (top):',
     ...(stats.byProcedure || []).slice(0, 6).map((p) => `• ${p.name}: ${p.value} (${p.percentage}%)`),
     '',
     'Hoạt động gần đây:',
@@ -398,7 +398,7 @@ export const listForms = async () => {
   const active = forms.filter((f) => f.isActive !== false).length;
   return {
     answer: [
-      `Biểu mẫu / loại đơn: **${forms.length}** (đang mở: **${active}**)`,
+      `Biểu mẫu thủ tục: **${forms.length}** (đang mở: **${active}**)`,
       '',
       ...lines,
     ].join('\n'),
@@ -461,7 +461,7 @@ export const getFormWorkflowSteps = async (message, opts = {}) => {
       answer: [
         `${who} muốn xem quy trình của **đơn nào**? Hiện có:`,
         '',
-        ...(list.length ? list : ['(chưa có loại đơn)']),
+        ...(list.length ? list : ['(chưa có biểu mẫu)']),
         '',
         'Ví dụ: *các bước quy trình đơn thôi học*, *quy trình đơn bảo lưu*.',
       ].join('\n'),
@@ -482,7 +482,7 @@ export const getFormWorkflowSteps = async (message, opts = {}) => {
     const who = portal === 'admin' ? 'Anh/chị' : 'Bạn';
     return {
       answer: [
-        `Có vài loại đơn khớp gần. ${who} hỏi rõ tên đơn hơn:`,
+        `Có vài biểu mẫu khớp gần. ${who} hỏi rõ tên biểu mẫu hơn:`,
         '',
         ...near.slice(0, 5).map((x, i) => `${i + 1}. ${x.form.tenDon}`),
       ].join('\n'),
@@ -506,10 +506,10 @@ export const getFormWorkflowSteps = async (message, opts = {}) => {
       answer: [
         `**${form.tenDon}**`,
         '',
-        'Loại đơn này **chưa gắn quy trình duyệt** trên hệ thống.',
+        'Biểu mẫu này **chưa gắn quy trình duyệt** trên hệ thống.',
         portal === 'admin'
-          ? `${who} vào Quản lý quy trình để tạo bước và gắn với loại đơn này.`
-          : 'Khi nộp đơn, hệ thống sẽ áp dụng quy trình mặc định (nếu có). Liên hệ CVHT/phòng ban nếu cần biết ai duyệt.',
+          ? `${who} vào Quản lý quy trình để tạo bước và gắn với biểu mẫu này.`
+          : 'Khi nộp hồ sơ, hệ thống sẽ áp dụng quy trình đã cấu hình cho biểu mẫu này.',
       ].join('\n'),
       actions:
         portal === 'admin'

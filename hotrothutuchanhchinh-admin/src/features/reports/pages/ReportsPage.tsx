@@ -128,7 +128,7 @@ export function ReportsPage() {
 
   const procedureColumns = [
     {
-      title: 'Thủ tục / loại đơn',
+      title: 'Biểu mẫu thủ tục',
       dataIndex: 'name',
       key: 'name',
       ellipsis: true,

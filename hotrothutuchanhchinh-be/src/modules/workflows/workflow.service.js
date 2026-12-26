@@ -239,7 +239,7 @@ export const updateDefaultWorkflow = async (steps) => {
 export const resolveWorkflowForLoaiDon = async (loaiDonId) => {
   if (!loaiDonId) {
     throw new ValidationError(
-      'Hồ sơ thiếu mẫu đơn — không xác định được quy trình phê duyệt',
+      'Hồ sơ thiếu biểu mẫu — không xác định được quy trình phê duyệt',
     );
   }
 
@@ -247,7 +247,7 @@ export const resolveWorkflowForLoaiDon = async (loaiDonId) => {
   if (owned) return owned;
 
   throw new ValidationError(
-    'Mẫu đơn chưa cấu hình quy trình riêng. Vào «Cấu hình quy trình» để thêm ít nhất một bước ký/duyệt.',
+    'Biểu mẫu chưa cấu hình quy trình riêng. Vào «Quản lý quy trình» để thêm ít nhất một bước duyệt/ký.',
   );
 };
 
@@ -1575,10 +1575,10 @@ export const approve = async (
   const requiresSignature = processAction === 'sign' || processAction === 'handwritten';
 
   if (currentStep.allowSign === false && requiresSignature) {
-    throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không ký lên đơn.');
+    throw new ValidationError('Bước này chỉ kiểm tra trên hệ thống, không ký lên hồ sơ.');
   }
   if (currentStep.requiresSignature === true && !requiresSignature) {
-    throw new ValidationError('Bước này phải ký lên đơn (ký số hoặc ký tay) trước khi hoàn tất.');
+    throw new ValidationError('Bước này phải ký lên hồ sơ (ký số hoặc ký tay) trước khi hoàn tất.');
   }
 
   if (requiresSignature) {
@@ -1978,14 +1978,14 @@ export const returnToStudent = async (fileOrSubmissionId, user, { comment } = {}
 export const cancelByStudent = async (fileOrSubmissionId, user, { reason, ipAddress, userAgent } = {}) => {
   const cancelReason = String(reason || '').trim();
   if (cancelReason.length < 5) {
-    throw new ValidationError('Vui lòng nhập lý do rút đơn (ít nhất 5 ký tự)');
+    throw new ValidationError('Vui lòng nhập lý do rút hồ sơ (ít nhất 5 ký tự)');
   }
   if (cancelReason.length > 500) {
-    throw new ValidationError('Lý do rút đơn tối đa 500 ký tự');
+    throw new ValidationError('Lý do rút hồ sơ tối đa 500 ký tự');
   }
 
   if (!user?.id || user.role !== 'student') {
-    throw new ForbiddenError('Chỉ sinh viên nộp đơn mới được rút hồ sơ này');
+    throw new ForbiddenError('Chỉ sinh viên nộp hồ sơ mới được rút hồ sơ này');
   }
 
   let file = await GeneratedFile.findById(fileOrSubmissionId);
@@ -2011,7 +2011,7 @@ export const cancelByStudent = async (fileOrSubmissionId, user, { reason, ipAddr
     throw new ForbiddenError('Hồ sơ đã được rút trước đó');
   }
   if (!['cho_duyet', 'tre_han', 'nhap'].includes(file.trangThai)) {
-    throw new ForbiddenError('Trạng thái hiện tại không cho phép rút đơn');
+    throw new ForbiddenError('Trạng thái hiện tại không cho phép rút hồ sơ');
   }
 
   let instance = await workflowRepository.findInstanceByGeneratedFile(file._id);

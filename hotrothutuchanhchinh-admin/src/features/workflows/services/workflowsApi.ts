@@ -107,7 +107,7 @@ export const workflowsApi = {
       if (contentType.includes('application/json')) {
         const text = await blob.text();
         const json = JSON.parse(text) as { message?: string; error?: { message?: string } };
-        throw new Error(json.error?.message || json.message || 'Không mở được file hồ sơ');
+        throw new Error(json.error?.message || json.message || 'Không mở được tệp hồ sơ');
       }
       return blob;
     } catch (error) {
@@ -116,10 +116,10 @@ export const workflowsApi = {
         const text = await data.text();
         try {
           const json = JSON.parse(text) as { message?: string; error?: { message?: string } };
-          throw new Error(json.error?.message || json.message || 'Không mở được file hồ sơ');
+          throw new Error(json.error?.message || json.message || 'Không mở được tệp hồ sơ');
         } catch (parseErr) {
           if (parseErr instanceof SyntaxError) {
-            throw new Error('Không mở được file hồ sơ');
+            throw new Error('Không mở được tệp hồ sơ');
           }
           throw parseErr;
         }

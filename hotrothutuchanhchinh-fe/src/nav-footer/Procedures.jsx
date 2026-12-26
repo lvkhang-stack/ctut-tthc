@@ -238,7 +238,7 @@ export default function Procedures({ setCurrentPage }) {
                     </span>
                     <h2 className="guide-banner-title">Quy Trình &amp; Luồng Ký Số Biểu Mẫu</h2>
                     <p className="guide-banner-desc">
-                        Chi tiết luồng nộp đơn, xác nhận sinh viên, kiểm tra và ký duyệt chữ ký số qua từng bước của {branding.unitFull} và Ban Giám hiệu cho từng loại thủ tục.
+                        Chi tiết luồng nộp hồ sơ, xác nhận sinh viên, kiểm tra và ký duyệt chữ ký số qua từng bước của {branding.unitFull} và Ban Giám hiệu cho từng loại thủ tục.
                     </p>
                 </div>
             </div>

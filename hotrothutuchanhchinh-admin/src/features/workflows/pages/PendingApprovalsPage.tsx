@@ -53,7 +53,7 @@ export function PendingApprovalsPage() {
   const pageSubtitle = isAdmin
     ? 'Cấu hình thứ tự các bước duyệt hồ sơ'
     : isPhongAssistant
-      ? 'Bấm Xem để đối chiếu tờ đơn và minh chứng đính kèm trước khi duyệt hoặc trả về sinh viên.'
+      ? 'Bấm Xem để đối chiếu bản PDF hồ sơ và minh chứng đính kèm trước khi duyệt hoặc trả về sinh viên.'
       : 'Hồ sơ cấp đồng loạt được đóng gói theo lô để xem và ký duyệt trọn bộ, hoặc xử lý từng hồ sơ lẻ.';
 
   const [tasks, setTasks] = useState<PendingTask[]>([]);
@@ -327,7 +327,7 @@ export function PendingApprovalsPage() {
       if (seq !== pdfSeqRef.current) return;
       setPdfModal((prev) => ({ ...prev, loading: false, blob: null, isImage: false }));
       message.error(
-        getErrorMessage(error) || (isMain ? 'Không thể mở file hồ sơ' : 'Không thể mở tệp minh chứng'),
+        getErrorMessage(error) || (isMain ? 'Không thể mở tệp hồ sơ' : 'Không thể mở tệp minh chứng'),
       );
     } finally {
       if (seq === pdfSeqRef.current) setViewingId(null);
@@ -516,7 +516,7 @@ export function PendingApprovalsPage() {
       {inspectTask.attachments && inspectTask.attachments.length > 0 && (
         <div className="p-2.5 rounded-lg border border-amber-300/70 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-700/60">
           <div className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">
-            Tài liệu đối chiếu — Tờ đơn &amp; Minh chứng đính kèm ({inspectTask.attachments.length} tệp):
+            Tài liệu đối chiếu — Hồ sơ &amp; Minh chứng đính kèm ({inspectTask.attachments.length} tệp):
           </div>
           <div className="flex flex-wrap gap-1.5">
             {inspectTask.fileUrl && (
@@ -526,7 +526,7 @@ export function PendingApprovalsPage() {
                 icon={<FilePdfOutlined />}
                 onClick={() => void loadDocumentIntoModal(inspectTask, 'main')}
               >
-                Tờ đơn chính
+                Bản PDF hồ sơ
               </Button>
             )}
             {inspectTask.attachments.map((att) => (

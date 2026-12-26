@@ -455,7 +455,7 @@ export function WorkflowStepConfig() {
   const selectOptions = [
     {
       value: DEFAULT_WORKFLOW_KEY,
-      label: 'Quy trình mặc định (mẫu tham khảo — không tự gắn khi nộp đơn)',
+      label: 'Quy trình mặc định (mẫu tham khảo — không tự gắn khi nộp hồ sơ)',
     },
     ...formOptions.map((f) => ({
       value: f.formId,
@@ -537,7 +537,7 @@ export function WorkflowStepConfig() {
             Sinh viên điền thông tin &amp; ký xác nhận trên biểu mẫu
           </span>
           <span className="text-xs text-[var(--app-text-muted)]">
-            (Tự động thực hiện khi sinh viên nộp đơn trực tuyến — chuyển hồ sơ sang Bước #1)
+            (Tự động thực hiện khi sinh viên nộp hồ sơ trực tuyến — chuyển hồ sơ sang Bước #1)
           </span>
         </div>
 

@@ -113,7 +113,7 @@ export function AdminChatbotWidget() {
       .catch(() => {
         setChips([
           'Thống kê tổng quan hệ thống',
-          'Có bao nhiêu đơn đang mở?',
+          'Có bao nhiêu hồ sơ đang mở?',
           'Hồ sơ đang chờ duyệt',
         ]);
       });

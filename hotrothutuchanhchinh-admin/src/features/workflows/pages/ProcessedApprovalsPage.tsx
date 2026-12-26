@@ -316,7 +316,7 @@ export function ProcessedApprovalsPage() {
     key: string,
   ) => {
     if (!task.fileUrl) {
-      message.warning('Hồ sơ này chưa có file đính kèm để xem');
+      message.warning('Hồ sơ này chưa có tệp PDF để xem');
       return;
     }
     const seq = ++pdfSeqRef.current;
@@ -337,7 +337,7 @@ export function ProcessedApprovalsPage() {
     } catch (error) {
       if (seq !== pdfSeqRef.current) return;
       setPdfModal({ open: false, loading: false, blob: null, isImage: false, title: '', fileName: '' });
-      message.error(getErrorMessage(error) || 'Không thể mở file hồ sơ');
+      message.error(getErrorMessage(error) || 'Không thể mở tệp hồ sơ');
     } finally {
       if (seq === pdfSeqRef.current) setViewingKey(null);
     }
@@ -351,7 +351,7 @@ export function ProcessedApprovalsPage() {
 
   const handleDownloadSingle = async (task: ProcessedTask) => {
     if (!task.fileUrl) {
-      message.warning('Hồ sơ này chưa có file để tải');
+      message.warning('Hồ sơ này chưa có tệp để tải');
       return;
     }
     setDownloadingKey(task.submissionId);
@@ -360,7 +360,7 @@ export function ProcessedApprovalsPage() {
       const fileName = task.downloadFileName || `${task.submissionCode || 'Ho_So'}.pdf`;
       triggerBrowserDownload(blob, fileName);
     } catch (error) {
-      message.error(getErrorMessage(error) || 'Không thể tải file hồ sơ');
+      message.error(getErrorMessage(error) || 'Không thể tải tệp hồ sơ');
     } finally {
       setDownloadingKey(null);
     }
@@ -700,7 +700,7 @@ export function ProcessedApprovalsPage() {
           </div>
           <Select
             allowClear
-            placeholder="Lọc loại đơn"
+            placeholder="Lọc theo biểu mẫu"
             options={formOptions}
             value={formFilter}
             onChange={(val) => {

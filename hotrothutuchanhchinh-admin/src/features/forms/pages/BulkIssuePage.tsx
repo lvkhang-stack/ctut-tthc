@@ -166,7 +166,7 @@ export function BulkIssuePage() {
     }) => {
       const targetLoaiDonId = overrides?.loaiDonId ?? loaiDonId;
       if (!targetLoaiDonId) {
-        message.warning('Vui lòng chọn mẫu đơn cần cấp');
+        message.warning('Vui lòng chọn biểu mẫu cần cấp');
         return;
       }
       setLoadingPreview(true);
@@ -268,7 +268,7 @@ export function BulkIssuePage() {
 
   const handleExecute = () => {
     if (!loaiDonId) {
-      message.warning('Vui lòng chọn mẫu đơn');
+      message.warning('Vui lòng chọn biểu mẫu');
       return;
     }
     if (!selectedRowKeys.length) {
@@ -288,7 +288,7 @@ export function BulkIssuePage() {
       content: (
         <div className="space-y-1.5 text-sm">
           <div>
-            <strong>Mẫu đơn:</strong> {selectedForm?.tenDon}
+            <strong>Biểu mẫu:</strong> {selectedForm?.tenDon}
           </div>
           <div>
             <strong>Số sinh viên được chọn:</strong> {selectedRowKeys.length} sinh viên
@@ -416,7 +416,7 @@ export function BulkIssuePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex-1 min-w-[260px]">
           <PageHeader
-            title="Cấp đơn đồng loạt cho sinh viên"
+            title="Cấp hồ sơ đồng loạt cho sinh viên"
             subtitle="Chuyên viên phòng rà soát danh sách sinh viên đủ điều kiện (như tạm hoãn NVQS cho tân sinh viên Nam đầu khóa), lập đợt cấp và trình thẳng lãnh đạo ký số đồng loạt."
           />
         </div>
@@ -510,14 +510,14 @@ export function BulkIssuePage() {
         title={
           <Space>
             <FilterOutlined />
-            <span>1. Chọn mẫu đơn và bộ lọc đối tượng sinh viên</span>
+            <span>1. Chọn biểu mẫu và bộ lọc đối tượng sinh viên</span>
           </Space>
         }
       >
         <Row gutter={[12, 12]}>
           <Col xs={24} lg={10}>
             <div className="text-xs font-medium text-[var(--app-text-muted)] mb-1">
-              Mẫu đơn cần cấp *
+              Biểu mẫu cần cấp *
             </div>
             <Select
               className="w-full"
@@ -757,8 +757,8 @@ export function BulkIssuePage() {
         <Alert
           type="warning"
           showIcon
-          message="Mẫu đơn này chưa được gắn quy trình phê duyệt"
-          description="Vui lòng cấu hình quy trình duyệt cho mẫu đơn này tại mục Quản lý quy trình trước khi cấp đơn đồng loạt."
+          message="Biểu mẫu này chưa được gắn quy trình phê duyệt"
+          description="Vui lòng cấu hình quy trình duyệt cho biểu mẫu này tại mục Quản lý quy trình trước khi cấp hồ sơ đồng loạt."
         />
       )}
 

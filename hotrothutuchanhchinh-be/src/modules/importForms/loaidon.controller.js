@@ -402,7 +402,7 @@ class LoaiDonController {
       if (tenDon !== undefined) {
         const trimmed = String(tenDon).trim();
         if (!trimmed) {
-          return res.status(400).json({ success: false, message: 'Tên đơn không được để trống' });
+          return res.status(400).json({ success: false, message: 'Tên biểu mẫu không được để trống' });
         }
         loaiDon.tenDon = trimmed;
       }
@@ -519,7 +519,7 @@ class LoaiDonController {
     try {
       const loaiDon = await LoaiDon.findById(req.params.id);
       if (!loaiDon) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy mẫu đơn' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy biểu mẫu' });
       }
       const buffer = buildExcelTemplateBuffer(loaiDon);
       const safeName = String(loaiDon.tenDon || 'mau-don')

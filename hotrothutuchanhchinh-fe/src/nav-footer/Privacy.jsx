@@ -40,7 +40,7 @@ export default function Privacy({ setCurrentPage }) {
                             <li><strong>Thông tin định danh sinh viên:</strong> Họ tên, Mã số sinh viên, Ngày sinh, Giới tính, Số CCCD, Lớp học, Khoa, Ngành đào tạo, Khóa học, Hệ đào tạo.</li>
                             <li><strong>Thông tin liên hệ:</strong> Email trường cấp (<code>@student.ctuet.edu.vn</code> / <code>@ctuet.edu.vn</code>), Số điện thoại.</li>
                             <li><strong>Dữ liệu từ Google Sign-In (khi người dùng chọn đăng nhập bằng Google):</strong> Hệ thống chỉ yêu cầu quyền cơ bản gồm <code>openid</code>, <code>email</code> và <code>profile</code> (địa chỉ email, họ tên hiển thị, ảnh đại diện) để xác thực đúng tài khoản đã được cấp trong cơ sở dữ liệu nhà trường. Hệ thống <strong>không</strong> truy cập, đọc hay lưu trữ Gmail, Google Drive, Danh bạ hoặc bất kỳ dữ liệu riêng tư nào khác trên tài khoản Google của người dùng.</li>
-                            <li><strong>Dữ liệu hồ sơ hành chính:</strong> Nội dung biểu mẫu điện tử và tài liệu minh chứng đính kèm do sinh viên tự nguyện tải lên khi nộp đơn.</li>
+                            <li><strong>Dữ liệu hồ sơ hành chính:</strong> Nội dung biểu mẫu điện tử và tài liệu minh chứng đính kèm do sinh viên tự nguyện tải lên khi nộp hồ sơ.</li>
                         </ul>
                     </div>
 

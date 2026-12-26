@@ -31,7 +31,7 @@ export const BULK_FORM_IMPORT_ENABLED = false;
 const bulkImportMenuItem: SidebarMenuItem = {
   key: '/forms/bulk-import',
   icon: <FileExcelOutlined />,
-  label: 'Nhập đơn từ Excel',
+  label: 'Nhập hồ sơ từ Excel',
 };
 
 const pendingLabel = (role?: string) => {
@@ -69,7 +69,7 @@ const BULK_ISSUE_ROLES = new Set<string>([
 const bulkIssueMenuItem: SidebarMenuItem = {
   key: '/forms/bulk-issue',
   icon: <SendOutlined />,
-  label: 'Cấp đơn đồng loạt',
+  label: 'Cấp hồ sơ đồng loạt',
 };
 
 const documentNumbersMenuItem: SidebarMenuItem = {

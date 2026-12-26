@@ -193,7 +193,7 @@ export const ADMIN_HOW_TO = {
   },
   how_to_workflow: {
     answer: [
-      '**Gắn / cấu hình quy trình cho loại đơn**',
+      '**Gắn / cấu hình quy trình cho biểu mẫu**',
       '1. Import mẫu Word tại **Mẫu Word gốc** (`/forms`).',
       '2. Vào **Quản lý quy trình** → cấu hình bước (vai trò, hạn xử lý).',
       '3. Chọn biểu mẫu tương ứng rồi bấm Lưu quy trình.',
@@ -225,7 +225,7 @@ export const ADMIN_NAV_MAP = [
   { keys: ['lop', 'sinh vien', 'sv'], path: '/organization/lop-sinh-vien', label: 'Lớp & Sinh viên' },
   { keys: ['quyen'], path: '/organization/quyen', label: 'Quản lý quyền' },
   { keys: ['forms', 'mau', 'word', 'bieu mau', 'loai don'], path: '/forms', label: 'Mẫu Word gốc' },
-  { keys: ['cap don dong loat', 'bulk', 'dong loat'], path: '/forms/bulk-issue', label: 'Cấp đơn đồng loạt' },
+  { keys: ['cap don dong loat', 'cap ho so dong loat', 'bulk', 'dong loat'], path: '/forms/bulk-issue', label: 'Cấp hồ sơ đồng loạt' },
   { keys: ['so so', 'so van ban', 'van thu', 'qr'], path: '/document-numbers', label: 'Sổ số văn bản' },
   { keys: ['workflow', 'quy trinh', 'duyet', 'pending'], path: '/workflows/pending', label: 'Quản lý quy trình' },
   { keys: ['thong bao', 'notification'], path: '/notifications', label: 'Thông báo' },

@@ -287,7 +287,7 @@ const renderDocxFromPreparedTemplate = (preparedTemplate, renderFields) => {
  */
 export const generateSubmissionForStudent = async ({ loaiDon, fields, actorUserId }) => {
   if (!loaiDon?.templateFile) {
-    throw new ValidationError('Mẫu đơn chưa có file Word gốc');
+    throw new ValidationError('Biểu mẫu chưa có tệp Word gốc');
   }
 
   const student = await findStudentByMssvOrEmail(fields);
@@ -376,7 +376,7 @@ export const generateSubmissionForStudent = async ({ loaiDon, fields, actorUserI
 export const buildExcelTemplateBuffer = (loaiDon) => {
   const fields = ensureMssvColumn(getImportableFields(loaiDon));
   if (!fields.length) {
-    throw new ValidationError('Mẫu đơn không có trường text để import Excel');
+    throw new ValidationError('Biểu mẫu không có trường text để nhập Excel');
   }
 
   const headers = fields.map((f) => f.placeHolder);
@@ -541,15 +541,15 @@ export const importSubmissionsFromExcel = async ({
 }) => {
   const loaiDon = await LoaiDon.findById(loaiDonId);
   if (!loaiDon || loaiDon.isActive === false) {
-    throw new NotFoundError('Không tìm thấy mẫu đơn đang hoạt động');
+    throw new NotFoundError('Không tìm thấy biểu mẫu đang hoạt động');
   }
   if (!loaiDon.templateFile) {
-    throw new ValidationError('Mẫu đơn chưa có file Word gốc');
+    throw new ValidationError('Biểu mẫu chưa có tệp Word gốc');
   }
 
   const importableFields = getImportableFields(loaiDon);
   if (!importableFields.length) {
-    throw new ValidationError('Mẫu đơn không có trường text để import');
+    throw new ValidationError('Biểu mẫu không có trường text để nhập');
   }
 
   const { rows, detectedHeaders, headerRow } = parseExcelRows(buffer);

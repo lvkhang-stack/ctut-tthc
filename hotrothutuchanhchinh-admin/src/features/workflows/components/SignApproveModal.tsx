@@ -339,7 +339,7 @@ export function SignApproveModal({
           description={
             isInitialMode
               ? 'Vẫn ký số hợp lệ qua VNPT SmartCA (PAdES), nhưng trên mặt giấy chỉ hiển thị ảnh chữ ký nháy nhỏ gọn, không hiện khung chữ Ký bởi / Ngày ký.'
-              : 'Xác thực VNPT SmartCA và dán khối chữ ký chính thức (ảnh chữ ký, Ký bởi, Ngày ký) vào vị trí đã chọn trên tờ đơn.'
+              : 'Xác thực VNPT SmartCA và dán khối chữ ký chính thức (ảnh chữ ký, Ký bởi, Ngày ký) vào vị trí đã chọn trên văn bản.'
           }
         />
       ) : (
@@ -621,7 +621,7 @@ export function SignApproveModal({
                 <Alert
                   type="warning"
                   showIcon
-                  message="Không có file để chọn vị trí. Chữ ký sẽ được đặt ở trang xác nhận cuối tài liệu."
+                  message="Không có tệp để chọn vị trí. Chữ ký sẽ được đặt ở trang xác nhận cuối tài liệu."
                 />
               )}
             </Form.Item>

@@ -217,7 +217,7 @@ export const askAdmin = async ({ message, user }) => {
       '• Thống kê tổng quan / báo cáo quy trình',
       '• Tìm user, SV, GV, lớp, khoa, bộ môn, quyền',
       '• Danh sách biểu mẫu & quy trình gắn',
-      '• Các bước quy trình của một loại đơn (vd. đơn thôi học)',
+      '• Các bước quy trình của một biểu mẫu',
       '• Hồ sơ chờ duyệt / quá hạn',
       '• Thông báo, trạng thái hệ thống, tài khoản của tôi',
       '• Hướng dẫn import Excel, gắn quy trình, quản lý user',

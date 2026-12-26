@@ -190,7 +190,7 @@ export const PROCEDURE_KB = [
       {
         keys: ['co rut', 'doi y', 'huy'],
         answer:
-          'Khi đơn còn đang xử lý bạn có thể Rút đơn trên cổng (nhập lý do). Đã phê duyệt hoàn tất thì không rút được.',
+          'Khi hồ sơ đang chờ xử lý ở bước đầu, bạn có thể chọn Rút hồ sơ trên cổng (nhập lý do). Đã phê duyệt hoàn tất thì không rút được.',
       },
       {
         keys: ['khac bao luu', 'hay bao luu', 'nen thoi'],

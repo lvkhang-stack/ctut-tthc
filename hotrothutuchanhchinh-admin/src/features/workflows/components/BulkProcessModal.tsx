@@ -211,7 +211,7 @@ export function BulkProcessModal({
     const values = await form.validateFields();
 
     if (requiresSignature && mixedForms) {
-      message.error('Ký hàng loạt chỉ áp dụng khi các hồ sơ cùng một loại đơn. Hãy lọc theo loại đơn trước.');
+      message.error('Ký hàng loạt chỉ áp dụng khi các hồ sơ cùng một biểu mẫu. Hãy lọc theo biểu mẫu trước.');
       return;
     }
 
@@ -299,7 +299,7 @@ export function BulkProcessModal({
             ? 'Các hồ sơ đã chọn sẽ bị từ chối'
             : requiresSignature
               ? mixedForms
-                ? 'Đang chọn nhiều loại đơn khác nhau — không thể ký hàng loạt. Lọc cùng một loại đơn rồi thử lại.'
+                ? 'Đang chọn nhiều biểu mẫu khác nhau — không thể ký hàng loạt. Lọc cùng một biểu mẫu rồi thử lại.'
                 : `Chữ ký / vị trí sẽ áp dụng cho ${tasks.length} hồ sơ cùng loại «${formNames[0] || ''}»`
               : `Duyệt thường ${tasks.length} hồ sơ đã chọn (không đóng dấu PDF)`
         }

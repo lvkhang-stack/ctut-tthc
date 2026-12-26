@@ -160,7 +160,7 @@ export default function StudentSignModal({
               ? dataUrlToFile(parentDrawnDataUrl, 'chu-ky-phu-huynh.png')
               : null;
         if (!parentFile) {
-            setError('Vui lòng thêm chữ ký phụ huynh trước khi nộp đơn');
+            setError('Vui lòng thêm chữ ký phụ huynh trước khi nộp hồ sơ');
             return;
         }
         const trimmedParentName = String(parentFullName || '').trim();
@@ -186,7 +186,7 @@ export default function StudentSignModal({
                 title="Nhấn để mở lại hộp ký tay"
             >
                 <i className="fa-solid fa-pen-nib" />
-                <span>Tiếp tục ký tay &amp; nộp đơn</span>
+                <span>Tiếp tục ký tay &amp; nộp hồ sơ</span>
                 <i className="fa-solid fa-chevron-up" style={{ marginLeft: 4, fontSize: '0.75rem' }} />
             </div>
         );
@@ -204,7 +204,7 @@ export default function StudentSignModal({
                 <div className="student-sign-header">
                     <div className="student-sign-header-row">
                         <div>
-                            <h3>{step === 'parent' ? 'Phụ huynh ký xác nhận' : 'Sinh viên ký đơn'}</h3>
+                            <h3>{step === 'parent' ? 'Phụ huynh ký xác nhận' : 'Sinh viên ký hồ sơ'}</h3>
                             {formName && <p className="student-sign-subtitle">{formName}</p>}
                         </div>
                         {purpose !== 'preview' && (
@@ -223,7 +223,7 @@ export default function StudentSignModal({
 
                 <div className="student-sign-body">
                     {requiresStudentSignature && requiresParentSignature && (
-                        <div className="student-sign-steps" aria-label="Tiến trình ký đơn">
+                        <div className="student-sign-steps" aria-label="Tiến trình ký hồ sơ">
                             <div className={`student-sign-step ${step === 'student' ? 'active' : 'complete'}`}>
                                 <span>1</span> Sinh viên ký
                             </div>
@@ -237,7 +237,7 @@ export default function StudentSignModal({
                     <div className="student-sign-alert">
                         <i className="fa-solid fa-circle-info" />
                         <div>
-                            <strong>{purpose === 'preview' ? 'Xác nhận chữ ký tay trên bản xem trước' : 'Xác nhận nộp đơn với chữ ký tay'}</strong>
+                            <strong>{purpose === 'preview' ? 'Xác nhận chữ ký tay trên bản xem trước' : 'Xác nhận nộp hồ sơ với chữ ký tay'}</strong>
                             <p>
                                 Vẽ chữ ký hoặc dùng ảnh đã lưu để chèn vào mục Người học trên tài liệu.
                             </p>
@@ -445,7 +445,7 @@ export default function StudentSignModal({
                               ? 'Tiếp tục: Phụ huynh ký'
                               : purpose === 'preview'
                                 ? 'Ký & xem trước PDF'
-                                : 'Ký & nộp đơn'}
+                                : 'Ký & nộp hồ sơ'}
                     </button>
                 </div>
             </div>

@@ -92,7 +92,7 @@ export default function ChatbotWidget({
         {
             role: 'bot',
             text:
-                'Xin chào! Trợ lý hỗ trợ giải đáp các thủ tục hành chính, quy trình ký duyệt, cách nộp/rút đơn và tra cứu trạng thái hồ sơ.',
+                'Xin chào! Trợ lý hỗ trợ giải đáp các thủ tục hành chính, quy trình ký duyệt, cách nộp/rút hồ sơ và tra cứu trạng thái hồ sơ.',
         },
     ]);
     const listRef = useRef(null);
@@ -104,9 +104,9 @@ export default function ChatbotWidget({
             .then((list) => setChips(Array.isArray(list) ? list : []))
             .catch(() => {
                 setChips([
-                    'Tôi muốn xin giấy xác nhận sinh viên thì làm đơn nào?',
+                    'Tôi muốn xin giấy xác nhận sinh viên thì chọn biểu mẫu nào?',
                     'Hồ sơ của tôi đang ở đâu?',
-                    'Làm sao để rút đơn đã nộp?',
+                    'Làm sao để rút hồ sơ đã nộp?',
                 ]);
             });
     }, []);
@@ -291,7 +291,7 @@ export default function ChatbotWidget({
             <div className="chatbot-header">
                 <div>
                     <strong>Trợ lý dịch vụ công</strong>
-                    <div className="chatbot-subtitle">Hỗ trợ chọn đơn, nộp / rút đơn, theo dõi hồ sơ</div>
+                    <div className="chatbot-subtitle">Hỗ trợ chọn biểu mẫu, nộp / rút và theo dõi hồ sơ</div>
                 </div>
                 <button type="button" className="chatbot-close" onClick={() => setOpen(false)} aria-label="Đóng">
                     <i className="fa-solid fa-xmark"></i>

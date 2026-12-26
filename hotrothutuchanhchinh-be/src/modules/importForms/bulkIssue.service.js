@@ -536,12 +536,12 @@ export const previewBulkIssueTargets = async (filters = {}) => {
   } = filters;
 
   if (!loaiDonId) {
-    throw new ValidationError('Vui lòng chọn mẫu đơn cần cấp đồng loạt');
+    throw new ValidationError('Vui lòng chọn biểu mẫu cần cấp đồng loạt');
   }
 
   const loaiDon = await LoaiDon.findById(loaiDonId).lean();
   if (!loaiDon || loaiDon.isActive === false) {
-    throw new NotFoundError('Không tìm thấy mẫu đơn đang hoạt động');
+    throw new NotFoundError('Không tìm thấy biểu mẫu đang hoạt động');
   }
 
   const eligibilityKind = loaiDon.eligibility || resolveNvqsEligibilityKind(loaiDon) || null;
@@ -762,7 +762,7 @@ export const executeBulkIssue = async ({
   auditContext = {},
 }) => {
   if (!loaiDonId) {
-    throw new ValidationError('Vui lòng chọn mẫu đơn cần cấp');
+    throw new ValidationError('Vui lòng chọn biểu mẫu cần cấp');
   }
 
   const uniqueIds = [
@@ -779,10 +779,10 @@ export const executeBulkIssue = async ({
 
   const loaiDon = await LoaiDon.findById(loaiDonId).lean();
   if (!loaiDon || loaiDon.isActive === false) {
-    throw new NotFoundError('Không tìm thấy mẫu đơn đang hoạt động');
+    throw new NotFoundError('Không tìm thấy biểu mẫu đang hoạt động');
   }
   if (!loaiDon.templateFile) {
-    throw new ValidationError('Mẫu đơn chưa có file Word (.docx) gốc');
+    throw new ValidationError('Biểu mẫu chưa có tệp Word (.docx) gốc');
   }
 
   const isNvqs = Boolean(loaiDon.eligibility || resolveNvqsEligibilityKind(loaiDon));

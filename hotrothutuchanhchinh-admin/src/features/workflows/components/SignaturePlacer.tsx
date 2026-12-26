@@ -96,7 +96,7 @@ export function SignaturePlacer({
   useEffect(() => {
     let cancelled = false;
     if (!fileUrl) {
-      setError('Không có file để hiển thị');
+      setError('Không có tệp để hiển thị');
       return;
     }
     setLoading(true);

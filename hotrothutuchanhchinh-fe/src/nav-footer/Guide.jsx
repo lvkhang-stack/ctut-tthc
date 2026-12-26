@@ -20,7 +20,7 @@ export default function Guide({ setCurrentPage }) {
                     <span className="guide-badge-pill"><i className="fa-solid fa-circle-info"></i> Trung tâm hỗ trợ sinh viên</span>
                     <h2 className="guide-banner-title">Hướng Dẫn Sử Dụng Hệ Thống</h2>
                     <p className="guide-banner-desc">
-                        Tài liệu hướng dẫn vận hành Cổng dịch vụ hành chính một cửa và cách thức nộp đơn, ký số điện tử dành cho sinh viên {branding.university}.
+                        Tài liệu hướng dẫn vận hành Cổng dịch vụ hành chính một cửa và cách thức nộp hồ sơ, ký số điện tử dành cho sinh viên {branding.university}.
                     </p>
                 </div>
             </div>

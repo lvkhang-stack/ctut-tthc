@@ -338,8 +338,8 @@ export default function Detail({
 
                 if (loaiDonData?.isActive === false) {
                     showAlert?.(
-                        'Đơn đang khóa',
-                        'Mẫu đơn này đã ngừng hoạt động. Sinh viên chưa thể xem chi tiết hoặc nộp hồ sơ.',
+                        'Biểu mẫu đang khóa',
+                        'Biểu mẫu này đang tạm ngưng hoạt động. Sinh viên chưa thể xem chi tiết hoặc nộp hồ sơ.',
                         'warning',
                     );
                     setCurrentPage?.('home');
@@ -351,7 +351,7 @@ export default function Detail({
                     if (!check.allowed) {
                         showAlert?.(
                             'Không đủ điều kiện',
-                            check.message || 'Bạn không đủ điều kiện nộp mẫu đơn này.',
+                            check.message || 'Bạn không đủ điều kiện sử dụng biểu mẫu này.',
                             'warning',
                         );
                         setCurrentPage?.('home');
@@ -506,8 +506,8 @@ export default function Detail({
         : uploadLoading
             ? isSmartCaWaiting
                 ? `Đang chờ xác nhận ký số trên ứng dụng VNPT SmartCA (${formatSmartCaCountdown(smartCaCountdown)})…`
-                : 'Đang nộp đơn…'
-            : 'Đang chuẩn bị nộp đơn...';
+                : 'Đang nộp hồ sơ…'
+            : 'Đang chuẩn bị nộp hồ sơ...';
 
     useEffect(() => {
         if (!isProcessing && !previewModalOpen) return undefined;
@@ -932,7 +932,7 @@ export default function Detail({
 
     const validateAllSubmissionConstraints = () => {
         if (stepsMissing) {
-            toast.warning('Mẫu đơn chưa có quy trình phê duyệt nên chưa thể xem trước hoặc nộp.');
+            toast.warning('Biểu mẫu chưa có quy trình phê duyệt nên chưa thể xem trước hoặc nộp.');
             return false;
         }
         if (!validateRequiredFormData()) return false;
@@ -1012,7 +1012,7 @@ export default function Detail({
     const handleSubmitClick = async () => {
         if (!validateAllSubmissionConstraints()) return;
         if (!hasPreviewed || !previewBlob) {
-            toast.warning('Vui lòng xem trước PDF trước khi nộp đơn.');
+            toast.warning('Vui lòng xem trước PDF trước khi nộp hồ sơ.');
             return;
         }
         setSubmitPreparing(true);
@@ -1022,7 +1022,7 @@ export default function Detail({
                 const session = await authApi.ensureValidSession();
                 user = session?.user;
             } catch (authErr) {
-                toast.error(authErr?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để nộp đơn.');
+                toast.error(authErr?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để nộp hồ sơ.');
                 setCurrentPage('login');
                 return;
             }
@@ -1103,11 +1103,11 @@ export default function Detail({
             const sigSummary = submitRes?.data?.signatureSummary;
             const baseMsg = signerMeta.digitalSignature
                 ? sigSummary?.padesEmbedded
-                    ? 'Đã ký số VNPT SmartCA (PAdES) và nộp đơn thành công!'
-                    : 'Đã ký số VNPT SmartCA (chế độ thử nghiệm) và nộp đơn thành công!'
+                    ? 'Đã ký số VNPT SmartCA (PAdES) và nộp hồ sơ thành công!'
+                    : 'Đã ký số VNPT SmartCA (chế độ thử nghiệm) và nộp hồ sơ thành công!'
                 : studentSignatureFile
-                    ? 'Đã ký tay và nộp đơn thành công!'
-                    : 'Đã nộp đơn thành công!';
+                    ? 'Đã ký tay và nộp hồ sơ thành công!'
+                    : 'Đã nộp hồ sơ thành công!';
             toast.success(
                 nextLabel
                     ? `${baseMsg} Hồ sơ đã được chuyển đến ${nextLabel}.`
@@ -1116,7 +1116,7 @@ export default function Detail({
             setCurrentPage('search');
         } catch (err) {
             console.error(err);
-            toast.error(err.message || 'Nộp đơn thất bại');
+            toast.error(err.message || 'Nộp hồ sơ thất bại');
         } finally {
             setUploadLoading(false);
         }
@@ -1363,19 +1363,19 @@ export default function Detail({
                         Các bước phê duyệt
                     </h4>
                     {stepsLoading ? (
-                        <p style={{ margin: 0, color: '#64748b' }}>Đang tải quy trình của mẫu đơn...</p>
+                        <p style={{ margin: 0, color: '#64748b' }}>Đang tải quy trình của biểu mẫu...</p>
                     ) : stepsError ? (
                         <p style={{ margin: 0, color: '#64748b' }}>{stepsError}</p>
                     ) : stepsMissing ? (
                         <p style={{ margin: 0, color: '#64748b' }}>
-                            Mẫu đơn chưa có quy trình phê duyệt. Bạn chưa thể nộp đơn này.
+                            Biểu mẫu chưa có quy trình phê duyệt. Bạn chưa thể nộp hồ sơ này.
                         </p>
                     ) : (
                         <div className="stepper-container" id="stepperContainer">
                             {[
                                 {
                                     key: 'student-submit',
-                                    stepName: 'Sinh viên nộp đơn',
+                                    stepName: 'Sinh viên nộp hồ sơ',
                                     roleLabel: 'Bước hiện tại',
                                     state: 'current',
                                 },
@@ -2730,7 +2730,7 @@ export default function Detail({
                                     ) : (
                                         <span className="detail-status-pill">
                                             <i className="fa-regular fa-file-pdf" aria-hidden="true" />
-                                            Xem trước bản PDF để kiểm tra nội dung trước khi nộp đơn
+                                            Xem trước bản PDF để kiểm tra nội dung trước khi nộp hồ sơ
                                         </span>
                                     )}
                                 </div>
@@ -2758,9 +2758,9 @@ export default function Detail({
                                         disabled={isProcessing || !hasPreviewed || stepsMissing}
                                         title={
                                             stepsMissing
-                                                ? 'Mẫu đơn chưa có quy trình phê duyệt'
+                                                ? 'Biểu mẫu chưa có quy trình phê duyệt'
                                                 : !hasPreviewed
-                                                    ? 'Vui lòng xem trước PDF trước khi nộp đơn'
+                                                    ? 'Vui lòng xem trước PDF trước khi nộp hồ sơ'
                                                     : undefined
                                         }
                                     >
@@ -2768,7 +2768,7 @@ export default function Detail({
                                             className={`detail-form-action-icon fa-solid ${uploadLoading ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`}
                                             aria-hidden="true"
                                         ></i>
-                                        {uploadLoading ? 'Đang nộp đơn…' : 'Nộp đơn'}
+                                        {uploadLoading ? 'Đang nộp hồ sơ…' : 'Nộp hồ sơ'}
                                     </button>
                                 </div>
                             </div>
@@ -2838,7 +2838,7 @@ export default function Detail({
                                         void handleSubmitClick();
                                     }}
                                 >
-                                    <i className="fa-solid fa-paper-plane" /> Xác nhận &amp; Nộp đơn
+                                    <i className="fa-solid fa-paper-plane" /> Xác nhận &amp; Nộp hồ sơ
                                 </button>
                             </div>
                         </div>

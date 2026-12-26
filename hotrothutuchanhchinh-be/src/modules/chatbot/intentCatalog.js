@@ -156,13 +156,13 @@ export const INTENT_CATALOG = [
   },
   {
     id: 'how_to_withdraw',
-    label: 'Rút đơn',
+    label: 'Rút hồ sơ',
     score: 10,
     patterns: [/rut don/, /huy don/, /rut ho so/, /muon rut/, /co rut (duoc|lai)/],
   },
   {
     id: 'how_to_submit',
-    label: 'Cách nộp đơn',
+    label: 'Cách nộp hồ sơ',
     score: 9,
     patterns: [/nop don/, /cach nop/, /lam the nao de nop/, /huong dan nop/, /dien form/],
   },
@@ -255,7 +255,7 @@ export const FAQ_ENTRIES = [
   {
     intent: 'parent_signature',
     answer:
-      'Các biểu mẫu hiện hành của Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp (NVQS, Xác nhận tình trạng học tập QĐ 50, Vay vốn STEM Phụ lục 1/2) không yêu cầu chữ ký phụ huynh. Đối với mẫu Vay vốn STEM, sinh viên chỉ cần ký tên người học trực tiếp trên form trước khi xem trước và nộp đơn.',
+      'Các biểu mẫu hiện hành của Phòng Công tác chính trị - Quản lý sinh viên - Khởi nghiệp (NVQS, Xác nhận tình trạng học tập QĐ 50, Vay vốn STEM Phụ lục 1/2) không yêu cầu chữ ký phụ huynh. Đối với mẫu Vay vốn STEM, sinh viên chỉ cần ký tên người học trực tiếp trên biểu mẫu trước khi xem trước và nộp hồ sơ.',
   },
   {
     intent: 'processing_time',
@@ -266,7 +266,7 @@ export const FAQ_ENTRIES = [
   {
     intent: 'how_to_withdraw',
     answer:
-      'Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ → chọn Rút đơn → nhập lý do để hủy đơn cũ và nộp lại đơn mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất thì không thể rút đơn.',
+      'Khi hồ sơ đang ở Bước 1 (Chuyên viên phòng chưa duyệt), sinh viên có thể vào trang tiến độ hồ sơ → chọn Rút hồ sơ → nhập lý do để hủy hồ sơ cũ và nộp lại hồ sơ mới. Khi Chuyên viên đã duyệt chuyển lên Lãnh đạo ký hoặc hồ sơ đã hoàn tất thì không thể rút hồ sơ.',
     actions: [{ type: 'navigate', page: 'search', label: 'Mở hồ sơ để rút' }],
   },
   {
@@ -278,13 +278,13 @@ export const FAQ_ENTRIES = [
   {
     intent: 'how_to_submit',
     answer:
-      'Quy trình nộp đơn: (1) Đăng nhập bằng email @student.ctuet.edu.vn, (2) Chọn biểu mẫu trên trang chủ, (3) Kiểm tra thông tin tự động điền và bổ sung các mục bắt buộc (*), (4) Đính kèm minh chứng và ký tên người học nếu mẫu yêu cầu, (5) Nhấn Xem trước PDF kiểm tra kỹ, (6) Xác nhận & Nộp đơn.',
+      'Quy trình nộp hồ sơ: (1) Đăng nhập bằng email @student.ctuet.edu.vn, (2) Chọn biểu mẫu trên trang chủ, (3) Kiểm tra thông tin tự động điền và bổ sung các mục bắt buộc (*), (4) Đính kèm minh chứng và ký tên người học nếu biểu mẫu yêu cầu, (5) Nhấn Xem trước PDF kiểm tra kỹ, (6) Xác nhận & Nộp hồ sơ.',
     actions: [{ type: 'navigate', page: 'home', label: 'Chọn thủ tục' }],
   },
   {
     intent: 'status_meaning',
     answer:
-      'Ý nghĩa các trạng thái hồ sơ: Đang xử lý — hồ sơ đang trong luồng duyệt của Phòng/Ban Giám hiệu; Đã trễ hạn — bước hiện tại quá hạn xử lý; Cần chỉnh sửa — hồ sơ được trả về để sinh viên sửa và nộp lại; Đã phê duyệt — đã ban hành PDF ký số; Bị từ chối — hồ sơ không đạt điều kiện; Đã rút — sinh viên đã hủy đơn.',
+      'Ý nghĩa các trạng thái hồ sơ: Đang xử lý — hồ sơ đang trong luồng duyệt của Phòng/Ban Giám hiệu; Trễ hạn — bước hiện tại quá hạn xử lý; Cần chỉnh sửa — hồ sơ được trả về để sinh viên sửa và nộp lại; Hoàn tất — văn bản đã được ký số ban hành; Bị từ chối — hồ sơ không đạt điều kiện; Đã rút — sinh viên đã rút hồ sơ.',
     actions: [{ type: 'navigate', page: 'search', label: 'Xem hồ sơ của tôi' }],
   },
 ];

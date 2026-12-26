@@ -92,7 +92,7 @@ export const evaluateNvqsEligibility = (loaiDon, studentProfile, now = new Date(
       pastGraduation: null,
       thoiGianTotNghiep: '',
       message:
-        'Không xác định được thời gian dự kiến tốt nghiệp từ hồ sơ (ngành / khóa / loại hình). Vui lòng cập nhật hồ sơ sinh viên trước khi nộp đơn NVQS.',
+        'Không xác định được thời gian dự kiến tốt nghiệp từ hồ sơ (ngành / khóa / loại hình). Vui lòng cập nhật hồ sơ sinh viên trước khi nộp hồ sơ NVQS.',
     };
   }
 
