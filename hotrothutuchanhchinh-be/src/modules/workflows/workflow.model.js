@@ -51,6 +51,10 @@ const workflowInstanceSchema = new mongoose.Schema(
     currentStepOrder: { type: Number, default: 1 },
     /** Thời điểm hồ sơ vào bước hiện tại — dùng tính hạn xử lý */
     currentStepEnteredAt: { type: Date, default: null },
+    /** Mã lô hiện hành (duy trì đóng gói lô khi chuyển giữa các bước duyệt/ký) */
+    batchId: { type: String, default: null, index: true },
+    /** Người khởi tạo đợt cấp đồng loạt (nếu hồ sơ được lập bởi Chuyên viên/Admin) */
+    issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     status: {
       type: String,
       enum: ['pending', 'in_progress', 'completed', 'rejected', 'overdue', 'cancelled'],

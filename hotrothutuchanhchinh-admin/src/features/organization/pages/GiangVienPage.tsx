@@ -597,7 +597,7 @@ export function GiangVienPage() {
               createOrgEmailDuplicateRule(allOrgEmails, modal.editing?.email),
             ]}
           >
-            <Input placeholder="ten@ctuet.edu.vn" onPressEnter={handleGvEnterSave} />
+            <Input placeholder="Nhập địa chỉ email" onPressEnter={handleGvEnterSave} />
           </Form.Item>
           <Form.Item
             name="phone"
@@ -605,7 +605,7 @@ export function GiangVienPage() {
             normalize={normalizePhoneInput}
             rules={[optionalPhoneRule]}
           >
-            <Input placeholder="0901234567" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" onPressEnter={handleGvEnterSave} />
+            <Input placeholder="Nhập số điện thoại" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" onPressEnter={handleGvEnterSave} />
           </Form.Item>
           <Form.Item name="khoaId" label="Khoa" rules={[{ required: true, message: 'Vui lòng chọn khoa' }]}>
             <Select options={khoas.map((k) => ({ value: k._id, label: k.name }))} onChange={(v) => {

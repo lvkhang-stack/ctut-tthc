@@ -3,6 +3,7 @@ import GeneratedFile from '../convertFileAndSubmit/GeneratedFile.model.js';
 import { getCurrentStepDef } from './engines/workflowEngine.js';
 import { filterUsersBySubmissionScope, findUsersForWorkflowStep } from './workflowScope.js';
 import { ROLE_LABELS } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import { escapeHtml, sendWorkflowEmail } from '../../shared/services/emailService.js';
 import { getAdminPortalUrl, getStudentPortalUrl } from '../../config/clientUrls.js';
 import * as workflowNotification from '../notifications/workflowNotification.service.js';
@@ -101,14 +102,14 @@ export const notifySubmissionCreated = async (instance, workflow, submitterId, o
 
   const activeStepOrder = Number(instance?.currentStepOrder) || 1;
   const activeStep = getCurrentStepDef(workflow, activeStepOrder) || getCurrentStepDef(workflow, 1);
-  const activeStepLabel = activeStep?.stepName || 'Bước duyệt hiện tại';
+  const activeStepLabel = formatConciseStepLabel(activeStep, 'Bước duyệt hiện tại');
   const isBulkIssued = Boolean(options?.isBulkIssued);
 
   await sendToStudent(context, {
     subject: isBulkIssued
       ? `[CTUT] Hồ sơ cấp đồng loạt đang chờ ký: ${context.formName}`
-      : `[CTUT] Xác nhận đã nộp đơn: ${context.formName}`,
-    heading: isBulkIssued ? 'Hồ sơ đã được lập theo đợt cấp đồng loạt' : 'Đã nộp đơn thành công',
+      : `[CTUT] Xác nhận đã nộp hồ sơ: ${context.formName}`,
+    heading: isBulkIssued ? 'Hồ sơ đã được lập theo đợt cấp đồng loạt' : 'Đã nộp hồ sơ thành công',
     paragraphs: isBulkIssued
       ? [
           `Xin chào ${b(context.submitterName)},`,
@@ -117,8 +118,8 @@ export const notifySubmissionCreated = async (instance, workflow, submitterId, o
         ]
       : [
           `Xin chào ${b(context.submitterName)},`,
-          `Hệ thống đã ghi nhận đơn ${b(context.formName)} của bạn.`,
-          `Đơn hiện đang chờ ${b(activeStepLabel)} xử lý.`,
+          `Hệ thống đã ghi nhận hồ sơ ${b(context.formName)} của bạn.`,
+          `Hồ sơ hiện đang chờ ${b(activeStepLabel)} xử lý.`,
         ],
     details: baseDetails(context, [
       { label: isBulkIssued ? 'Thời gian lập hồ sơ' : 'Thời gian nộp', value: formatDateTime(context.submittedAt) },
@@ -128,6 +129,7 @@ export const notifySubmissionCreated = async (instance, workflow, submitterId, o
     actionLabel: 'Xem cổng sinh viên',
   });
 
+  if (options?.suppressStaffNotifications) return;
   if (!activeStep?.role) return;
 
   const approvers = await getApproversForStep(activeStep, context.file);
@@ -147,7 +149,7 @@ export const notifySubmissionCreated = async (instance, workflow, submitterId, o
         ]
       : [
           `Kính gửi ${b(user.fullName)},`,
-          `Sinh viên ${b(context.submitterName)} vừa nộp đơn ${b(context.formName)}.`,
+          `Sinh viên ${b(context.submitterName)} vừa nộp hồ sơ ${b(context.formName)}.`,
           `Hồ sơ đang chờ xử lý ở bước ${b(activeStepLabel)}.`,
         ],
     details: baseDetails(context, [
@@ -169,31 +171,60 @@ export const notifyStepApproved = async ({
   nextStepDef,
   isFinal,
   comment,
+  suppressStaffNotifications = false,
 }) => {
   const context = await loadSubmissionContext(instance);
   if (!context) return;
 
   const actorName = actor.fullName || actor.email || 'Người xử lý';
   const actorRole = getRoleLabel(actor.role);
-  const completedStepName = completedStep?.stepName || 'Bước duyệt';
+  const completedStepName = formatConciseStepLabel(completedStep, 'Bước duyệt');
 
   if (isFinal) {
     await sendToStudent(context, {
-      subject: `[CTUT] Đơn đã được duyệt: ${context.formName}`,
-      heading: 'Đơn đã hoàn tất quy trình',
+      subject: `[CTUT] Hồ sơ đã hoàn tất ban hành: ${context.formName}`,
+      heading: 'Hồ sơ đã hoàn tất quy trình',
       paragraphs: [
         `Xin chào ${b(context.submitterName)},`,
-        `Đơn ${b(context.formName)} đã được duyệt hoàn tất.`,
+        `Hồ sơ ${b(context.formName)} đã được ký duyệt hoàn tất.`,
         `Bước cuối cùng do ${b(actorName)} (${escapeHtml(actorRole)}) xử lý.`,
       ],
       details: baseDetails(context, [
         { label: 'Người duyệt cuối', value: `${actorName} (${actorRole})` },
+        ...(context.file?.documentNumber ? [{ label: 'Số văn bản', value: context.file.documentNumber }] : []),
         { label: 'Thời gian', value: formatDateTime() },
         ...(comment ? [{ label: 'Ghi chú', value: comment }] : []),
       ]),
       actionUrl: getStudentPortalUrl(),
       actionLabel: 'Xem cổng sinh viên',
     });
+
+    if (suppressStaffNotifications) return;
+
+    // Báo email cho Chuyên viên khởi tạo đợt cấp đồng loạt (nếu xử lý lẻ)
+    const issuedById = context.file?.issuedBy || instance?.issuedBy;
+    const actorId = String(actor?.id || actor?._id || '');
+    if (issuedById && String(issuedById) !== actorId) {
+      const initiator = await User.findById(issuedById).select('email fullName isActive').lean();
+      if (initiator?.email && initiator.isActive !== false) {
+        await sendToUsers([initiator], (u) => ({
+          subject: `[CTUT] Hồ sơ cấp đồng loạt đã hoàn tất: ${context.formName}`,
+          heading: 'Hồ sơ đã được ký duyệt hoàn tất',
+          paragraphs: [
+            `Kính gửi ${b(u.fullName)},`,
+            `Hồ sơ ${b(context.formName)} của sinh viên ${b(context.submitterName)} (thuộc đợt cấp đồng loạt do bạn khởi tạo) đã được ${b(actorName)} ký duyệt hoàn tất.`,
+          ],
+          details: baseDetails(context, [
+            ...(context.file?.documentNumber ? [{ label: 'Số văn bản', value: context.file.documentNumber }] : []),
+            { label: 'Người ký cuối', value: `${actorName} (${actorRole})` },
+            { label: 'Thời gian', value: formatDateTime() },
+          ]),
+          actionUrl: `${getAdminPortalUrl()}/workflows/processed`,
+          actionLabel: 'Mở danh sách đã xử lý',
+        }));
+      }
+    }
+
     await workflowNotification.notifyStepAdvancedInApp({
       instance,
       nextStepDef,
@@ -204,7 +235,7 @@ export const notifyStepApproved = async ({
     return;
   }
 
-  const nextStepName = nextStepDef?.stepName || 'Bước tiếp theo';
+  const nextStepName = formatConciseStepLabel(nextStepDef, 'Bước tiếp theo');
   const completedStepWasSigned =
     completedStep?.allowSign !== false &&
     (completedStep?.requiresSignature || completedStep?.action === 'sign');
@@ -234,6 +265,7 @@ export const notifyStepApproved = async ({
     actionLabel: 'Xem cổng sinh viên',
   });
 
+  if (suppressStaffNotifications) return;
   if (!nextStepDef?.role) return;
 
   const approvers = await getApproversForStep(nextStepDef, context.file);
@@ -478,3 +510,155 @@ export const queueReturnedToPrevious = (payload) =>
 
 export const queueCancelled = (payload) =>
   safeNotify('notifyCancelled', () => notifyCancelled(payload));
+
+export const notifyBatchSubmitted = async ({
+  sampleFile,
+  activeStep,
+  formName,
+  count,
+  actor,
+}) => {
+  if (!sampleFile || !activeStep?.role || !count) return;
+  const actorName = actor?.fullName || actor?.email || 'Chuyên viên phòng';
+  const stepLabel = formatConciseStepLabel(activeStep, getRoleLabel(activeStep.role));
+  const stepNeedsSign =
+    activeStep.allowSign !== false &&
+    (activeStep.requiresSignature || activeStep.action === 'sign');
+
+  const approvers = await getApproversForStep(activeStep, sampleFile);
+  await sendToUsers(approvers, (user) => ({
+    subject: stepNeedsSign
+      ? `[CTUT] Lô hồ sơ cần ký xác nhận (${count} hồ sơ): ${formName}`
+      : `[CTUT] Lô hồ sơ chờ xử lý (${count} hồ sơ): ${formName}`,
+    heading: `Có lô ${count} hồ sơ chờ xử lý`,
+    paragraphs: [
+      `Kính gửi ${b(user.fullName)},`,
+      `${b(actorName)} vừa lập đợt cấp đồng loạt gồm ${b(String(count))} hồ sơ ${b(formName)}.`,
+      `Toàn bộ lô đang chờ xử lý tại bước ${b(stepLabel)}.`,
+    ],
+    details: [
+      { label: 'Loại hồ sơ', value: formName },
+      { label: 'Số lượng trong lô', value: `${count} hồ sơ` },
+      { label: 'Người lập đợt', value: actorName },
+      { label: 'Bước cần xử lý', value: stepLabel },
+      { label: 'Thời gian trình', value: formatDateTime() },
+    ],
+    actionUrl: `${getAdminPortalUrl()}/workflows/pending`,
+    actionLabel: 'Mở danh sách chờ xử lý',
+  }));
+
+  await workflowNotification.notifyBatchCreatedInApp({
+    sampleFile,
+    activeStep,
+    formName,
+    count,
+    actor,
+  });
+};
+
+export const notifyBatchStepAdvanced = async ({
+  sampleFile,
+  completedStep,
+  nextStepDef,
+  formName,
+  count,
+  actor,
+  isFinal,
+  initiatorIds = [],
+  priorApproverIds = [],
+}) => {
+  if (!sampleFile || !count) return;
+  const actorName = actor?.fullName || actor?.email || 'Cán bộ';
+  const actorRole = getRoleLabel(actor?.role);
+  const actorId = String(actor?.id || actor?._id || '');
+
+  if (isFinal) {
+    const recipientIds = [...new Set([...initiatorIds, ...priorApproverIds].map(String))].filter(
+      (id) => id && id !== actorId,
+    );
+    if (recipientIds.length) {
+      const staffUsers = await User.find({
+        _id: { $in: recipientIds },
+        isActive: { $ne: false },
+      })
+        .select('email fullName role')
+        .lean();
+      await sendToUsers(staffUsers, (u) => ({
+        subject: `[CTUT] Lô hồ sơ đã hoàn tất (${count} hồ sơ): ${formName}`,
+        heading: `Lô ${count} hồ sơ đã hoàn tất ban hành`,
+        paragraphs: [
+          `Kính gửi ${b(u.fullName)},`,
+          `Lô gồm ${b(String(count))} hồ sơ ${b(formName)} đã được ${b(actorName)} (${escapeHtml(actorRole)}) ký duyệt hoàn tất.`,
+          `Bạn có thể vào mục Hồ sơ đã xử lý để xem chi tiết và tải trọn bộ gói ZIP.`,
+        ],
+        details: [
+          { label: 'Loại hồ sơ', value: formName },
+          { label: 'Số lượng hoàn tất', value: `${count} hồ sơ` },
+          { label: 'Người ký cuối', value: `${actorName} (${actorRole})` },
+          { label: 'Thời gian hoàn tất', value: formatDateTime() },
+        ],
+        actionUrl: `${getAdminPortalUrl()}/workflows/processed`,
+        actionLabel: 'Mở danh sách đã xử lý',
+      }));
+    }
+
+    await workflowNotification.notifyBatchStepAdvancedInApp({
+      sampleFile,
+      completedStep,
+      nextStepDef: null,
+      formName,
+      count,
+      actor,
+      isFinal: true,
+      initiatorIds,
+      priorApproverIds,
+    });
+    return;
+  }
+
+  if (nextStepDef?.role) {
+    const completedLabel = formatConciseStepLabel(completedStep, 'bước trước');
+    const nextLabel = formatConciseStepLabel(nextStepDef, getRoleLabel(nextStepDef.role));
+    const nextNeedsSign =
+      nextStepDef.allowSign !== false &&
+      (nextStepDef.requiresSignature || nextStepDef.action === 'sign');
+    const approvers = await getApproversForStep(nextStepDef, sampleFile);
+    await sendToUsers(approvers, (user) => ({
+      subject: nextNeedsSign
+        ? `[CTUT] Lô hồ sơ cần ký xác nhận (${count} hồ sơ): ${formName}`
+        : `[CTUT] Lô hồ sơ chờ xử lý (${count} hồ sơ): ${formName}`,
+      heading: `Lô ${count} hồ sơ đang chờ xử lý`,
+      paragraphs: [
+        `Kính gửi ${b(user.fullName)},`,
+        `Lô gồm ${b(String(count))} hồ sơ ${b(formName)} đã được ${b(actorName)} xử lý tại bước ${b(completedLabel)}.`,
+        `Lô hồ sơ hiện chuyển tới bước ${b(nextLabel)}.`,
+      ],
+      details: [
+        { label: 'Loại hồ sơ', value: formName },
+        { label: 'Số lượng trong lô', value: `${count} hồ sơ` },
+        { label: 'Bước vừa hoàn thành', value: completedLabel },
+        { label: 'Bước cần xử lý', value: nextLabel },
+      ],
+      actionUrl: `${getAdminPortalUrl()}/workflows/pending`,
+      actionLabel: 'Mở danh sách chờ xử lý',
+    }));
+  }
+
+  await workflowNotification.notifyBatchStepAdvancedInApp({
+    sampleFile,
+    completedStep,
+    nextStepDef,
+    formName,
+    count,
+    actor,
+    isFinal: false,
+    initiatorIds,
+    priorApproverIds,
+  });
+};
+
+export const queueBatchSubmitted = (payload) =>
+  safeNotify('notifyBatchSubmitted', () => notifyBatchSubmitted(payload));
+
+export const queueBatchStepAdvanced = (payload) =>
+  safeNotify('notifyBatchStepAdvanced', () => notifyBatchStepAdvanced(payload));

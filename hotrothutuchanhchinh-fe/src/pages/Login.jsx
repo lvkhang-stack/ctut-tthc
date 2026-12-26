@@ -141,7 +141,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
                                     type="email" 
                                     id="emailInput" 
                                     className={`form-control ${emailError ? 'error' : ''}`} 
-                                    placeholder="mssv@student.ctuet.edu.vn" 
+                                    placeholder="Nhập địa chỉ email" 
                                     value={email}
                                     onChange={(e) => {
                                         setEmail(e.target.value);
@@ -161,7 +161,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
                                         id="studentSecret"
                                         name="password"
                                         className={`form-control ${submitError ? 'error' : ''}`}
-                                        placeholder="Nhập mật khẩu..."
+                                        placeholder="Nhập mật khẩu"
                                         value={password}
                                         autoComplete="current-password"
                                         autoCapitalize="off"

@@ -122,7 +122,7 @@ export function ForgotPasswordPage() {
             >
               <Input
                 prefix={<MailOutlined className="text-[var(--app-text-muted)] mr-2" />}
-                placeholder={accountEmail}
+                placeholder="Nhập email nhận liên kết"
                 className="h-11 rounded-lg"
               />
             </Form.Item>

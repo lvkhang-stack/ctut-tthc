@@ -1675,7 +1675,7 @@ export function LopSinhVienPage() {
                           createOrgEmailDuplicateRule(allOrgEmails, svModal.editing?.email),
                         ]}
                       >
-                        <Input placeholder="vidu@student.ctuet.edu.vn" onPressEnter={handleSvEnterSave} />
+                        <Input placeholder="Nhập email sinh viên" onPressEnter={handleSvEnterSave} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
@@ -1685,7 +1685,7 @@ export function LopSinhVienPage() {
                         normalize={normalizePhoneInput}
                         rules={[optionalPhoneRule]}
                       >
-                        <Input placeholder="0901234567" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" onPressEnter={handleSvEnterSave} />
+                        <Input placeholder="Nhập số điện thoại" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" onPressEnter={handleSvEnterSave} />
                       </Form.Item>
                     </Col>
                     <Col span={24}>

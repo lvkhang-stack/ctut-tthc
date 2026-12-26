@@ -36,6 +36,7 @@ import * as workflowEmail from './workflowEmail.service.js';
 import { markEntityActionNotificationsRead } from '../notifications/notification.service.js';
 import { applyOverdueIfNeeded } from './workflowOverdue.service.js';
 import { ROLES, ROLE_LABELS, isAssistantRole } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import { resolveCanonicalUnitName } from '../organization/phongBan.service.js';
 import { officeUnitKindForRole } from './workflow.constants.js';
 import { writeAuditLog } from '../auditLogs/auditLog.service.js';
@@ -101,14 +102,11 @@ const normalizeAssigneeDepartment = async (step) => {
 };
 
 const buildStepName = (step, roleLabel, assigneeDepartment) => {
-  const custom = step.stepName?.trim();
-  if (custom && (!assigneeDepartment || custom.includes(assigneeDepartment))) {
-    return custom;
-  }
   if (assigneeDepartment) {
-    return `${roleLabel} — ${assigneeDepartment}`;
+    return formatConciseStepLabel({ stepName: roleLabel, assigneeDepartment }, roleLabel);
   }
-  return custom || roleLabel;
+  const custom = step.stepName?.trim();
+  return custom ? formatConciseStepLabel(custom, roleLabel) : roleLabel;
 };
 
 const normalizeSteps = async (steps) => {
@@ -404,6 +402,8 @@ export const startWorkflowForGeneratedFile = async (generatedFileId, userId, opt
     currentStepOrder: initialStepOrder,
     status: 'in_progress',
     steps: initialSteps,
+    batchId: options.batchId || file?.batchId || null,
+    issuedBy: options.issuedBy || options.autoApproveFirstStepBy?.id || options.autoApproveFirstStepBy?._id || file?.issuedBy || null,
     startedAt: now,
     currentStepEnteredAt: now,
   });
@@ -412,12 +412,17 @@ export const startWorkflowForGeneratedFile = async (generatedFileId, userId, opt
     submittedBy: userId,
     currentStepOrder: initialStepOrder,
     workflowInstanceId: instance._id,
+    ...(options.batchId ? { batchId: options.batchId } : {}),
+    ...(options.issuedBy || options.autoApproveFirstStepBy?.id
+      ? { issuedBy: options.issuedBy || options.autoApproveFirstStepBy?.id }
+      : {}),
   });
 
   workflowEmail.queueSubmissionCreated(instance, workflow, userId, {
     isBulkIssued: Boolean(options.isBulkIssued || options.autoApproveFirstStepBy),
     autoApprovedStep: autoAdvance.shouldAutoAdvance ? autoAdvance.completedStep : null,
     issuedBy: options.autoApproveFirstStepBy || null,
+    suppressStaffNotifications: Boolean(options.suppressStaffNotifications),
   });
 
   return instance;
@@ -614,12 +619,35 @@ const mapInstanceToTask = (instance, workflow) => {
   }
 
   if (file) {
+    const latestStepWithBatch = [...(instance.steps || [])]
+      .reverse()
+      .find((s) => Boolean(s?.batchId));
+    const resolvedBatchId =
+      instance.batchId || file.batchId || latestStepWithBatch?.batchId || null;
+    const studentCode =
+      file?.submittedBy?.studentId ||
+      file?.submittedBy?.maSV ||
+      file?.studentId ||
+      '';
+    const rawStepName = currentStep?.stepName || ROLE_LABELS[currentStep?.role] || `Bước ${instance.currentStepOrder}`;
+    const conciseStep = formatConciseStepLabel(
+      currentStep || rawStepName,
+      ROLE_LABELS[currentStep?.role] || `Bước ${instance.currentStepOrder}`,
+    );
+
     return {
       _id: instance._id,
       submissionId: String(file._id),
       submissionCode: String(file._id).slice(-6).toUpperCase(),
       formName: file.tenDon,
       submittedBy: file.tenNguoiGui,
+      studentCode,
+      batchId: resolvedBatchId,
+      isBulkIssued: Boolean(
+        file.issuedBy ||
+          instance.issuedBy ||
+          String(resolvedBatchId || '').startsWith('BULK-ISSUE-'),
+      ),
       fileUrl: file.duongDanFile,
       fileMimeType: file.fileMimeType,
       attachments: Array.isArray(file.attachments)
@@ -631,7 +659,8 @@ const mapInstanceToTask = (instance, workflow) => {
             label: att.label || 'Minh chứng đính kèm',
           }))
         : [],
-      currentStep: currentStep?.stepName || `Bước ${instance.currentStepOrder}`,
+      currentStep: conciseStep,
+      currentStepFull: rawStepName,
       currentStepRole: currentStep?.role,
       currentStepAction: currentStep?.action || 'approve',
       requiresSignature: currentStep?.requiresSignature === true,
@@ -725,7 +754,7 @@ export const getScopedOverviewForLeader = async (userLike) => {
     const currentStepName =
       kind === 'cancelled'
         ? ''
-        : currentStep?.stepName || ROLE_LABELS[currentStep?.role] || currentStep?.role || '';
+        : formatConciseStepLabel(currentStep, ROLE_LABELS[currentStep?.role] || currentStep?.role || '');
 
     items.push({
       submissionId: String(file._id),
@@ -823,7 +852,7 @@ export const getAssistantMonitor = async (userLike, filter = 'all', { limit = 15
             ? 'Đã hoàn tất'
             : kind === 'rejected'
               ? 'Đã từ chối'
-              : currentStep?.stepName || ROLE_LABELS[currentStep?.role] || currentStep?.role || '',
+              : formatConciseStepLabel(currentStep, ROLE_LABELS[currentStep?.role] || currentStep?.role || ''),
       currentStepRole: currentStep?.role || null,
       deadlineAt: deadlineAt || null,
       waitingLeader,
@@ -1172,7 +1201,7 @@ export const getProcessedTasks = async (user) => {
     tasks.push({
       ...base,
       studentCode,
-      batchId: latest.batchId || null,
+      batchId: latest.batchId || instance.batchId || file?.batchId || null,
       downloadFileName,
       myAction: ACTION_LABELS[latest.action] || latest.action,
       myActionRaw: latest.action,
@@ -1180,8 +1209,12 @@ export const getProcessedTasks = async (user) => {
       instanceStatus: instance.status,
       documentNumber: file?.documentNumber || null,
       verifyToken: file?.verifyToken || null,
-      currentStepName: activeStepDef?.stepName || (activeStepDef?.role ? ROLE_LABELS[activeStepDef.role] : '') || null,
-      rejectedStepName: rejectedEntry?.stepName || null,
+      currentStepName: activeStepDef
+        ? formatConciseStepLabel(activeStepDef, ROLE_LABELS[activeStepDef.role] || '')
+        : null,
+      rejectedStepName: rejectedEntry?.stepName
+        ? formatConciseStepLabel(rejectedEntry.stepName, ROLE_LABELS[rejectedEntry.assignedRole] || '')
+        : null,
       rejectedByName: rejectorUser?.fullName || null,
       rejectedReason: rejectedEntry?.comment || null,
       rejectedAt: rejectedEntry?.handledAt || null,
@@ -1348,8 +1381,61 @@ export const bulkProcess = async (
 
   const success = [];
   const failed = [];
-  const batchId = ids.length > 1 ? `BATCH-${Date.now()}-${crypto.randomBytes(3).toString('hex')}` : null;
+  let batchId = null;
+  if (ids.length > 1) {
+    // Nếu toàn bộ hồ sơ đã thuộc chung 1 lô (vd lô cấp đồng loạt), giữ nguyên mã lô xuyên suốt các bước
+    const existingInstances = await WorkflowInstance.find({ generatedFileId: { $in: ids } })
+      .select('batchId generatedFileId')
+      .lean();
+    const existingBatchIds = [...new Set(existingInstances.map((i) => i.batchId).filter(Boolean))];
+    batchId =
+      existingBatchIds.length === 1 && existingInstances.length === ids.length
+        ? existingBatchIds[0]
+        : `BATCH-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  }
   const batchHandledAt = new Date();
+  const suppressStaffNotifications = ids.length > 1 && processAction !== 'reject';
+  const batchOutcomes = [];
+
+  const dispatchBatchSummaryNotification = async () => {
+    if (!suppressStaffNotifications || !batchOutcomes.length) return;
+    // Nhóm kết quả theo (isFinal, nextStepOrder, formName) để gửi 1 thông báo gọn cho từng nhóm
+    const groups = new Map();
+    for (const outcome of batchOutcomes) {
+      const key = `${outcome.isFinal ? 'FINAL' : outcome.nextStepDef?.stepOrder || 'NEXT'}::${outcome.formName || ''}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          sampleFile: outcome.file,
+          completedStep: outcome.completedStep,
+          nextStepDef: outcome.nextStepDef,
+          formName: outcome.formName,
+          isFinal: outcome.isFinal,
+          count: 0,
+          initiatorIds: new Set(),
+          priorApproverIds: new Set(),
+        });
+      }
+      const g = groups.get(key);
+      g.count += 1;
+      if (outcome.issuedBy) g.initiatorIds.add(String(outcome.issuedBy));
+      for (const uid of outcome.priorApproverIds || []) {
+        g.priorApproverIds.add(String(uid));
+      }
+    }
+    for (const g of groups.values()) {
+      workflowEmail.queueBatchStepAdvanced({
+        sampleFile: g.sampleFile,
+        completedStep: g.completedStep,
+        nextStepDef: g.nextStepDef,
+        formName: g.formName,
+        count: g.count,
+        actor: user,
+        isFinal: g.isFinal,
+        initiatorIds: [...g.initiatorIds],
+        priorApproverIds: [...g.priorApproverIds],
+      });
+    }
+  };
 
   // Ký lô 1 lần xác nhận trên VNPT SmartCA khi chọn từ 2 hồ sơ trở lên (gồm cả mã mô phỏng demo)
   if (processAction === 'sign' && signature?.provider === 'smartca_vnpt' && ids.length > 1) {
@@ -1374,7 +1460,7 @@ export const bulkProcess = async (
 
       for (const [id, preSignedResult] of batch.signedBySubmissionId.entries()) {
         try {
-          await approve(
+          const res = await approve(
             id,
             user,
             {
@@ -1384,9 +1470,11 @@ export const bulkProcess = async (
               preSignedResult,
               batchId,
               handledAt: batchHandledAt,
+              suppressStaffNotifications,
             },
             auditContext,
           );
+          if (res?.notificationMeta) batchOutcomes.push(res.notificationMeta);
           success.push({ submissionId: id });
         } catch (err) {
           failed.push({
@@ -1395,6 +1483,8 @@ export const bulkProcess = async (
           });
         }
       }
+
+      await dispatchBatchSummaryNotification();
 
       return {
         total: ids.length,
@@ -1414,7 +1504,7 @@ export const bulkProcess = async (
       if (processAction === 'reject') {
         await reject(id, user, { comment, batchId, handledAt: batchHandledAt }, auditContext);
       } else {
-        await approve(
+        const res = await approve(
           id,
           user,
           {
@@ -1423,9 +1513,11 @@ export const bulkProcess = async (
             action: processAction,
             batchId,
             handledAt: batchHandledAt,
+            suppressStaffNotifications,
           },
           auditContext,
         );
+        if (res?.notificationMeta) batchOutcomes.push(res.notificationMeta);
       }
       success.push({ submissionId: id });
     } catch (err) {
@@ -1435,6 +1527,8 @@ export const bulkProcess = async (
       });
     }
   }
+
+  await dispatchBatchSummaryNotification();
 
   return {
     total: ids.length,
@@ -1450,7 +1544,15 @@ export const bulkProcess = async (
 export const approve = async (
   fileOrSubmissionId,
   user,
-  { comment, signature, action: requestedAction, preSignedResult, batchId = null, handledAt = null } = {},
+  {
+    comment,
+    signature,
+    action: requestedAction,
+    preSignedResult,
+    batchId = null,
+    handledAt = null,
+    suppressStaffNotifications = false,
+  } = {},
   auditContext = {},
 ) => {
   const instance = await resolveInstance(fileOrSubmissionId);
@@ -1519,12 +1621,14 @@ export const approve = async (
 
   const nextStep = getNextStep(workflow, instance, 'approve');
   const now = new Date();
+  const effectiveBatchId = batchId || instance.batchId || null;
   const atomicUpdate = nextStep
     ? {
         $set: {
           currentStepOrder: nextStep.stepOrder,
           currentStepEnteredAt: now,
           status: 'in_progress',
+          ...(effectiveBatchId ? { batchId: effectiveBatchId } : {}),
         },
         $push: { steps: stepRecord },
       }
@@ -1532,6 +1636,7 @@ export const approve = async (
         $set: {
           status: 'completed',
           completedAt: now,
+          ...(effectiveBatchId ? { batchId: effectiveBatchId } : {}),
         },
         $push: { steps: stepRecord },
       };
@@ -1558,6 +1663,7 @@ export const approve = async (
     if (updatedInstance.generatedFileId) {
       await workflowRepository.updateGeneratedFileStatus(updatedInstance.generatedFileId, 'cho_duyet', {
         currentStepOrder: nextStep.stepOrder,
+        ...(effectiveBatchId ? { batchId: effectiveBatchId } : {}),
       });
     }
 
@@ -1569,6 +1675,7 @@ export const approve = async (
       nextStepDef: nextStep.step,
       isFinal: false,
       comment,
+      suppressStaffNotifications,
     });
   } else {
     if (updatedInstance.generatedFileId) {
@@ -1594,6 +1701,7 @@ export const approve = async (
       nextStepDef: null,
       isFinal: true,
       comment,
+      suppressStaffNotifications,
     });
   }
 
@@ -1618,7 +1726,34 @@ export const approve = async (
     ...auditContext,
   });
 
-  return { instance: updatedInstance, signature: signatureResult };
+  const populatedFile =
+    instance.generatedFileId && typeof instance.generatedFileId === 'object'
+      ? instance.generatedFileId
+      : await GeneratedFile.findById(fileId).populate(
+          'submittedBy',
+          'fullName email role khoaId boMonId lopId giangVienId studentId sinhVienId',
+        );
+  const priorApproverIds = [
+    ...new Set(
+      (updatedInstance.steps || [])
+        .filter((s) => ['approved', 'signed', 'hand_signed'].includes(s.action) && s.handledBy)
+        .map((s) => String(s.handledBy?._id || s.handledBy)),
+    ),
+  ];
+
+  return {
+    instance: updatedInstance,
+    signature: signatureResult,
+    notificationMeta: {
+      file: populatedFile,
+      formName: populatedFile?.tenDon || '',
+      completedStep: currentStep,
+      nextStepDef: nextStep?.step || null,
+      isFinal: !nextStep,
+      issuedBy: populatedFile?.issuedBy || updatedInstance.issuedBy || null,
+      priorApproverIds,
+    },
+  };
 };
 
 export const reject = async (
@@ -2045,7 +2180,8 @@ export const listFormApprovalSteps = async (formId) => {
     .filter((step) => step?.role && step.role !== 'student')
     .map((step) => ({
       stepOrder: step.stepOrder,
-      stepName: step.stepName || ROLE_LABELS[step.role] || step.role,
+      stepName: formatConciseStepLabel(step, ROLE_LABELS[step.role] || step.role),
+      stepNameFull: step.stepName || ROLE_LABELS[step.role] || step.role,
       role: step.role,
       roleLabel: ROLE_LABELS[step.role] || step.role,
     }));

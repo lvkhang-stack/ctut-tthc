@@ -479,7 +479,7 @@ export function BulkProcessModal({
                         : 'Mỗi lần ký sẽ gửi yêu cầu tới ứng dụng VNPT SmartCA của thuê bao này.'
                     }
                   >
-                    <Input placeholder="VD: 0920xxxxxxxx" inputMode="numeric" />
+                    <Input placeholder="Nhập số CCCD hoặc MST" inputMode="numeric" />
                   </Form.Item>
                 </>
               )}

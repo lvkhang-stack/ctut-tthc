@@ -353,7 +353,7 @@ export default function ChatbotWidget({
                 <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ví dụ: xin giấy xác nhận NVQS hoặc vay vốn STEM cần làm đơn nào?"
+                    placeholder="Nhập câu hỏi cần hỗ trợ..."
                     maxLength={1000}
                     disabled={sending}
                 />

@@ -13,7 +13,10 @@ import User from '../users/user.model.js';
 import { Workflow } from '../workflows/workflow.model.js';
 import { syncUserFromSinhVien } from '../organization/orgUserSync.service.js';
 import * as workflowService from '../workflows/workflow.service.js';
+import * as workflowEmail from '../workflows/workflowEmail.service.js';
+import { getCurrentStepDef } from '../workflows/engines/workflowEngine.js';
 import { ROLE_LABELS } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import { isCloudinaryConfigured } from '../../config/cloudinary.js';
 import { getUploadSubdir } from '../../shared/storage/localMediaStorage.js';
 import { uploadPrivateRawBuffer } from '../../shared/storage/privateRawStorage.js';
@@ -947,19 +950,24 @@ export const executeBulkIssue = async ({
     ? {
         autoAdvancedFirstStep: Boolean(autoAdvanceInfo.shouldAutoAdvance),
         completedStepName: autoAdvanceInfo.completedStep
-          ? autoAdvanceInfo.completedStep.stepName ||
-            ROLE_LABELS[autoAdvanceInfo.completedStep.role] ||
-            autoAdvanceInfo.completedStep.role
+          ? formatConciseStepLabel(
+              autoAdvanceInfo.completedStep,
+              ROLE_LABELS[autoAdvanceInfo.completedStep.role] || autoAdvanceInfo.completedStep.role,
+            )
           : null,
         nextStepOrder: autoAdvanceInfo.nextStepOrder,
         nextStepName: autoAdvanceInfo.nextStep
-          ? autoAdvanceInfo.nextStep.stepName ||
-            ROLE_LABELS[autoAdvanceInfo.nextStep.role] ||
-            autoAdvanceInfo.nextStep.role
+          ? formatConciseStepLabel(
+              autoAdvanceInfo.nextStep,
+              ROLE_LABELS[autoAdvanceInfo.nextStep.role] || autoAdvanceInfo.nextStep.role,
+            )
           : null,
         nextStepRole: autoAdvanceInfo.nextStep?.role || null,
       }
     : null;
+
+    const suppressPerItemStaffNotify = renderedItems.length > 1;
+    let firstCreatedFile = null;
 
     await mapPool(renderedItems, CREATE_CONCURRENCY, async (item) => {
       try {
@@ -1000,7 +1008,10 @@ export const executeBulkIssue = async ({
           sourceType: 'generated',
           originalFileName,
           fileMimeType: finalMimeType,
+          batchId: bulkBatchId,
+          issuedBy: actor?.id || actor?._id || null,
         });
+        if (!firstCreatedFile) firstCreatedFile = newFile;
 
         await workflowService.startWorkflowForGeneratedFile(newFile._id, item.studentUser._id, {
           workflow: cachedWorkflow || undefined,
@@ -1011,7 +1022,9 @@ export const executeBulkIssue = async ({
           autoApproveFirstStepBy: actor || null,
           autoApproveComment: 'Chuyên viên phòng đã rà soát danh sách và lập đợt cấp đồng loạt',
           batchId: bulkBatchId,
+          issuedBy: actor?.id || actor?._id || null,
           handledAt: batchHandledAt,
+          suppressStaffNotifications: suppressPerItemStaffNotify,
         });
 
         created.push({
@@ -1031,6 +1044,23 @@ export const executeBulkIssue = async ({
         });
       }
     });
+
+    if (suppressPerItemStaffNotify && created.length > 0 && firstCreatedFile && cachedWorkflow) {
+      const targetStepOrder = autoAdvanceInfo?.shouldAutoAdvance
+        ? autoAdvanceInfo.nextStepOrder
+        : 1;
+      const targetStep =
+        getCurrentStepDef(cachedWorkflow, targetStepOrder) || getCurrentStepDef(cachedWorkflow, 1);
+      if (targetStep) {
+        workflowEmail.queueBatchSubmitted({
+          sampleFile: firstCreatedFile,
+          activeStep: targetStep,
+          formName: loaiDon.tenDon,
+          count: created.length,
+          actor,
+        });
+      }
+    }
 
     if (actor?.id && created.length > 0) {
       await writeAuditLog({

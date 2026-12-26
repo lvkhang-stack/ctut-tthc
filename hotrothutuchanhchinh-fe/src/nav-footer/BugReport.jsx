@@ -124,7 +124,7 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
                                     <input 
                                         type="text" 
                                         className="form-control" 
-                                        placeholder="Tóm tắt ngắn gọn lỗi gặp phải (ví dụ: Không xem trước được giấy xác nhận NVQS)..." 
+                                        placeholder="Nhập tiêu đề lỗi..." 
                                         value={title}
                                         onChange={(e) => setTitle(e.target.value)}
                                         required

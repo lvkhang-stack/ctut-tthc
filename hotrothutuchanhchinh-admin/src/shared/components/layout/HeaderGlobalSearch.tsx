@@ -22,7 +22,7 @@ import type { ImportedForm } from '@/features/forms/types/forms.types';
 import type { PendingTask, ProcessedTask } from '@/features/workflows/types/workflows.types';
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint';
 
-type SearchKind = 'menu' | 'form' | 'student' | 'user' | 'dossier';
+type SearchKind = 'menu' | 'form' | 'student' | 'user' | 'dossierPending' | 'dossierProcessed';
 
 type SearchHit = {
   key: string;
@@ -33,11 +33,12 @@ type SearchHit = {
 };
 
 const KIND_META: Record<SearchKind, { label: string; icon: ReactNode }> = {
-  menu: { label: 'Trang', icon: <SearchOutlined /> },
-  form: { label: 'Thủ tục / mẫu đơn', icon: <FileTextOutlined /> },
+  menu: { label: 'Điều hướng', icon: <SearchOutlined /> },
+  form: { label: 'Biểu mẫu thủ tục', icon: <FileTextOutlined /> },
   student: { label: 'Sinh viên', icon: <TeamOutlined /> },
-  user: { label: 'Người dùng', icon: <UserOutlined /> },
-  dossier: { label: 'Hồ sơ', icon: <FolderOpenOutlined /> },
+  user: { label: 'Tài khoản', icon: <UserOutlined /> },
+  dossierPending: { label: 'Hồ sơ chờ xử lý', icon: <FolderOpenOutlined /> },
+  dossierProcessed: { label: 'Hồ sơ đã xử lý', icon: <FolderOpenOutlined /> },
 };
 
 const normalize = (value: string) =>
@@ -78,7 +79,7 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
       key: `menu-${item.key}`,
       kind: 'menu' as const,
       title: item.label,
-      subtitle: 'Chức năng hệ thống',
+      subtitle: 'Đi tới chức năng',
       path: item.key,
     }));
   hits.push(...menuHits);
@@ -136,7 +137,7 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
                 key: `form-${f._id}`,
                 kind: 'form' as const,
                 title: f.tenDon,
-                subtitle: f.isActive === false ? 'Ngừng hoạt động' : 'Mẫu Word',
+                subtitle: f.isActive === false ? 'Tạm ngưng' : 'Đang áp dụng',
                 path: `/forms?q=${encodeURIComponent(f.tenDon)}`,
               })),
           );
@@ -158,35 +159,48 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
           canSearchProcessed ? workflowsApi.getProcessed() : Promise.reject(new Error('skip')),
         ]);
 
-        const dossierEntries: Array<{ task: PendingTask | ProcessedTask; targetPath: string }> = [];
+        const dossierEntries: Array<{
+          task: PendingTask | ProcessedTask;
+          targetPath: string;
+          kind: 'dossierPending' | 'dossierProcessed';
+        }> = [];
         if (pendingRes.status === 'fulfilled') {
           (pendingRes.value.data.data || []).forEach((task) =>
-            dossierEntries.push({ task, targetPath: '/workflows/pending' }),
+            dossierEntries.push({ task, targetPath: '/workflows/pending', kind: 'dossierPending' }),
           );
         }
         if (processedRes.status === 'fulfilled') {
           (processedRes.value.data.data || []).forEach((task) =>
-            dossierEntries.push({ task, targetPath: '/workflows/processed' }),
+            dossierEntries.push({ task, targetPath: '/workflows/processed', kind: 'dossierProcessed' }),
           );
         }
 
         const filtered = dossierEntries
-          .filter(({ task: t }) =>
-            matchesQuery(
-              `${t.submissionCode} ${t.formName} ${t.submittedBy} ${t.currentStep}`,
+          .filter(({ task: t }) => {
+            const docNo = 'documentNumber' in t ? t.documentNumber || '' : '';
+            const stepText = 'currentStepName' in t ? t.currentStepName || t.currentStep : t.currentStep;
+            return matchesQuery(
+              `${t.submissionCode} ${t.studentCode || ''} ${docNo} ${t.formName} ${t.submittedBy} ${stepText} ${t.batchId || ''}`,
               q,
-            ),
-          )
+            );
+          })
           .slice(0, 8);
 
         hits.push(
-          ...filtered.map(({ task: t, targetPath }) => ({
-            key: `dossier-${targetPath}-${t.submissionId}`,
-            kind: 'dossier' as const,
-            title: `${t.submissionCode} — ${t.formName}`,
-            subtitle: `${t.submittedBy} · ${t.currentStep}`,
-            path: `${targetPath}?q=${encodeURIComponent(t.submissionCode || q)}`,
-          })),
+          ...filtered.map(({ task: t, targetPath, kind }) => {
+            const docNo = 'documentNumber' in t && t.documentNumber ? ` · Số: ${t.documentNumber}` : '';
+            const stepText =
+              kind === 'dossierProcessed' && 'myAction' in t
+                ? t.myAction
+                : t.currentStep;
+            return {
+              key: `dossier-${targetPath}-${t.submissionId}`,
+              kind,
+              title: `${t.submissionCode} — ${t.formName}`,
+              subtitle: `${t.submittedBy}${t.studentCode ? ` (${t.studentCode})` : ''}${docNo} · ${stepText}`,
+              path: `${targetPath}?q=${encodeURIComponent(t.submissionCode || q)}`,
+            };
+          }),
         );
       })(),
     );
@@ -194,7 +208,14 @@ async function runGlobalSearch(query: string, role?: string): Promise<SearchHit[
 
   await Promise.all(tasks);
 
-  const order: SearchKind[] = ['menu', 'form', 'student', 'user', 'dossier'];
+  const order: SearchKind[] = [
+    'menu',
+    'dossierPending',
+    'dossierProcessed',
+    'form',
+    'student',
+    'user',
+  ];
   hits.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   return hits.slice(0, 24);
 }
@@ -330,7 +351,11 @@ export function HeaderGlobalSearch(_props: HeaderGlobalSearchProps = {}) {
             Ctrl K
           </span>
         }
-        placeholder="Tìm thủ tục, hồ sơ, mã sinh viên…"
+        placeholder={
+          isAdmin(user?.role)
+            ? 'Tìm chức năng, biểu mẫu, sinh viên, tài khoản…'
+            : 'Tìm chức năng, mã hồ sơ, MSSV, họ tên…'
+        }
         className="rounded-lg"
         allowClear
         onPressEnter={() => {
@@ -359,7 +384,9 @@ export function HeaderGlobalSearch(_props: HeaderGlobalSearchProps = {}) {
         >
           {searchField}
           <p className="text-xs text-[var(--app-text-muted)] mt-3 mb-0">
-            Nhập ít nhất 2 ký tự: thủ tục, mã hồ sơ, mã SV, tên người dùng…
+            {isAdmin(user?.role)
+              ? 'Nhập ít nhất 2 ký tự để tìm chức năng, biểu mẫu, sinh viên hoặc tài khoản.'
+              : 'Nhập ít nhất 2 ký tự để tìm chức năng, mã hồ sơ, MSSV hoặc họ tên sinh viên.'}
           </p>
         </Modal>
       </>

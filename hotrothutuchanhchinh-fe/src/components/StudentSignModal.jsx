@@ -346,7 +346,7 @@ export default function StudentSignModal({
                                     className="student-sign-input"
                                     value={parentFullName}
                                     onChange={(event) => setParentFullName(event.target.value)}
-                                    placeholder="Ví dụ: Nguyễn Văn A"
+                                    placeholder="Nhập họ và tên phụ huynh"
                                     maxLength={100}
                                 />
                             </div>

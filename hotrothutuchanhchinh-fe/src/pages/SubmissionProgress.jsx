@@ -464,7 +464,7 @@ export default function SubmissionProgress({
                             }}
                             rows={4}
                             maxLength={500}
-                            placeholder="Ví dụ: Sai thông tin trên đơn, muốn nộp lại đơn khác..."
+                            placeholder="Nhập lý do rút hồ sơ..."
                             disabled={cancelling}
                             style={{
                                 width: '100%',

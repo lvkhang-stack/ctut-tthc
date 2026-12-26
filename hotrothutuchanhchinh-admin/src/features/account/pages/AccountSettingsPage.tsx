@@ -381,7 +381,7 @@ export function AccountSettingsPage() {
                     normalize={normalizePhoneInput}
                     rules={[optionalPhoneRule]}
                   >
-                    <Input placeholder="0901234567" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" />
+                    <Input placeholder="Nhập số điện thoại" maxLength={PHONE_MAX_LENGTH} inputMode="numeric" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>

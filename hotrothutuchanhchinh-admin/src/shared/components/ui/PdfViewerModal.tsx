@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Modal, Space, Spin, message } from 'antd';
 import { DownloadOutlined, ExportOutlined, FilePdfOutlined } from '@ant-design/icons';
 
@@ -10,6 +10,10 @@ export interface PdfViewerModalProps {
   fileName?: string;
   /** Nếu tệp minh chứng là ảnh (jpg/png/webp), tự động hiển thị thẻ <img> thay vì <iframe> */
   isImage?: boolean;
+  /** Nội dung bổ sung phía trên khung xem tài liệu (vd: thanh chuyển đổi giữa tờ đơn & minh chứng) */
+  topContent?: ReactNode;
+  /** Các nút quyết định nghiệp vụ hiển thị trực tiếp ở footer (vd: Duyệt / Ký số / Trả về) */
+  footerActions?: ReactNode;
   onClose: () => void;
 }
 
@@ -55,6 +59,8 @@ export function PdfViewerModal({
   blob = null,
   fileName = 'tai-lieu.pdf',
   isImage = false,
+  topContent,
+  footerActions,
   onClose,
 }: PdfViewerModalProps) {
   const [downloading, setDownloading] = useState(false);
@@ -108,9 +114,13 @@ export function PdfViewerModal({
       }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-[var(--app-text-muted)]">
-            {loading ? 'Đang tải dữ liệu tài liệu...' : objectUrl ? 'Sẵn sàng xem và tải xuống' : ''}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {footerActions || (
+              <span className="text-xs text-[var(--app-text-muted)]">
+                {loading ? 'Đang tải dữ liệu tài liệu...' : objectUrl ? 'Sẵn sàng xem và tải xuống' : ''}
+              </span>
+            )}
+          </div>
           <Space wrap className="w-full sm:w-auto justify-end">
             {objectUrl && (
               <>
@@ -118,7 +128,7 @@ export function PdfViewerModal({
                   Mở tab mới
                 </Button>
                 <Button
-                  type="primary"
+                  type={footerActions ? 'default' : 'primary'}
                   icon={<DownloadOutlined />}
                   loading={downloading}
                   onClick={handleDownload}
@@ -132,6 +142,7 @@ export function PdfViewerModal({
         </div>
       }
     >
+      {topContent ? <div className="mb-3">{topContent}</div> : null}
       {loading ? (
         <div className="h-[60vh] sm:h-[68vh] flex flex-col items-center justify-center gap-3 text-[var(--app-text-muted)]">
           <Spin size="large" />

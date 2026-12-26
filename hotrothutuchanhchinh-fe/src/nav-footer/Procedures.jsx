@@ -249,7 +249,7 @@ export default function Procedures({ setCurrentPage }) {
                     <input
                         type="text"
                         className="guide-search-input"
-                        placeholder="Tìm kiếm nhanh quy trình biểu mẫu (ví dụ: xác nhận sinh viên, NVQS, vay vốn STEM)..."
+                        placeholder="Tìm kiếm quy trình thủ tục..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />

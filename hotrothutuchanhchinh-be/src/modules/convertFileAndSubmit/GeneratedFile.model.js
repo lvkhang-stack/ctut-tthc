@@ -40,6 +40,10 @@ const GeneratedFileSchema = new mongoose.Schema(
     issuedAt: { type: Date, default: null, index: true },
     /** Mã tra cứu công khai qua QR trên bản in giấy */
     verifyToken: { type: String, default: null, unique: true, sparse: true },
+    /** Mã lô cấp đồng loạt / lô xử lý (giúp đóng gói xuyên suốt giữa các bước) */
+    batchId: { type: String, default: null, index: true },
+    /** Cán bộ khởi tạo đợt cấp đồng loạt (nhận thông báo khi lô hoàn tất) */
+    issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },
 );

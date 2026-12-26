@@ -14,6 +14,7 @@ import { DEFAULT_WORKFLOW_KEY, workflowsApi } from '../services/workflowsApi';
 import type { ApproverRoleOption, FormWorkflowOption, WorkflowStep } from '../types/workflows.types';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
 import { ROLE_LABELS, ROLES, type Role } from '@/shared/constants/roles';
+import { formatConciseStepLabel } from '@/shared/utils/unitDisplay';
 
 const OFFICE_UNIT_ROLES = new Set<string>([
   ROLES.DEPARTMENT_HEAD,
@@ -64,8 +65,7 @@ const buildStepName = (
   assigneeDepartment?: string | null,
 ) => {
   const base = roleLabelOf(roles, role);
-  if (assigneeDepartment) return `${base} — ${assigneeDepartment}`;
-  return base;
+  return formatConciseStepLabel(base, assigneeDepartment);
 };
 
 export function WorkflowStepConfig() {

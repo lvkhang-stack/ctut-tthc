@@ -8,14 +8,21 @@ import PdfViewerModal from '../components/PdfViewerModal';
 import { useLiveRefresh } from '../hooks/useLiveRefresh';
 
 const mapStatus = (trangThai, progress) => {
-    if (progress?.statusDisplay) return progress.statusDisplay;
-    if (trangThai === 'tre_han') return 'Đã trễ hạn';
-    if (trangThai === 'cho_duyet') return 'Chờ xử lý';
-    if (trangThai === 'da_duyet') return 'Đã phê duyệt';
+    if (trangThai === 'tre_han') return 'Trễ hạn';
+    if (trangThai === 'cho_duyet') return 'Đang xử lý';
+    if (trangThai === 'da_duyet') return 'Hoàn tất';
     if (trangThai === 'tu_choi') return 'Bị từ chối';
     if (trangThai === 'da_huy') return 'Đã rút';
     if (trangThai === 'nhap') return 'Cần chỉnh sửa';
-    return 'Đang xử lý';
+    return progress?.statusDisplay || 'Đang xử lý';
+};
+
+const resolveStepDisplay = (form) => {
+    if (form.trangThai === 'da_duyet') return 'Đã ban hành';
+    if (form.trangThai === 'tu_choi') return 'Đã kết thúc';
+    if (form.trangThai === 'da_huy') return 'Sinh viên đã rút';
+    if (form.trangThai === 'nhap') return 'Chờ sinh viên chỉnh sửa';
+    return form.currentStepName || 'Đang tiếp nhận';
 };
 
 const isAuthError = (message = '') =>
@@ -183,7 +190,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
         event?.stopPropagation?.();
 
         if (!form.fileUrl) {
-            showAlert?.('Thông báo', 'Hồ sơ này chưa có file đính kèm', 'warning');
+            showAlert?.('Thông báo', 'Hồ sơ này chưa có tệp PDF để xem', 'warning');
             return;
         }
 
@@ -220,7 +227,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
         event?.stopPropagation?.();
 
         if (!form.fileUrl) {
-            showAlert?.('Thông báo', 'Hồ sơ này chưa có file đính kèm', 'warning');
+            showAlert?.('Thông báo', 'Hồ sơ này chưa có tệp PDF để xem', 'warning');
             return;
         }
 
@@ -265,7 +272,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
 
                 <div className="page-main-header">
                     <h1 className="page-title-text" id="title_172_549">
-                        DANH SÁCH HỒ SƠ - TRA CỨU
+                        TRA CỨU HỒ SƠ CỦA TÔI
                     </h1>
                     <div className="underline-decor left-align"></div>
                 </div>
@@ -273,21 +280,21 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                 <section className="filter-board-card" id="frame_184_635">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                         <h3 className="filter-board-title" id="title_184_639" style={{ margin: 0 }}>
-                            BỘ LỌC TÌM KIẾM
+                            BỘ LỌC TRA CỨU
                         </h3>
                         <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                            Hiển thị <strong>{filteredForms.length}</strong> / {forms.length} hồ sơ
+                            Tìm thấy <strong>{filteredForms.length}</strong> / {forms.length} hồ sơ
                         </span>
                     </div>
 
                     <form onSubmit={(e) => e.preventDefault()} className="filter-form-grid">
                         <div className="form-group-filter">
-                            <label htmlFor="filterRecordId">Từ khóa tìm kiếm</label>
+                            <label htmlFor="filterRecordId">Từ khóa</label>
                             <input
                                 type="text"
                                 id="filterRecordId"
                                 className="filter-control"
-                                placeholder="Mã hồ sơ, số văn bản, tên đơn..."
+                                placeholder="Nhập mã hồ sơ, số văn bản, tên thủ tục..."
                                 value={recordId}
                                 onChange={(e) => {
                                     setRecordId(e.target.value);
@@ -297,7 +304,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         </div>
 
                         <div className="form-group-filter">
-                            <label htmlFor="filterDocType">Loại hồ sơ</label>
+                            <label htmlFor="filterDocType">Loại thủ tục</label>
                             <select
                                 id="filterDocType"
                                 className="filter-control-select"
@@ -307,7 +314,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                     setPage(1);
                                 }}
                             >
-                                <option value="ALL">Tất cả loại hồ sơ</option>
+                                <option value="ALL">Tất cả thủ tục</option>
                                 {docTypeOptions.map((type) => (
                                     <option key={type} value={type}>
                                         {type}
@@ -328,17 +335,17 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 }}
                             >
                                 <option value="ALL">Tất cả trạng thái</option>
-                                <option value="cho_duyet">Đang xử lý / Chờ duyệt</option>
-                                <option value="da_duyet">Đã phê duyệt</option>
+                                <option value="cho_duyet">Đang xử lý</option>
+                                <option value="da_duyet">Hoàn tất</option>
                                 <option value="nhap">Cần chỉnh sửa</option>
-                                <option value="tre_han">Đã trễ hạn</option>
+                                <option value="tre_han">Trễ hạn</option>
                                 <option value="tu_choi">Bị từ chối</option>
                                 <option value="da_huy">Đã rút</option>
                             </select>
                         </div>
 
                         <div className="form-group-filter">
-                            <label htmlFor="filterDateFrom">Ngày gửi (Từ)</label>
+                            <label htmlFor="filterDateFrom">Từ ngày</label>
                             <input
                                 type="date"
                                 id="filterDateFrom"
@@ -353,7 +360,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         </div>
 
                         <div className="form-group-filter">
-                            <label htmlFor="filterDateTo">Ngày gửi (Đến)</label>
+                            <label htmlFor="filterDateTo">Đến ngày</label>
                             <input
                                 type="date"
                                 id="filterDateTo"
@@ -375,7 +382,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 id="btnResetFilters"
                                 className="btn btn-secondary btn-search-reset"
                             >
-                                <i className="fa-solid fa-arrow-rotate-left"></i> Xóa bộ lọc
+                                <i className="fa-solid fa-arrow-rotate-left"></i> Đặt lại bộ lọc
                             </button>
                             <button
                                 type="button"
@@ -387,7 +394,7 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                 className="btn btn-primary btn-search-submit"
                             >
                                 <i className={`fa-solid fa-rotate ${loading ? 'fa-spin' : ''}`}></i>{' '}
-                                {loading ? 'Đang tải...' : 'Tải lại danh sách'}
+                                {loading ? 'Đang tải...' : 'Làm mới'}
                             </button>
                         </div>
                     </form>
@@ -404,13 +411,13 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                         <table className="records-data-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: '70px', textAlign: 'center' }}>STT</th>
-                                    <th style={{ width: '150px' }}>Mã hồ sơ</th>
-                                    <th>Loại hồ sơ</th>
-                                    <th style={{ width: '170px' }}>Ngày gửi</th>
-                                    <th style={{ width: '185px', textAlign: 'center' }}>Trạng thái</th>
-                                    <th style={{ width: '210px', textAlign: 'center' }}>Bước hiện tại</th>
-                                    <th style={{ width: '260px', textAlign: 'center' }}>Thao tác</th>
+                                    <th style={{ width: '64px', textAlign: 'center' }}>STT</th>
+                                    <th style={{ width: '155px' }}>Mã hồ sơ</th>
+                                    <th>Loại thủ tục</th>
+                                    <th style={{ width: '165px' }}>Thời gian nộp</th>
+                                    <th style={{ width: '145px', textAlign: 'center' }}>Trạng thái</th>
+                                    <th style={{ width: '220px', textAlign: 'center' }}>Tiến độ xử lý</th>
+                                    <th style={{ width: '250px', textAlign: 'center' }}>Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -450,8 +457,8 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                                     {form.status}
                                                 </span>
                                             </td>
-                                            <td style={{ textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
-                                                {form.currentStepName || '—'}
+                                            <td style={{ textAlign: 'center', color: '#475569', fontSize: '0.85rem' }}>
+                                                {resolveStepDisplay(form)}
                                             </td>
                                             <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                                                 <div className="search-row-actions">
@@ -519,11 +526,9 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                                         <span>
                                             <i className="fa-regular fa-clock"></i> {form.dateDisplay}
                                         </span>
-                                        {form.currentStepName && (
-                                            <span>
-                                                <i className="fa-solid fa-list-check"></i> {form.currentStepName}
-                                            </span>
-                                        )}
+                                        <span>
+                                            <i className="fa-solid fa-list-check"></i> {resolveStepDisplay(form)}
+                                        </span>
                                     </div>
                                     <div
                                         className="search-mobile-actions"

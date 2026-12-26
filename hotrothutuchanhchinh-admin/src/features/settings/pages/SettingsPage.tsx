@@ -544,22 +544,22 @@ function SupportContactConfigCard() {
                 validateFirst
                 rules={[standardEmailRule]}
               >
-                <Input placeholder="ctct-qlsv@ctuet.edu.vn" maxLength={120} />
+                <Input placeholder="Nhập email hỗ trợ" maxLength={120} />
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
               <Form.Item name="phone" label="Số điện thoại hỗ trợ">
-                <Input placeholder="(0292) 389 8167" maxLength={60} />
+                <Input placeholder="Nhập số điện thoại hỗ trợ" maxLength={60} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="address" label="Địa chỉ / Phòng làm việc">
-                <Input placeholder="256 Nguyễn Văn Cừ, TP. Cần Thơ (hoặc số phòng cụ thể)" maxLength={300} />
+                <Input placeholder="Nhập địa chỉ hoặc phòng làm việc" maxLength={300} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="workingHours" label="Giờ làm việc / tiếp sinh viên">
-                <Input placeholder="Thứ 2 - Thứ 6 (07:00 - 11:30 | 13:30 - 17:00)" maxLength={200} />
+                <Input placeholder="Nhập khung giờ làm việc" maxLength={200} />
               </Form.Item>
             </Col>
             <Col span={24}>

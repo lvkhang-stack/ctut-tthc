@@ -517,7 +517,7 @@ export function SignApproveModal({
                         : 'Nhập CCCD đã kích hoạt VNPT SmartCA. Mở ứng dụng trên điện thoại để duyệt khi hệ thống gửi yêu cầu.'
                     }
                   >
-                    <Input placeholder="VD: 0920xxxxxxxx" inputMode="numeric" />
+                    <Input placeholder="Nhập số CCCD hoặc MST" inputMode="numeric" />
                   </Form.Item>
                 </>
               )}

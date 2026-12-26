@@ -3,6 +3,7 @@ import LoaiDon from '../importForms/LoaiDon.model.js';
 import User from '../users/user.model.js';
 import { Workflow, WorkflowInstance } from '../workflows/workflow.model.js';
 import { isAssistantRole, ROLES, ROLE_LABELS } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import * as workflowService from '../workflows/workflow.service.js';
 
 const PROCEDURE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
@@ -17,7 +18,7 @@ const completedActionLabel = (action) => {
 };
 
 const formatWaitingStepLabel = (stepName) => {
-  const clean = String(stepName || '').trim();
+  const clean = formatConciseStepLabel(String(stepName || '').trim());
   if (!clean) return 'Đang chờ xử lý';
   if (/^chờ\s+/i.test(clean)) return clean;
   return `Chờ ${clean}`;

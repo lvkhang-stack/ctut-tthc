@@ -82,10 +82,14 @@ export interface PendingTask {
   submissionCode: string;
   formName: string;
   submittedBy: string;
+  studentCode?: string;
+  batchId?: string | null;
+  isBulkIssued?: boolean;
   fileUrl?: string;
   fileMimeType?: string;
   attachments?: SubmissionAttachment[];
   currentStep: string;
+  currentStepFull?: string;
   currentStepRole?: string;
   currentStepAction?: 'review' | 'approve' | 'sign' | 'forward';
   requiresSignature?: boolean;

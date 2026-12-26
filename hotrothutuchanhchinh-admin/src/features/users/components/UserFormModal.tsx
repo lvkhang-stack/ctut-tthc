@@ -371,7 +371,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
           rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
         >
           <Input
-            placeholder="Ví dụ: Nguyễn Văn A"
+            placeholder="Nhập họ và tên"
             className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
           />
         </Form.Item>
@@ -402,7 +402,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
             rules={[optionalPhoneRule]}
           >
             <Input
-              placeholder="0901234567"
+              placeholder="Nhập số điện thoại"
               maxLength={PHONE_MAX_LENGTH}
               inputMode="numeric"
               className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
@@ -438,7 +438,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
           }
         >
           <Input
-            placeholder={isStudent ? 'vidu@student.ctuet.edu.vn' : 'ten@ctuet.edu.vn'}
+            placeholder="Nhập địa chỉ email"
             disabled={!!editingUser}
             className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
           />

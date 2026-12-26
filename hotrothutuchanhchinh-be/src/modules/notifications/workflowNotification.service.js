@@ -7,6 +7,7 @@ import {
   findAssistantsForLeaderStep,
 } from '../workflows/workflowScope.js';
 import { ROLE_LABELS, ROLES } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import * as notificationService from './notification.service.js';
 
 const codeOf = (fileId) => String(fileId).slice(-6).toUpperCase();
@@ -102,11 +103,11 @@ export const notifyAssistantsForLeaderStep = async ({ step, file, formName, subm
   const assistants = await findAssistantsForLeaderStep(step, file);
   if (!assistants.length) return;
 
-  const leaderLabel = step.stepName || ROLE_LABELS[step.role] || step.role;
+  const leaderLabel = formatConciseStepLabel(step, ROLE_LABELS[step.role] || step.role);
   await createForUsers(assistants, {
     type: 'submission_in_progress',
     title: `Cần nhắc duyệt: ${formName}`,
-    message: `Đơn mã ${submissionCode} của ${submitterName} đang chờ «${leaderLabel}» ký — hãy nhắc lãnh đạo đơn vị xử lý.`,
+    message: `Hồ sơ mã ${submissionCode} của ${submitterName} đang chờ «${leaderLabel}» ký — hãy nhắc lãnh đạo đơn vị xử lý.`,
     entityType: 'GeneratedFile',
     entityId: fileId,
   });
@@ -120,7 +121,7 @@ export const notifySubmissionCreatedInApp = async (instance, workflow, options =
   if (!activeStep?.role) return;
 
   const isBulkIssued = Boolean(options?.isBulkIssued);
-  const stepLabel = activeStep.stepName || ROLE_LABELS[activeStep.role] || activeStep.role;
+  const stepLabel = formatConciseStepLabel(activeStep, ROLE_LABELS[activeStep.role] || activeStep.role);
 
   await notifyStaffForStep({
     role: activeStep.role,
@@ -129,7 +130,7 @@ export const notifySubmissionCreatedInApp = async (instance, workflow, options =
     title: `Hồ sơ chờ xử lý: ${context.formName}`,
     message: isBulkIssued
       ? `Hồ sơ cấp đồng loạt của ${context.submitterName} (mã ${context.submissionCode}) đã được Chuyên viên phòng rà soát và trình bước: ${stepLabel}.`
-      : `Sinh viên ${context.submitterName} vừa nộp đơn (mã ${context.submissionCode}). Bước: ${stepLabel}.`,
+      : `Sinh viên ${context.submitterName} vừa nộp hồ sơ (mã ${context.submissionCode}). Bước: ${stepLabel}.`,
     entityId: context.fileId,
     file: context.file,
   });
@@ -156,26 +157,71 @@ export const notifyStepAdvancedInApp = async ({
   const context = await loadContext(instance);
   if (!context) return;
   const actorName = actor?.fullName || actor?.email || 'Cán bộ';
+  const actorId = String(actor?.id || actor?._id || '');
 
   if (isFinal) {
-    const admins = await findActiveUsersByRoles([ROLES.ADMIN]);
-    await createForUsers(admins, {
+    // Thu thập người khởi tạo đợt cấp đồng loạt + toàn bộ cán bộ đã duyệt/ký ở các bước trước (vd: Chuyên viên phòng)
+    const relatedIds = new Set();
+    const issuedById = context.file?.issuedBy || instance?.issuedBy;
+    if (issuedById && String(issuedById) !== actorId) {
+      relatedIds.add(String(issuedById));
+    }
+    for (const s of instance?.steps || []) {
+      if (['approved', 'signed', 'hand_signed'].includes(s.action) && s.handledBy) {
+        const uid = String(s.handledBy?._id || s.handledBy);
+        if (uid && uid !== actorId) relatedIds.add(uid);
+      }
+    }
+
+    const [admins, relatedStaff] = await Promise.all([
+      findActiveUsersByRoles([ROLES.ADMIN]),
+      relatedIds.size
+        ? User.find({ _id: { $in: [...relatedIds] }, isActive: { $ne: false } }).select('_id fullName role')
+        : Promise.resolve([]),
+    ]);
+
+    const docSuffix = context.file?.documentNumber ? ` (Số VB: ${context.file.documentNumber})` : '';
+    const recipients = [...relatedStaff, ...admins].filter((u) => String(u._id) !== actorId);
+    await createForUsers(recipients, {
       type: 'submission_approved',
       title: `Hồ sơ hoàn tất: ${context.formName}`,
-      message: `Đơn mã ${context.submissionCode} của ${context.submitterName} đã được duyệt hoàn tất bởi ${actorName}.`,
+      message: `Hồ sơ mã ${context.submissionCode} của ${context.submitterName} đã được ký duyệt hoàn tất bởi ${actorName}${docSuffix}.`,
       entityType: 'GeneratedFile',
       entityId: context.fileId,
     });
+
+    // Nếu hồ sơ thuộc một lô cấp đồng loạt và vừa hoàn tất tờ cuối cùng trong lô, gửi thêm 1 thông báo hoàn tất trọn lô cho người khởi tạo
+    const batchId = context.file?.batchId || instance?.batchId;
+    if (batchId && issuedById && String(issuedById) !== actorId) {
+      const [totalInBatch, pendingInBatch] = await Promise.all([
+        GeneratedFile.countDocuments({ batchId }),
+        GeneratedFile.countDocuments({ batchId, trangThai: { $in: ['cho_duyet', 'tre_han', 'nhap'] } }),
+      ]);
+      if (totalInBatch > 1 && pendingInBatch === 0) {
+        const initiator = await User.findById(issuedById).select('_id fullName role isActive');
+        if (initiator && initiator.isActive !== false) {
+          await createForUsers([initiator], {
+            type: 'submission_approved',
+            title: `Lô hồ sơ hoàn tất (${totalInBatch} hồ sơ): ${context.formName}`,
+            message: `Toàn bộ ${totalInBatch} hồ sơ trong đợt cấp đồng loạt «${context.formName}» đã được ký duyệt hoàn tất. Bạn có thể tải gói ZIP tại mục Đã xử lý.`,
+            entityType: 'GeneratedFile',
+            entityId: context.fileId,
+          });
+        }
+      }
+    }
     return;
   }
 
   if (!nextStepDef?.role) return;
+  const completedLabel = formatConciseStepLabel(completedStep, 'trước');
+  const nextLabel = formatConciseStepLabel(nextStepDef, ROLE_LABELS[nextStepDef.role] || nextStepDef.role);
   await notifyStaffForStep({
     role: nextStepDef.role,
     step: nextStepDef,
     type: 'signature_required',
     title: `Hồ sơ chờ xử lý: ${context.formName}`,
-    message: `Đơn mã ${context.submissionCode} đã qua bước «${completedStep?.stepName || 'trước'}». Cần xử lý bước «${nextStepDef.stepName || ROLE_LABELS[nextStepDef.role]}».`,
+    message: `Hồ sơ mã ${context.submissionCode} đã qua bước «${completedLabel}». Cần xử lý bước «${nextLabel}».`,
     entityId: context.fileId,
     file: context.file,
   });
@@ -187,6 +233,79 @@ export const notifyStepAdvancedInApp = async ({
     submitterName: context.submitterName,
     submissionCode: context.submissionCode,
     fileId: context.fileId,
+  });
+};
+
+/** Gửi 1 thông báo gộp theo Lô khi lập đợt cấp đồng loạt (>= 2 hồ sơ) */
+export const notifyBatchCreatedInApp = async ({
+  sampleFile,
+  activeStep,
+  formName,
+  count,
+  actor,
+}) => {
+  if (!sampleFile || !activeStep?.role || !count) return;
+  const actorName = actor?.fullName || actor?.email || 'Chuyên viên phòng';
+  const stepLabel = formatConciseStepLabel(activeStep, ROLE_LABELS[activeStep.role] || activeStep.role);
+  await notifyStaffForStep({
+    role: activeStep.role,
+    step: activeStep,
+    type: 'signature_required',
+    title: `Lô hồ sơ chờ xử lý (${count} hồ sơ): ${formName}`,
+    message: `${actorName} đã lập đợt cấp đồng loạt gồm ${count} hồ sơ «${formName}» và trình bước «${stepLabel}».`,
+    entityId: sampleFile._id,
+    file: sampleFile,
+  });
+};
+
+/** Gửi 1 thông báo gộp theo Lô khi xử lý hàng loạt chuyển bước hoặc hoàn tất */
+export const notifyBatchStepAdvancedInApp = async ({
+  sampleFile,
+  completedStep,
+  nextStepDef,
+  formName,
+  count,
+  actor,
+  isFinal,
+  initiatorIds = [],
+  priorApproverIds = [],
+}) => {
+  if (!sampleFile || !count) return;
+  const actorName = actor?.fullName || actor?.email || 'Cán bộ';
+  const actorId = String(actor?.id || actor?._id || '');
+
+  if (isFinal) {
+    const relatedIds = [...new Set([...initiatorIds, ...priorApproverIds].map(String))].filter(
+      (id) => id && id !== actorId,
+    );
+    const [admins, relatedStaff] = await Promise.all([
+      findActiveUsersByRoles([ROLES.ADMIN]),
+      relatedIds.length
+        ? User.find({ _id: { $in: relatedIds }, isActive: { $ne: false } }).select('_id fullName role')
+        : Promise.resolve([]),
+    ]);
+    const recipients = [...relatedStaff, ...admins].filter((u) => String(u._id) !== actorId);
+    await createForUsers(recipients, {
+      type: 'submission_approved',
+      title: `Lô hồ sơ hoàn tất (${count} hồ sơ): ${formName}`,
+      message: `${actorName} đã ký duyệt hoàn tất lô ${count} hồ sơ «${formName}». Bạn có thể xem và tải trọn bộ ZIP tại mục Đã xử lý.`,
+      entityType: 'GeneratedFile',
+      entityId: sampleFile._id,
+    });
+    return;
+  }
+
+  if (!nextStepDef?.role) return;
+  const completedLabel = formatConciseStepLabel(completedStep, 'bước trước');
+  const nextLabel = formatConciseStepLabel(nextStepDef, ROLE_LABELS[nextStepDef.role] || nextStepDef.role);
+  await notifyStaffForStep({
+    role: nextStepDef.role,
+    step: nextStepDef,
+    type: 'signature_required',
+    title: `Lô hồ sơ chờ xử lý (${count} hồ sơ): ${formName}`,
+    message: `Lô ${count} hồ sơ «${formName}» đã qua bước «${completedLabel}» (${actorName}). Đang chờ xử lý bước «${nextLabel}».`,
+    entityId: sampleFile._id,
+    file: sampleFile,
   });
 };
 

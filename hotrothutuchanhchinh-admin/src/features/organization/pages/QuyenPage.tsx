@@ -276,7 +276,7 @@ export function QuyenPage() {
             label="Tên hiển thị"
             rules={[{ required: true, message: 'Nhập tên quyền' }]}
           >
-            <Input placeholder="Ví dụ: Chuyên viên phòng" />
+            <Input placeholder="Nhập tên hiển thị" />
           </Form.Item>
           <Form.Item
             name="group"

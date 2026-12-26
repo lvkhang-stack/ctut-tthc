@@ -4,6 +4,7 @@ import * as workflowRepository from './workflow.repository.js';
 import { resolveWorkflowForLoaiDon } from './workflow.service.js';
 import { WORKFLOW_APPROVER_ROLES } from './workflow.constants.js';
 import { ROLE_LABELS } from '../../config/roles.js';
+import { formatConciseStepLabel } from '../../shared/utils/unitDisplay.js';
 import { NotFoundError, ForbiddenError } from '../../shared/errors/AppError.js';
 import { applyOverdueIfNeeded } from './workflowOverdue.service.js';
 import { getStepDeadlineAt, getCurrentStepDef } from './engines/workflowEngine.js';
@@ -42,12 +43,12 @@ const getStepIcon = (role, state) => {
   return 'fa-circle-chevron-right';
 };
 
-const buildStatusDisplay = (file, instance, currentStepName) => {
+const buildStatusDisplay = (file, instance) => {
   if (file.trangThai === 'da_huy' || instance?.status === 'cancelled') {
     return 'Đã rút';
   }
   if (file.trangThai === 'da_duyet' || instance?.status === 'completed') {
-    return 'Đã phê duyệt';
+    return 'Hoàn tất';
   }
   if (file.trangThai === 'tu_choi' || instance?.status === 'rejected') {
     return 'Bị từ chối';
@@ -56,10 +57,7 @@ const buildStatusDisplay = (file, instance, currentStepName) => {
     return 'Cần chỉnh sửa';
   }
   if (file.trangThai === 'tre_han' || instance?.status === 'overdue') {
-    return currentStepName ? `Đã trễ hạn — ${currentStepName}` : 'Đã trễ hạn';
-  }
-  if (file.trangThai === 'cho_duyet' && currentStepName) {
-    return `Đang xử lý — ${currentStepName}`;
+    return 'Trễ hạn';
   }
   if (file.trangThai === 'cho_duyet') {
     return 'Đang xử lý';
@@ -135,9 +133,10 @@ const buildWorkflowSteps = (workflow, instance, file) => {
   return defs.map((def) => {
     const history = historyByOrder.get(def.stepOrder);
     const state = resolveStepState(def.stepOrder, instance, file);
+    const conciseName = formatConciseStepLabel(def, getRoleLabel(def.role));
     return {
       stepOrder: def.stepOrder,
-      stepName: def.stepName || getRoleLabel(def.role),
+      stepName: conciseName,
       role: def.role,
       roleLabel: getRoleLabel(def.role),
       state,
@@ -154,9 +153,10 @@ const buildTimeline = (file, instance) => {
   items.push({
     at: file.createdAt,
     timeDisplay: formatDateTime(file.createdAt),
-    message: file.bulkBatchId
-      ? 'Chuyên viên phòng lập hồ sơ cấp đồng loạt'
-      : 'Sinh viên nộp đơn thành công',
+    message:
+      file.batchId || file.issuedBy || file.bulkBatchId
+        ? 'Chuyên viên phòng lập hồ sơ cấp đồng loạt'
+        : 'Sinh viên nộp hồ sơ thành công',
     icon: 'fa-file-signature',
   });
 
@@ -176,10 +176,14 @@ const buildTimeline = (file, instance) => {
     const actionText = isInternalReturn
       ? 'đã chuyển lại bước trước để kiểm tra'
       : ACTION_MESSAGES[entry.action] || entry.action;
+    const entryStepLabel = formatConciseStepLabel(
+      entry.stepName || getRoleLabel(entry.assignedRole),
+      getRoleLabel(entry.assignedRole),
+    );
     items.push({
       at: entry.handledAt,
       timeDisplay: formatDateTime(entry.handledAt),
-      message: `${entry.stepName || getRoleLabel(entry.assignedRole)} ${actionText}`,
+      message: `${entryStepLabel} ${actionText}`,
       icon: getStepIcon(
         entry.assignedRole,
         entry.action === 'rejected'
@@ -215,7 +219,7 @@ const getCurrentStepName = (workflow, instance) => {
   }
   if (instance.currentStepOrder === 0) return '';
   const current = workflow.steps.find((s) => s.stepOrder === instance.currentStepOrder);
-  return current?.stepName || getRoleLabel(current?.role) || '';
+  return formatConciseStepLabel(current, getRoleLabel(current?.role)) || '';
 };
 
 const canStudentCancel = (file, instance) => {

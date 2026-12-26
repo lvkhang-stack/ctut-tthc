@@ -217,7 +217,7 @@ export function LoginForm() {
         >
           <Input
             prefix={<MailOutlined className="text-slate-400 mr-2" />}
-            placeholder="ten@ctuet.edu.vn"
+            placeholder="Nhập địa chỉ email"
             maxLength={AUTH_INPUT_MAX_LENGTH}
             className="h-11 rounded-lg"
           />
@@ -236,7 +236,7 @@ export function LoginForm() {
         >
           <Input.Password
             prefix={<LockOutlined className="text-slate-400 mr-2" />}
-            placeholder="••••••••"
+            placeholder="Nhập mật khẩu"
             maxLength={AUTH_INPUT_MAX_LENGTH}
             iconRender={(visible) => (visible ? <EyeOutlined /> : <EyeInvisibleOutlined />)}
             className="h-11 rounded-lg"
