@@ -112,13 +112,13 @@ export function getSidebarMenuItems(role?: Role | string): SidebarMenuItem[] {
             { key: '/workflows/pending', icon: <PartitionOutlined />, label: 'Hồ sơ chờ kiểm tra' },
             { key: '/workflows/processed', icon: <CheckCircleOutlined />, label: 'Hồ sơ đã duyệt' },
             documentNumbersMenuItem,
-            { key: '/settings', icon: <SettingOutlined />, label: 'Cài đặt đơn vị' },
+            { key: '/settings', icon: <SettingOutlined />, label: 'Cài đặt hệ thống' },
           ]
         : []),
       {
         key: '/workflows/assistant-monitor',
         icon: <PartitionOutlined />,
-        label: 'Theo dõi đơn đơn vị',
+        label: 'Theo dõi hồ sơ đơn vị',
       },
       { key: '/reports/assistant', icon: <AreaChartOutlined />, label: 'Thống kê đơn vị' },
       { key: '/notifications', icon: <BellOutlined />, label: 'Thông báo' },

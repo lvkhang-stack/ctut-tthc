@@ -583,21 +583,22 @@ function SupportContactConfigCard() {
 
 export function SettingsPage() {
   const { user } = useAppSelector((state) => state.auth);
-  const isAdminUser = user?.role === ROLES.ADMIN;
+  const canManageSystemSettings =
+    user?.role === ROLES.ADMIN || user?.role === ROLES.PHONG_ASSISTANT;
 
   return (
     <div>
       <PageHeader
-        title={isAdminUser ? 'Cài đặt hệ thống' : 'Cài đặt đơn vị'}
+        title={canManageSystemSettings ? 'Cài đặt hệ thống' : 'Cài đặt đơn vị'}
         subtitle={
-          isAdminUser
+          canManageSystemSettings
             ? 'Cấu hình thông tin liên hệ hỗ trợ, mức học phí STEM hằng năm và theo dõi trạng thái tích hợp'
             : 'Cập nhật mức học phí Vay vốn STEM hằng năm và thông tin liên hệ hỗ trợ hiển thị trên hệ thống'
         }
       />
       <SupportContactConfigCard />
       <StemLoanConfigCard />
-      {isAdminUser && (
+      {canManageSystemSettings && (
         <Card className="border border-[var(--app-border)] rounded-xl shadow-none bg-[var(--app-surface)]">
           <OverviewPanel />
         </Card>

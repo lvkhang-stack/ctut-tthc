@@ -38,6 +38,10 @@ router.put(
   asyncHandler(settingsController.updateSupportContactConfig),
 );
 
-router.get('/overview', authorize(ROLES.ADMIN), asyncHandler(settingsController.getOverview));
+router.get(
+  '/overview',
+  authorize(ROLES.ADMIN, ROLES.PHONG_ASSISTANT),
+  asyncHandler(settingsController.getOverview),
+);
 
 export default router;
