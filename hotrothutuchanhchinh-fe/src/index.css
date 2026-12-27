@@ -273,15 +273,16 @@ a {
 .nav-list {
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: 26px;
 }
 
 .nav-link {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-weight: 600;
     color: var(--color-dark);
     position: relative;
-    padding: 8px 0;
+    padding: 8px 2px;
+    white-space: nowrap;
 }
 
 .nav-link:hover,
@@ -295,7 +296,8 @@ a {
     bottom: 0;
     left: 0;
     width: 0;
-    height: 2px;
+    height: 2.5px;
+    border-radius: 999px;
     background-color: var(--color-primary-light);
     transition: var(--transition-normal);
 }
@@ -413,6 +415,7 @@ a {
 .procedures-section {
     padding: 100px 0;
     background-color: var(--color-white);
+    scroll-margin-top: 80px;
 }
 
 .procedures-container {
@@ -1591,22 +1594,50 @@ body.has-sidebar .main-header .logo-wrapper {
 
 .profile-dropdown-menu {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 10px);
     right: 0;
-    width: 200px;
+    width: 260px;
+    max-width: calc(100vw - 24px);
     background-color: var(--color-white);
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius-md);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
     padding: 8px;
     display: none;
     flex-direction: column;
-    margin-top: 8px;
-    z-index: 1010;
+    z-index: 1050;
 }
 
 .profile-dropdown-menu.show {
     display: flex;
+}
+
+.profile-dropdown-header {
+    padding: 10px 12px;
+    border-radius: var(--border-radius-sm);
+    background-color: #f8fafc;
+}
+
+.profile-dropdown-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.profile-dropdown-code {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    margin-top: 3px;
+}
+
+.profile-dropdown-email {
+    font-size: 0.76rem;
+    color: #64748b;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
 }
 
 .profile-dropdown-menu a {
@@ -1620,8 +1651,9 @@ body.has-sidebar .main-header .logo-wrapper {
     gap: 10px;
 }
 
-.profile-dropdown-menu a:hover {
-    background-color: var(--color-light-gray);
+.profile-dropdown-menu a:hover,
+.profile-dropdown-menu a.active {
+    background-color: var(--color-blue-badge);
     color: var(--color-primary);
 }
 
@@ -3845,18 +3877,22 @@ body.has-sidebar .main-header .logo-wrapper {
 @media (min-width: 769px) {
     .nav-bar {
         margin-left: auto;
-        margin-right: 48px;
+        margin-right: 28px;
     }
 }
 
-@media (min-width: 769px) and (max-width: 1024px) {
+@media (min-width: 769px) and (max-width: 1120px) {
     .nav-bar {
-        margin-right: 18px;
-        gap: 16px;
+        margin-right: 14px;
+        gap: 12px;
     }
 
     .nav-list {
-        gap: 18px;
+        gap: 16px;
+    }
+
+    .main-header .nav-link {
+        font-size: 0.88rem;
     }
 
     .brand-title {
@@ -3866,6 +3902,94 @@ body.has-sidebar .main-header .logo-wrapper {
     .brand-subtitle {
         font-size: 0.7rem;
     }
+
+    .header-user-meta {
+        max-width: 112px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+    .header-user-meta {
+        display: none;
+    }
+
+    .user-profile.header-user-pill {
+        padding: 4px 8px 4px 4px;
+    }
+}
+
+.user-profile.header-user-pill {
+    position: relative;
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.user-profile.header-user-pill:hover,
+.user-profile.header-user-pill.open {
+    background-color: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
+}
+
+.user-profile.header-user-pill .avatar-circle {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+
+.avatar-initial {
+    line-height: 1;
+    user-select: none;
+}
+
+.header-user-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 160px;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.header-user-name {
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.header-user-sub {
+    color: #dbeafe;
+    font-size: 0.71rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    margin-top: 2px;
+}
+
+.header-user-caret {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.7rem;
+    margin-left: 2px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.header-user-caret.rotated {
+    transform: rotate(180deg);
 }
 
 .user-profile.avatar-only {
@@ -4149,22 +4273,21 @@ body.has-sidebar .main-header .logo-wrapper {
 }
 
 .main-header .nav-link {
-    color: #ffffff;
-    font-weight: 700;
-    /* Đậm nét 700 */
+    color: rgba(255, 255, 255, 0.84);
+    font-weight: 600;
     opacity: 1;
-    /* Sáng rõ 100% */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-    transition: color var(--transition-fast), transform var(--transition-fast);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    transition: color var(--transition-fast), opacity var(--transition-fast);
 }
 
 .main-header .nav-link:hover,
 .main-header .nav-link.active {
-    color: #90cbf9;
+    color: #ffffff;
+    font-weight: 700;
 }
 
 .main-header .nav-link::after {
-    background-color: #90cbf9;
+    background-color: #ffffff;
 }
 
 .main-header .bell-btn {
@@ -5599,9 +5722,27 @@ body.has-sidebar .main-header .logo-wrapper {
 
     /* Re-assert mobile header, nav & floating button rules after base overrides */
     .bell-btn,
-    .user-profile.avatar-only .avatar-circle {
+    .user-profile.avatar-only .avatar-circle,
+    .user-profile.header-user-pill .avatar-circle {
         width: 38px;
         height: 38px;
+    }
+
+    .user-profile.header-user-pill {
+        padding: 0;
+        border: none;
+        background: transparent;
+    }
+
+    .user-profile.header-user-pill:hover,
+    .user-profile.header-user-pill.open {
+        background: transparent;
+        border-color: transparent;
+    }
+
+    .header-user-meta,
+    .header-user-caret {
+        display: none;
     }
 
     .bell-btn {
@@ -5614,8 +5755,12 @@ body.has-sidebar .main-header .logo-wrapper {
 
     .main-header .nav-link:hover,
     .main-header .nav-link.active {
-        background-color: rgba(255, 255, 255, 0.18);
+        background-color: rgba(255, 255, 255, 0.2);
         color: var(--color-white);
+    }
+
+    .main-header .nav-link.active {
+        box-shadow: inset 3px 0 0 #93c5fd;
     }
 
     .scroll-to-top-btn {
@@ -5795,6 +5940,7 @@ body.has-sidebar .main-header .logo-wrapper {
 @media (max-width: 430px) {
     .bell-btn,
     .user-profile.avatar-only .avatar-circle,
+    .user-profile.header-user-pill .avatar-circle,
     .mobile-menu-toggle {
         width: 36px;
         height: 36px;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { submissionsApi } from '../services/submissionsApi';
 import { useBranding } from '../constants/branding';
 
@@ -60,12 +60,22 @@ export default function Header({
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const [homeSection, setHomeSection] = useState('hero');
+    const manualScrollUntilRef = useRef(0);
 
     // Notifications state (từ API hồ sơ thật) — tách key theo studentId để tránh lộ trạng thái trên máy dùng chung
     const readStorageKey = studentId ? `readNotifications:${studentId}` : 'readNotifications';
     const [notifications, setNotifications] = useState([]);
     const [readKeys, setReadKeys] = useState([]);
     const [bellOpen, setBellOpen] = useState(false);
+
+    const displayName = (studentUser?.fullName || studentUser?.name || '').trim() || studentId || 'Sinh viên';
+    const displayCode = (studentUser?.studentId || (!String(studentId || '').includes('@') ? studentId : '') || '').trim();
+    const displayEmail = (studentUser?.email || (String(studentId || '').includes('@') ? studentId : '') || '').trim();
+    const avatarInitial = (() => {
+        const parts = displayName.trim().split(/\s+/).filter(Boolean);
+        return parts.length > 0 ? parts[parts.length - 1].charAt(0).toUpperCase() : 'S';
+    })();
 
     useEffect(() => {
         try {
@@ -99,16 +109,28 @@ export default function Header({
 
     useEffect(() => {
         const handleScroll = () => {
-            if (window.scrollY > 50) {
-                setScrolled(true);
-            } else {
-                setScrolled(false);
+            setScrolled(window.scrollY > 50);
+
+            if (currentPage !== 'home') return;
+            if (Date.now() < manualScrollUntilRef.current) return;
+
+            const proceduresEl = document.getElementById('procedures');
+            if (proceduresEl) {
+                const rect = proceduresEl.getBoundingClientRect();
+                setHomeSection(rect.top <= 160 ? 'procedures' : 'hero');
             }
         };
 
-        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+        window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+    }, [currentPage]);
+
+    useEffect(() => {
+        if (currentPage !== 'home') {
+            setHomeSection('hero');
+        }
+    }, [currentPage]);
 
     const toggleDropdown = (e) => {
         e.stopPropagation();
@@ -159,19 +181,47 @@ export default function Header({
         };
     }, []);
 
-    const handleNavClick = (pageId, e) => {
+    const handleNavClick = (sectionId, e) => {
         e.preventDefault();
-        setCurrentPage('home');
-        setMenuOpen(false); // Close mobile menu when clicked
+        manualScrollUntilRef.current = Date.now() + 800;
+        setHomeSection(sectionId === 'procedures' ? 'procedures' : 'hero');
+        setMenuOpen(false);
+        setDropdownOpen(false);
+        setBellOpen(false);
 
-        // Wait for render, then scroll to section
-        setTimeout(() => {
-            const element = document.getElementById(pageId);
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth' });
+        const scrollToTarget = () => {
+            if (sectionId === 'hero') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
             }
-        }, 100);
+            const element = document.getElementById(sectionId);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        };
+
+        if (currentPage !== 'home') {
+            setCurrentPage('home');
+            setTimeout(scrollToTarget, 120);
+        } else {
+            scrollToTarget();
+        }
     };
+
+    const handlePageTabClick = (page, e) => {
+        e.preventDefault();
+        setCurrentPage(page);
+        setMenuOpen(false);
+        setDropdownOpen(false);
+        setBellOpen(false);
+    };
+
+    const isHomeActive = currentPage === 'home' && homeSection === 'hero';
+    const isProceduresActive =
+        (currentPage === 'home' && homeSection === 'procedures') || currentPage === 'detail';
+    const isMyRecordsActive = currentPage === 'search' || currentPage === 'submission';
+    const isWorkflowActive = currentPage === 'procedures';
+    const isGuideActive = currentPage === 'guide' || currentPage === 'faq';
 
     const unreadCount = notifications.filter((n) => !readKeys.includes(n.key)).length;
 
@@ -183,10 +233,7 @@ export default function Header({
                     className="brand-group"
                     id="brand_6_410"
                     style={{ cursor: 'pointer' }}
-                    onClick={() => {
-                        setCurrentPage('home');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                    onClick={(e) => handleNavClick('hero', e)}
                 >
                     <div className="logo-wrapper" id="logo_6_411">
                         <img
@@ -201,13 +248,14 @@ export default function Header({
                     </div>
                 </div>
 
-                {/* Navigation Bar - Shifted left by placing as sibling of brand-group and header-controls */}
-                <nav className={`nav-bar ${menuOpen ? 'show' : ''}`} id="nav_6_418">
+                {/* Navigation Bar */}
+                <nav className={`nav-bar ${menuOpen ? 'show' : ''}`} id="nav_6_418" aria-label="Điều hướng chính">
                     <ul className="nav-list">
                         <li className="nav-item">
                             <a
                                 href="#hero"
-                                className={`nav-link ${currentPage === 'home' ? 'active' : ''}`}
+                                className={`nav-link ${isHomeActive ? 'active' : ''}`}
+                                aria-current={isHomeActive ? 'page' : undefined}
                                 onClick={(e) => handleNavClick('hero', e)}
                             >
                                 Trang chủ
@@ -216,21 +264,31 @@ export default function Header({
                         <li className="nav-item">
                             <a
                                 href="#procedures"
-                                className="nav-link"
+                                className={`nav-link ${isProceduresActive ? 'active' : ''}`}
+                                aria-current={isProceduresActive ? 'page' : undefined}
                                 onClick={(e) => handleNavClick('procedures', e)}
                             >
                                 Thủ tục
                             </a>
                         </li>
+                        {studentId && (
+                            <li className="nav-item">
+                                <a
+                                    href="#search"
+                                    className={`nav-link ${isMyRecordsActive ? 'active' : ''}`}
+                                    aria-current={isMyRecordsActive ? 'page' : undefined}
+                                    onClick={(e) => handlePageTabClick('search', e)}
+                                >
+                                    Hồ sơ của tôi
+                                </a>
+                            </li>
+                        )}
                         <li className="nav-item">
                             <a
                                 href="#procedures-guide"
-                                className={`nav-link ${currentPage === 'procedures' ? 'active' : ''}`}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setCurrentPage('procedures');
-                                    setMenuOpen(false);
-                                }}
+                                className={`nav-link ${isWorkflowActive ? 'active' : ''}`}
+                                aria-current={isWorkflowActive ? 'page' : undefined}
+                                onClick={(e) => handlePageTabClick('procedures', e)}
                             >
                                 Quy trình
                             </a>
@@ -238,12 +296,9 @@ export default function Header({
                         <li className="nav-item">
                             <a
                                 href="#guide"
-                                className={`nav-link ${currentPage === 'guide' ? 'active' : ''}`}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setCurrentPage('guide');
-                                    setMenuOpen(false);
-                                }}
+                                className={`nav-link ${isGuideActive ? 'active' : ''}`}
+                                aria-current={isGuideActive ? 'page' : undefined}
+                                onClick={(e) => handlePageTabClick('guide', e)}
                             >
                                 Hướng dẫn
                             </a>
@@ -304,22 +359,51 @@ export default function Header({
                                             </div>
                                         </div>
 
-                                        {/* User profile avatar dropdown */}
-                                        <div className="user-profile avatar-only" onClick={toggleDropdown}>
+                                        {/* User profile pill & dropdown */}
+                                        <div
+                                            className={`user-profile header-user-pill ${dropdownOpen ? 'open' : ''}`}
+                                            onClick={toggleDropdown}
+                                            title={`${displayName}${displayCode ? ` (${displayCode})` : ''}`}
+                                        >
                                             <div className="profile-avatar-col">
                                                 <div className="avatar-circle" style={{ overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                                     {avatar ? (
-                                                        <img src={avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                        <img src={avatar} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                                     ) : (
-                                                        <i className="fa-solid fa-user"></i>
+                                                        <span className="avatar-initial">{avatarInitial}</span>
                                                     )}
                                                 </div>
+                                                <div className="header-user-meta">
+                                                    <span className="header-user-name">{displayName}</span>
+                                                    {(displayCode || displayEmail) && (
+                                                        <span className="header-user-sub">{displayCode || displayEmail}</span>
+                                                    )}
+                                                </div>
+                                                <i className={`fa-solid fa-chevron-down header-user-caret ${dropdownOpen ? 'rotated' : ''}`} aria-hidden="true"></i>
                                             </div>
-                                            <div className={`profile-dropdown-menu ${dropdownOpen ? 'show' : ''}`}>
-                                                <a href="#profile" onClick={(e) => { e.preventDefault(); setCurrentPage('profile'); }}>
-                                                    <i className="fa-solid fa-user-gear"></i> Cá nhân
+                                            <div className={`profile-dropdown-menu ${dropdownOpen ? 'show' : ''}`} onClick={(e) => e.stopPropagation()}>
+                                                <div className="profile-dropdown-header">
+                                                    <div className="profile-dropdown-name">{displayName}</div>
+                                                    {displayCode && (
+                                                        <div className="profile-dropdown-code">MSSV: {displayCode}</div>
+                                                    )}
+                                                    {displayEmail && (
+                                                        <div className="profile-dropdown-email">{displayEmail}</div>
+                                                    )}
+                                                </div>
+                                                <hr />
+                                                <a
+                                                    href="#profile"
+                                                    className={currentPage === 'profile' ? 'active' : ''}
+                                                    onClick={(e) => handlePageTabClick('profile', e)}
+                                                >
+                                                    <i className="fa-solid fa-user-gear"></i> Thông tin cá nhân
                                                 </a>
-                                                <a href="#search" onClick={(e) => { e.preventDefault(); setCurrentPage('search'); }}>
+                                                <a
+                                                    href="#search"
+                                                    className={isMyRecordsActive ? 'active' : ''}
+                                                    onClick={(e) => handlePageTabClick('search', e)}
+                                                >
                                                     <i className="fa-solid fa-folder-open"></i> Hồ sơ của tôi
                                                 </a>
                                                 <hr />
@@ -327,6 +411,7 @@ export default function Header({
                                                     href="#logout"
                                                     onClick={(e) => {
                                                         e.preventDefault();
+                                                        setDropdownOpen(false);
                                                         showConfirm(
                                                             "Đăng xuất",
                                                             "Xác nhận đăng xuất khỏi tài khoản sinh viên hiện tại?",
