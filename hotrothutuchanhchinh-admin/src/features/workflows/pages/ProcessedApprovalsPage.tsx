@@ -683,7 +683,7 @@ export function ProcessedApprovalsPage() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-          <div className="w-full sm:w-auto max-w-full overflow-x-auto">
+          <div className="w-full sm:w-auto max-w-full overflow-x-auto overflow-y-hidden">
             <Segmented
               value={actionFilter}
               onChange={(val) => {

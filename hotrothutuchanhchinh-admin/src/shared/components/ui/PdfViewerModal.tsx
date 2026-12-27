@@ -179,7 +179,7 @@ export function PdfViewerModal({
             <iframe
               src={objectUrl}
               title={title}
-              className={`w-full ${hasExtraBars ? 'h-[50dvh] sm:h-[58vh]' : 'h-[60dvh] sm:h-[68vh]'} max-h-[calc(100dvh-220px)] border border-[var(--app-border)] rounded-lg bg-white`}
+              className={`block w-full ${hasExtraBars ? 'h-[50dvh] sm:h-[58vh]' : 'h-[60dvh] sm:h-[68vh]'} max-h-[calc(100dvh-220px)] border border-[var(--app-border)] rounded-lg bg-white`}
             />
           </div>
         )

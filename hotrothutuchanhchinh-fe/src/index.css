@@ -5520,7 +5520,13 @@ body.has-sidebar .main-header .logo-wrapper {
     .guide-tabs {
         width: 100%;
         overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
+    }
+
+    .guide-tabs::-webkit-scrollbar {
+        display: none;
     }
 
     .guide-tab-btn {
