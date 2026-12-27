@@ -175,10 +175,10 @@ export const formatVndAmount = (amount) => {
 
 const formatOptionalSupportVnd = (value) => {
   const raw = String(value ?? '').trim();
-  if (!raw || raw === '/') return '0';
+  if (!raw || raw === '/') return EMPTY_FIELD_VALUE;
   const amount = parseVndAmount(raw);
   if (amount > 0) return formatVndAmount(amount);
-  return '0';
+  return EMPTY_FIELD_VALUE;
 };
 
 /** Xác định có bắt buộc tải lên minh chứng học tập hay không (SV năm nhất nộp Phụ lục 1). */
