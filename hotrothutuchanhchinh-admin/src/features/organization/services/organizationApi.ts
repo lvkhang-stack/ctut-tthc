@@ -57,7 +57,9 @@ export const organizationApi = {
       form.append('file', file);
       if (context?.khoaId) form.append('khoaId', context.khoaId);
       if (context?.boMonId) form.append('boMonId', context.boMonId);
-      return axiosInstance.post<ApiResponse<ImportResult>>(`${org}/lops/import`, form);
+      return axiosInstance.post<ApiResponse<ImportResult>>(`${org}/lops/import`, form, {
+        timeout: 180000,
+      });
     },
   },
   sinhViens: {
@@ -66,8 +68,14 @@ export const organizationApi = {
       const form = new FormData();
       form.append('file', file);
       if (context?.lopId) form.append('lopId', context.lopId);
-      return axiosInstance.post<ApiResponse<ImportResult>>(`${org}/sinh-viens/import`, form);
+      return axiosInstance.post<ApiResponse<ImportResult>>(`${org}/sinh-viens/import`, form, {
+        timeout: 180000,
+      });
     },
+    resetPassword: (id: string) =>
+      axiosInstance.post<
+        ApiResponse<{ maSV: string; fullName: string; email: string; defaultPassword: string }>
+      >(`${org}/sinh-viens/${id}/reset-password`),
   },
   giangViens: {
     ...crud<GiangVien>('giang-viens'),

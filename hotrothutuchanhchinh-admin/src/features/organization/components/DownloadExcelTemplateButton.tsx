@@ -78,16 +78,19 @@ function downloadBoMonTemplateWithKhoa(khoaName: string) {
 /** Tạo mẫu lớp với cột Tên khoa đã điền theo lựa chọn trên UI */
 function downloadLopTemplateWithOrg(khoaName: string, _boMonName?: string) {
   const year = String(new Date().getFullYear());
+  const hasKhoa = Boolean(khoaName.trim());
   writePrefillWorkbook(
     'Lop',
-    `mau-lop-${safeFilePart(khoaName) || 'lop'}.xlsx`,
+    `mau-lop${hasKhoa ? `-${safeFilePart(khoaName)}` : ''}.xlsx`,
     ['Tên khoa', 'Tên lớp', 'Niên khóa'],
     [
-      'Đã điền theo khoa đang chọn trên giao diện. Có thể sửa nếu cần.',
+      hasKhoa
+        ? 'Đã điền theo khoa đang chọn trên giao diện. Có thể sửa nếu cần.'
+        : 'Bắt buộc. Tên khoa theo danh mục Đơn vị. Vd: Khoa Công nghệ thông tin',
       'Bắt buộc. Tên lớp đầy đủ. Vd: CNTT 2026',
       'Không bắt buộc. Niên khóa 4 chữ số. Vd: 2026',
     ],
-    [khoaName, '', year],
+    [khoaName || 'Khoa Công nghệ thông tin', '', year],
   );
 }
 
@@ -149,7 +152,7 @@ export function DownloadExcelTemplateButton({
   const trimmedLop = lopName?.trim() || '';
   const trimmedKhoaHoc = khoaHoc?.trim() || '';
   const prefillBoMon = kind === 'bo-mon' && Boolean(trimmedKhoa);
-  const prefillLop = kind === 'lop' && Boolean(trimmedKhoa);
+  const prefillLop = kind === 'lop';
   const prefillGiangVien = kind === 'giang-vien' && Boolean(trimmedKhoa) && Boolean(trimmedBoMon);
   const prefillSinhVien = kind === 'sinh-vien';
   const usePrefill = prefillBoMon || prefillLop || prefillGiangVien || prefillSinhVien;

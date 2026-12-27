@@ -82,6 +82,15 @@ export const createSinhVien = sinhVien.create;
 export const updateSinhVien = sinhVien.update;
 export const deleteSinhVien = sinhVien.remove;
 
+export const resetSinhVienPassword = async (req, res) => {
+  const data = await orgService.resetSinhVienPassword(req.params.id);
+  return successResponse(
+    res,
+    data,
+    `Đã đặt lại mật khẩu mặc định (${data.defaultPassword}) cho sinh viên ${data.fullName}`,
+  );
+};
+
 export const listGiangViens = giangVien.list;
 export const createGiangVien = giangVien.create;
 export const updateGiangVien = giangVien.update;

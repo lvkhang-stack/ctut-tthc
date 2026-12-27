@@ -109,6 +109,7 @@ export function getSidebarMenuItems(role?: Role | string): SidebarMenuItem[] {
       ...(r && BULK_ISSUE_ROLES.has(r) ? [bulkIssueMenuItem] : []),
       ...(r === ROLES.PHONG_ASSISTANT
         ? [
+            { key: '/organization/lop-sinh-vien', icon: <TeamOutlined />, label: 'Lớp & Sinh viên' },
             { key: '/workflows/pending', icon: <PartitionOutlined />, label: 'Hồ sơ chờ kiểm tra' },
             { key: '/workflows/processed', icon: <CheckCircleOutlined />, label: 'Hồ sơ đã duyệt' },
             documentNumbersMenuItem,
@@ -176,6 +177,11 @@ export function canAccessPath(path: string, role?: string): boolean {
     if (!BULK_FORM_IMPORT_ENABLED) return false;
     if (isAssistant(role) || isStudent(role)) return false;
     return isAdmin(role) || isStaff(role);
+  }
+
+  // Lớp & Sinh viên: Admin + Chuyên viên phòng (Phương án A)
+  if (path.startsWith('/organization/lop-sinh-vien')) {
+    return role === ROLES.ADMIN || role === ROLES.PHONG_ASSISTANT;
   }
 
   if (ADMIN_ONLY_PATHS.some((p) => path.startsWith(p))) {

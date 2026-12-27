@@ -147,7 +147,7 @@ const buildHeaderNames = (headerRow, rowIndex) => {
 };
 
 export const parseExcelRows = (buffer) => {
-  const workbook = XLSX.read(buffer, { type: 'buffer' });
+  const workbook = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
@@ -322,7 +322,12 @@ export const normalizeImportPhone = (value) => {
 };
 
 const normalizeImportCccd = (value) => {
-  const digits = String(value ?? '').replace(/\D/g, '');
+  let digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  // Excel/CSV thường cắt số 0 ở đầu mã tỉnh CCCD 12 số (VD: 091... thành 11 số, 001... thành 10 số)
+  if (digits.length === 10 || digits.length === 11) {
+    digits = digits.padStart(12, '0');
+  }
   return digits.length === 9 || digits.length === 12 ? digits : '';
 };
 
@@ -457,7 +462,7 @@ const applySchoolHocVuColumns = (map, fields) => {
 export const sinhVienRowFields = (map) => {
   const hoPart = cell(map, 'ho', 'Họ', 'hoDem', 'Họ đệm', 'hoLot', 'Họ lót', 'Họ và tên đệm');
   const tenPart = cell(map, 'ten', 'Tên', 'tenSV', 'Tên sinh viên');
-  const combinedName = [hoPart, tenPart].filter(Boolean).join(' ').trim();
+  const combinedName = [hoPart, tenPart].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   const explicitFullName = cell(
     map,
     'fullName',
@@ -468,7 +473,7 @@ export const sinhVienRowFields = (map) => {
     'Họ tên',
     'HoTen',
     'Ho va ten',
-  );
+  ).replace(/\s+/g, ' ').trim();
   const fullName = explicitFullName || combinedName;
 
   const rawMaLop = cell(map, 'lopCode', 'maLop', 'malop', 'ma lop', 'Mã lớp', 'MaLop');
@@ -538,6 +543,21 @@ export const sinhVienRowFields = (map) => {
     cell(map, 'emaiTruong', 'emailTruong', 'Emai Trường', 'Email trường', 'Email Trường')
     || cell(map, 'email', 'Email')
   ).toLowerCase();
+
+  const explicitNienKhoa = cell(map, 'nienKhoa', 'nienkhoa', 'nien khoa', 'Niên khóa');
+  const rawRaTruong = cell(
+    map,
+    'thangNamRaTruong',
+    'Tháng, Năm ra trường',
+    'Tháng năm ra trường',
+    'thang nam ra truong',
+    'Năm ra trường',
+    'nam ra truong',
+  );
+  const gradYearMatch = rawRaTruong.match(/(20\d{2})/);
+  const derivedNienKhoa =
+    explicitNienKhoa ||
+    (academicYearForLop && gradYearMatch ? `${academicYearForLop}-${gradYearMatch[1]}` : '');
 
   const fields = {
   lopCode: (rawMaLop || rawLopName).toUpperCase(),
@@ -642,7 +662,7 @@ export const sinhVienRowFields = (map) => {
   tenHuyen: cell(map, 'tenHuyen', 'tenhuyen', 'ten huyen', 'Tên huyện'),
   tenPhanHe: cell(map, 'tenPhanHe', 'tenphanhe', 'ten phan he', 'Tên phân hệ'),
   truongTotNghiep: cell(map, 'truongTotNghiep', 'truongtotnghiep', 'truong tot nghiep', 'Trường tốt nghiệp'),
-  nienKhoa: cell(map, 'nienKhoa', 'nienkhoa', 'nien khoa', 'Niên khóa'),
+  nienKhoa: derivedNienKhoa,
   ghiChu: cell(map, 'ghiChu', 'ghichu', 'ghi chu', 'Ghi chú'),
   khoaToChuc: rawKhoaCol,
   academicYearForLop,

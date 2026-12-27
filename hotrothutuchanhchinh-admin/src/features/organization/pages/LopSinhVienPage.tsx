@@ -4,7 +4,7 @@ import { AutoComplete, Card, Button, Input, Space, Modal, Form, Select, Row, Col
 
 import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, EyeOutlined, DownOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, EyeOutlined, DownOutlined, CheckCircleOutlined, KeyOutlined } from '@ant-design/icons';
 
 import dayjs, { type Dayjs } from 'dayjs';
 
@@ -1039,6 +1039,32 @@ export function LopSinhVienPage() {
                                   icon: <EditOutlined className="text-amber-500" />,
                                   label: 'Sửa',
                                   onClick: () => openEditSvModal(r),
+                                },
+                                {
+                                  key: 'reset-password',
+                                  icon: <KeyOutlined className="text-cyan-500" />,
+                                  label: 'Đặt lại mật khẩu',
+                                  onClick: () =>
+                                    Modal.confirm({
+                                      title: 'Đặt lại mật khẩu sinh viên?',
+                                      content: `Mật khẩu tài khoản của ${r.fullName} (${r.email}) sẽ được đặt lại về mặc định (Pmtthc@123).`,
+                                      okText: 'Đặt lại mật khẩu',
+                                      cancelText: 'Hủy',
+                                      onOk: async () => {
+                                        try {
+                                          const res = await organizationApi.sinhViens.resetPassword(r._id);
+                                          message.success(
+                                            res.data.message ||
+                                              `Đã đặt lại mật khẩu mặc định (Pmtthc@123) cho ${r.fullName}`,
+                                          );
+                                        } catch (err) {
+                                          message.error(
+                                            getApiErrorMessage(err, 'Không thể đặt lại mật khẩu sinh viên'),
+                                          );
+                                          throw err;
+                                        }
+                                      },
+                                    }),
                                 },
                                 r.isActive !== false
                                   ? {

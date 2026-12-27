@@ -6,6 +6,7 @@ import GiangVien from './models/giangVien.model.js';
 import Quyen, { QUYEN_CATALOG, QUYEN_GROUPS } from './models/quyen.model.js';
 import GiangVienQuyen from './models/giangVienQuyen.model.js';
 import User from '../users/user.model.js';
+import { hashPassword } from '../../shared/utils/hashPassword.js';
 import { NotFoundError, ValidationError } from '../../shared/errors/AppError.js';
 import {
   assertNonBlankText,
@@ -730,6 +731,43 @@ export const deleteSinhVien = async (id) => {
   return doc;
 };
 
+const STUDENT_DEFAULT_PASSWORD = 'Pmtthc@123';
+
+export const resetSinhVienPassword = async (id) => {
+  const sv = await SinhVien.findById(id)
+    .populate('khoaId', 'code name')
+    .populate('boMonId', 'code name')
+    .populate('lopId', 'code name');
+  if (!sv) throw new NotFoundError('Không tìm thấy hồ sơ sinh viên');
+
+  let user = sv.userId ? await User.findById(sv.userId) : null;
+  if (!user && sv.email) {
+    user = await User.findOne({ email: String(sv.email).trim().toLowerCase() });
+  }
+  if (!user) {
+    await syncUserFromSinhVien(sv);
+    user = await User.findOne({ email: String(sv.email).trim().toLowerCase() });
+  }
+  if (!user) {
+    throw new NotFoundError('Không tìm thấy tài khoản đăng nhập của sinh viên này');
+  }
+
+  const hashedPassword = await hashPassword(STUDENT_DEFAULT_PASSWORD);
+  await User.findByIdAndUpdate(user._id, {
+    password: hashedPassword,
+    mustChangePassword: true,
+    refreshToken: null,
+    rememberSession: false,
+  });
+
+  return {
+    maSV: sv.maSV,
+    fullName: sv.fullName,
+    email: user.email,
+    defaultPassword: STUDENT_DEFAULT_PASSWORD,
+  };
+};
+
 const fitOrgName = (value, max = 100) =>
   String(value || '')
     .replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s\-–—,]/g, ' ')
@@ -747,7 +785,13 @@ const ensureImportLop = async (ctx, { lopCode, lopName, khoaName, academicYear }
   const code = toLopCode(lopCode);
   if (!code) return null;
   const cached = ctx.lopByCode.get(code);
-  if (cached) return cached;
+  if (cached) {
+    if (cached.isActive === false) {
+      cached.isActive = true;
+      await Lop.findByIdAndUpdate(cached._id, { isActive: true });
+    }
+    return cached;
+  }
 
   const khoaLabel = fitOrgName(khoaName, 100);
   if (!khoaLabel) return null;
@@ -756,39 +800,74 @@ const ensureImportLop = async (ctx, { lopCode, lopName, khoaName, academicYear }
   if (!khoa) {
     const khoaCode = await generateKhoaCode(khoaLabel);
     const original = String(khoaName || '').trim();
-    khoa = await Khoa.create({
-      code: khoaCode,
-      name: khoaLabel,
-      description: original && original !== khoaLabel ? original.slice(0, 500) : '',
-    });
+    khoa = await Khoa.findOneAndUpdate(
+      { code: khoaCode },
+      {
+        $setOnInsert: {
+          code: khoaCode,
+          name: khoaLabel,
+          description: original && original !== khoaLabel ? original.slice(0, 500) : '',
+        },
+        $set: { isActive: true },
+      },
+      { upsert: true, new: true },
+    );
     ctx.khoaByName.set(khoaKey, khoa);
     ctx.khoaById?.set(String(khoa._id), khoa);
+  } else if (khoa.isActive === false) {
+    khoa.isActive = true;
+    await Khoa.findByIdAndUpdate(khoa._id, { isActive: true });
   }
 
   const khoaId = String(khoa._id);
   let boMon = ctx.boMonByKhoa.get(khoaId);
   if (!boMon) {
-    const bmCode = await generateBoMonCode('Chung', khoa._id);
-    boMon = await BoMon.create({
-      code: bmCode,
-      name: 'Chung',
-      khoaId: khoa._id,
-      description: '',
-    });
+    boMon = await BoMon.findOne({ khoaId: khoa._id }).sort({ createdAt: 1 });
+    if (boMon) {
+      if (boMon.isActive === false) {
+        boMon.isActive = true;
+        await BoMon.findByIdAndUpdate(boMon._id, { isActive: true });
+      }
+    } else {
+      const bmCode = await generateBoMonCode('Chung', khoa._id);
+      boMon = await BoMon.findOneAndUpdate(
+        { khoaId: khoa._id, code: bmCode },
+        {
+          $setOnInsert: {
+            code: bmCode,
+            name: 'Chung',
+            khoaId: khoa._id,
+            description: '',
+          },
+          $set: { isActive: true },
+        },
+        { upsert: true, new: true },
+      );
+    }
     ctx.boMonByKhoa.set(khoaId, boMon);
     ctx.boMonById?.set(String(boMon._id), boMon);
+  } else if (boMon.isActive === false) {
+    boMon.isActive = true;
+    await BoMon.findByIdAndUpdate(boMon._id, { isActive: true });
   }
 
   const name = fitOrgName(lopName, 100) || code;
   const year = /^\d{4}$/.test(String(academicYear || '')) ? String(academicYear) : '';
-  const lop = await Lop.create({
-    code,
-    name,
-    khoaId: khoa._id,
-    boMonId: boMon._id,
-    academicYear: year,
-    isActive: true,
-  });
+  // Dùng upsert theo đúng unique index (boMonId, code) để tránh E11000 khi lớp đã tồn tại hoặc từng ngừng hoạt động
+  const lop = await Lop.findOneAndUpdate(
+    { boMonId: boMon._id, code },
+    {
+      $set: {
+        khoaId: khoa._id,
+        boMonId: boMon._id,
+        code,
+        name,
+        ...(year ? { academicYear: year } : {}),
+        isActive: true,
+      },
+    },
+    { upsert: true, new: true },
+  );
   ctx.lopByCode.set(code, lop);
   return lop;
 };
@@ -797,10 +876,11 @@ export const importSinhViens = async (buffer, defaults = {}) => {
   const { rows, headerRow } = parseRows(buffer);
   const results = { success: 0, errors: [] };
 
+  // Nạp cả bản ghi đang hoạt động lẫn tạm ngưng để tái sử dụng & kích hoạt lại thay vì tạo trùng E11000
   const [khoaDocs, lopDocs, boMonDocs] = await Promise.all([
-    Khoa.find({ isActive: true }),
-    Lop.find({ isActive: true }),
-    BoMon.find({ isActive: true }).sort({ createdAt: 1 }),
+    Khoa.find({}),
+    Lop.find({}),
+    BoMon.find({}).sort({ createdAt: 1 }),
   ]);
   const ctx = {
     lopByCode: new Map(lopDocs.map((lop) => [String(lop.code).toUpperCase(), lop])),

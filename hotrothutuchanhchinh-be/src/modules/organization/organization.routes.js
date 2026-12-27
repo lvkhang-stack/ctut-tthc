@@ -9,10 +9,12 @@ import { ValidationError } from '../../shared/errors/AppError.js';
 
 const router = Router();
 const adminOnly = [authenticate, authorize(ROLES.ADMIN)];
+/** Admin + Chuyên viên phòng được quản lý Lớp & Sinh viên (Phương án A) */
+const lopSinhVienAccess = [authenticate, authorize(ROLES.ADMIN, ROLES.PHONG_ASSISTANT)];
 const ALLOWED_EXCEL_EXT = /\.(xlsx|xls|csv)$/i;
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_EXCEL_EXT.test(file.originalname || '')) {
       return cb(new ValidationError('Chỉ hỗ trợ tập tin Excel (.xlsx, .xls) hoặc CSV (.csv)'));
@@ -21,13 +23,13 @@ const upload = multer({
   },
 });
 
-const mountCrud = (path, list, create, update, remove, importFn) => {
-  router.get(`/${path}`, ...adminOnly, asyncHandler(list));
-  router.post(`/${path}`, ...adminOnly, asyncHandler(create));
-  router.put(`/${path}/:id`, ...adminOnly, asyncHandler(update));
-  router.delete(`/${path}/:id`, ...adminOnly, asyncHandler(remove));
+const mountCrud = (path, list, create, update, remove, importFn, middlewares = adminOnly) => {
+  router.get(`/${path}`, ...middlewares, asyncHandler(list));
+  router.post(`/${path}`, ...middlewares, asyncHandler(create));
+  router.put(`/${path}/:id`, ...middlewares, asyncHandler(update));
+  router.delete(`/${path}/:id`, ...middlewares, asyncHandler(remove));
   if (importFn) {
-    router.post(`/${path}/import`, ...adminOnly, upload.single('file'), asyncHandler(importFn));
+    router.post(`/${path}/import`, ...middlewares, upload.single('file'), asyncHandler(importFn));
   }
 };
 
@@ -37,11 +39,25 @@ router.post('/phong-bans', ...adminOnly, asyncHandler(ctrl.createPhongBan));
 router.put('/phong-bans/:id', ...adminOnly, asyncHandler(ctrl.updatePhongBan));
 router.delete('/phong-bans/:id', ...adminOnly, asyncHandler(ctrl.deletePhongBan));
 
-router.get('/khoas/all', ...adminOnly, asyncHandler(ctrl.listAllKhoas));
+router.get('/khoas/all', ...lopSinhVienAccess, asyncHandler(ctrl.listAllKhoas));
 mountCrud('khoas', ctrl.listKhoas, ctrl.createKhoa, ctrl.updateKhoa, ctrl.deleteKhoa, ctrl.importKhoas);
-mountCrud('bo-mons', ctrl.listBoMons, ctrl.createBoMon, ctrl.updateBoMon, ctrl.deleteBoMon, ctrl.importBoMons);
-mountCrud('lops', ctrl.listLops, ctrl.createLop, ctrl.updateLop, ctrl.deleteLop, ctrl.importLops);
-mountCrud('sinh-viens', ctrl.listSinhViens, ctrl.createSinhVien, ctrl.updateSinhVien, ctrl.deleteSinhVien, ctrl.importSinhViens);
+router.get('/bo-mons', ...lopSinhVienAccess, asyncHandler(ctrl.listBoMons));
+router.post('/bo-mons', ...adminOnly, asyncHandler(ctrl.createBoMon));
+router.put('/bo-mons/:id', ...adminOnly, asyncHandler(ctrl.updateBoMon));
+router.delete('/bo-mons/:id', ...adminOnly, asyncHandler(ctrl.deleteBoMon));
+router.post('/bo-mons/import', ...adminOnly, upload.single('file'), asyncHandler(ctrl.importBoMons));
+
+mountCrud('lops', ctrl.listLops, ctrl.createLop, ctrl.updateLop, ctrl.deleteLop, ctrl.importLops, lopSinhVienAccess);
+mountCrud(
+  'sinh-viens',
+  ctrl.listSinhViens,
+  ctrl.createSinhVien,
+  ctrl.updateSinhVien,
+  ctrl.deleteSinhVien,
+  ctrl.importSinhViens,
+  lopSinhVienAccess,
+);
+router.post('/sinh-viens/:id/reset-password', ...lopSinhVienAccess, asyncHandler(ctrl.resetSinhVienPassword));
 mountCrud('giang-viens', ctrl.listGiangViens, ctrl.createGiangVien, ctrl.updateGiangVien, ctrl.deleteGiangVien, ctrl.importGiangViens);
 
 router.get('/quyens/all', ...adminOnly, asyncHandler(ctrl.listAllQuyens));
