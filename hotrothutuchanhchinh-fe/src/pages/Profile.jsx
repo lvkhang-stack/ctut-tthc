@@ -374,11 +374,13 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 </button>
                             </div>
                         ) : GOOGLE_CLIENT_ID ? (
-                            <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', minHeight: 44, padding: '2px 0', overflow: 'visible' }}>
                                 <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
                                     <GoogleLogin
                                         onSuccess={handleLinkGoogle}
                                         onError={() => showAlert('Lỗi', 'Xác thực Google thất bại.', 'error')}
+                                        size="large"
+                                        shape="pill"
                                         text="signin_with"
                                     />
                                 </GoogleOAuthProvider>

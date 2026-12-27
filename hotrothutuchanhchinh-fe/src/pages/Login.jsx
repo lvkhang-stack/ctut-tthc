@@ -207,13 +207,24 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
                             {/* Google login button */}
                             {GOOGLE_CLIENT_ID ? (
                                 <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-                                    <div id="btn_10_560" style={{ display: 'flex', justifyContent: 'center', width: '100%', overflowX: 'auto', maxWidth: '100%' }}>
+                                    <div
+                                        id="btn_10_560"
+                                        style={{
+                                            display: 'flex',
+                                            justifyContent: 'center',
+                                            alignItems: 'center',
+                                            width: '100%',
+                                            minHeight: 44,
+                                            padding: '2px 0',
+                                            overflow: 'visible',
+                                        }}
+                                    >
                                         <GoogleLogin
                                             onSuccess={handleGoogleLogin}
                                             onError={() => setSubmitError('Đăng nhập Google thất bại')}
                                             type="standard"
                                             theme="outline"
-                                            size="medium"
+                                            size="large"
                                             text="signin_with"
                                             shape="pill"
                                             logo_alignment="left"

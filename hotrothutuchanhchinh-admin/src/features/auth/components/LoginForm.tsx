@@ -273,13 +273,13 @@ export function LoginForm() {
         {googleLoginEnabled && (
           <>
             <Divider className="my-5 text-[var(--app-text-muted)] text-xs">hoặc</Divider>
-            <div className="flex justify-center min-h-[40px]">
+            <div className="flex justify-center items-center min-h-[44px] py-0.5 overflow-visible">
               <GoogleLogin
                 onSuccess={handleGoogleLogin}
                 onError={() => setErrorMessage('Đăng nhập Google thất bại. Vui lòng thử lại.')}
                 type="standard"
                 theme={isDark ? 'filled_black' : 'outline'}
-                size="medium"
+                size="large"
                 shape="pill"
                 text="signin_with"
                 logo_alignment="left"
