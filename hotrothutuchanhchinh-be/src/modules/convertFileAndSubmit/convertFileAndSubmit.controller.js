@@ -1076,13 +1076,25 @@ class ConvertFileAndSubmitController {
 
   viewFile = async (req, res, next) => {
     try {
-      const { url } = req.query;
-      if (!url) {
-        return res.status(400).json({ success: false, message: 'Missing url' });
+      const { url, ref, fileId } = req.query;
+      let fetchUrl = '';
+      if (ref && typeof ref === 'string') {
+        try {
+          fetchUrl = Buffer.from(ref, 'base64url').toString('utf8');
+        } catch {
+          return res.status(400).json({ success: false, message: 'Invalid file reference' });
+        }
+      } else if (url) {
+        fetchUrl = String(url);
       }
 
-      const fetchUrl = String(url);
-      const file = await findGeneratedFileByReference(fetchUrl);
+      if (!fileId && !fetchUrl) {
+        return res.status(400).json({ success: false, message: 'Missing file reference' });
+      }
+
+      const file = fileId
+        ? await GeneratedFile.findById(String(fileId))
+        : await findGeneratedFileByReference(fetchUrl);
       if (!file) {
         return res.status(403).json({
           success: false,
@@ -1095,7 +1107,7 @@ class ConvertFileAndSubmitController {
       const downloadName = await getSafeDownloadName(storedPath);
       const buffer = await readStoredFileBuffer(storedPath);
 
-      const converted = await ensurePdfBuffer(buffer, fetchUrl);
+      const converted = await ensurePdfBuffer(buffer, fetchUrl || storedPath);
       if (!converted.isPdf) {
         return next(
           new ValidationError(

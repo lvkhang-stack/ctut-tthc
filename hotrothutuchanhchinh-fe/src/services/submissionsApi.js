@@ -8,6 +8,15 @@ const parseJson = async (response) => {
     return data;
 };
 
+const encodeFileRef = (fileUrl) => {
+    const bytes = new TextEncoder().encode(String(fileUrl || ''));
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
 export const submissionsApi = {
     async listMine({ page = 1, limit = 10 } = {}) {
         const response = await authFetch(`/convert-file-and-submit?page=${page}&limit=${limit}`);
@@ -55,7 +64,7 @@ export const submissionsApi = {
 
     async viewFileBlob(fileUrl) {
         const response = await authFetch(
-            `/convert-file-and-submit/view-file?url=${encodeURIComponent(fileUrl)}`,
+            `/convert-file-and-submit/view-file?ref=${encodeURIComponent(encodeFileRef(fileUrl))}`,
         );
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));

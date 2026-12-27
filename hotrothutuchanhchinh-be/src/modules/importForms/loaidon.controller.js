@@ -475,13 +475,15 @@ class LoaiDonController {
 
   previewFile = async (req, res) => {
     try {
-      const { url } = req.body;
-      if (!url || typeof url !== 'string') {
-        return res.status(400).json({ success: false, message: 'Missing template URL' });
+      const { loaiDonId, url } = req.body || {};
+      if (!loaiDonId && (!url || typeof url !== 'string')) {
+        return res.status(400).json({ success: false, message: 'Missing template identifier' });
       }
 
-      // Chỉ cho phép preview template đã đăng ký trong DB (chống SSRF).
-      const loaiDon = await LoaiDon.findOne({ templateFile: url }).select('templateFile').lean();
+      // Chỉ cho phép preview template đã đăng ký trong DB (chống SSRF & tránh gửi path tuyệt đối qua WAF).
+      const loaiDon = loaiDonId
+        ? await LoaiDon.findById(loaiDonId).select('templateFile').lean()
+        : await LoaiDon.findOne({ templateFile: url }).select('templateFile').lean();
       if (!loaiDon) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy mẫu biểu mẫu hợp lệ' });
       }

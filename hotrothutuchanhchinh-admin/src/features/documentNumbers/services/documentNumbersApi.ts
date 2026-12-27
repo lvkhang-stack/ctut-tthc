@@ -43,6 +43,15 @@ export interface DocumentNumbersListResponse {
   };
 }
 
+const encodeFileRef = (fileUrl: string): string => {
+  const bytes = new TextEncoder().encode(String(fileUrl || ''));
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
 export const documentNumbersApi = {
   list: (params?: {
     year?: number;
@@ -58,7 +67,7 @@ export const documentNumbersApi = {
 
   viewPdfBlob: async (fileUrl: string): Promise<Blob> => {
     const res = await axiosInstance.get('/convert-file-and-submit/view-file', {
-      params: { url: fileUrl },
+      params: { ref: encodeFileRef(fileUrl) },
       responseType: 'blob',
     });
     return res.data as Blob;

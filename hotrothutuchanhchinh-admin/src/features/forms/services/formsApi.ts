@@ -69,11 +69,13 @@ export const wordTemplatesApi = {
     },
   ) => axiosInstance.put<ApiResponse<ImportedForm>>(`${API_ENDPOINTS.IMPORT_FORMS}/${id}`, data),
 
-  /** [ADMIN-PORTAL] Xem trước mẫu đã import */
-  previewTemplate: async (url: string): Promise<Blob> => {
-    const response = await axiosInstance.post(`${API_ENDPOINTS.IMPORT_FORMS}/preview`, { url }, {
-      responseType: 'blob',
-    });
+  /** [ADMIN-PORTAL] Xem trước mẫu đã import (gửi loaiDonId thay vì đường dẫn tệp để tránh WAF chặn) */
+  previewTemplate: async (loaiDonId: string): Promise<Blob> => {
+    const response = await axiosInstance.post(
+      `${API_ENDPOINTS.IMPORT_FORMS}/preview`,
+      { loaiDonId },
+      { responseType: 'blob' },
+    );
     return response.data as Blob;
   },
 };

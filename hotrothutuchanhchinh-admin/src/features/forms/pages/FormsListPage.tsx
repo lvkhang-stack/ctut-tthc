@@ -232,7 +232,7 @@ export function FormsListPage() {
     setIsPreviewGenerating(true);
 
     try {
-      const blob = await wordTemplatesApi.previewTemplate(record.templateFile);
+      const blob = await wordTemplatesApi.previewTemplate(record._id);
       await new Promise((resolve) => setTimeout(resolve, 100));
       const container = document.getElementById('preview-container');
       if (container) {

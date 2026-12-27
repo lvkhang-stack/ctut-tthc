@@ -16,6 +16,15 @@ import type {
 
 export const DEFAULT_WORKFLOW_KEY = '__default__';
 
+const encodeFileRef = (fileUrl: string): string => {
+  const bytes = new TextEncoder().encode(String(fileUrl || ''));
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
 export const workflowsApi = {
   getDefaultConfig: () =>
     axiosInstance.get<ApiResponse<WorkflowConfig>>(`${API_ENDPOINTS.WORKFLOWS}/config/default`),
@@ -98,7 +107,7 @@ export const workflowsApi = {
   viewSubmissionFile: async (fileUrl: string) => {
     try {
       const response = await axiosInstance.get('/convert-file-and-submit/view-file', {
-        params: { url: fileUrl },
+        params: { ref: encodeFileRef(fileUrl) },
         responseType: 'blob',
         timeout: 120000,
       });

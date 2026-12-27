@@ -690,7 +690,10 @@ export default function Detail({
 
     const buildSubmitFormData = ({ includeEvidence = false } = {}) => {
         const body = new FormData();
-        body.append('templateFile', loaiDon.templateFile);
+        // Gửi loaiDonId thay vì đường dẫn tuyệt đối templateFile (tránh lộ path server & tránh Apache ModSecurity WAF 403)
+        if (loaiDon?._id) {
+            body.append('loaiDonId', loaiDon._id);
+        }
         body.append('tenDon', loaiDon.tenDon);
         let payload = applyVayVonDerivedFields(formData, studentProfile, stemConfig);
         if (stemLoanKind) {
