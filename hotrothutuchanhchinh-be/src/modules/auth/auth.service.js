@@ -229,12 +229,13 @@ export const googleLogin = async ({ idToken, rememberMe = false }) => {
   }
 
   // Tự liên kết Google ngay ở bước đăng nhập đầu tiên nếu email trùng tài khoản hệ thống.
+  let dirty = false;
   if (!user.googleSub || !user.googleLinkedAt) {
     user.googleSub = googleIdentity.sub;
     user.googleEmail = googleIdentity.email;
     user.googlePicture = googleIdentity.picture;
     user.googleLinkedAt = new Date();
-    await user.save();
+    dirty = true;
     logGoogleLoginDebug('linked_now');
     linkedGoogleNow = true;
   } else if (user.googleSub !== googleIdentity.sub) {
@@ -242,9 +243,18 @@ export const googleLogin = async ({ idToken, rememberMe = false }) => {
     throw new UnauthorizedError('Tài khoản Google không khớp với tài khoản đã liên kết');
   }
 
+  // Đăng nhập bằng Google đã được Google xác thực chính chủ — không ép đổi mật khẩu hệ thống lần đầu.
+  // (Nếu sau này người dùng tự đăng nhập thủ công bằng mật khẩu mặc định Pmtthc@123, hàm login() vẫn yêu cầu đổi mật khẩu.)
+  if (user.mustChangePassword) {
+    user.mustChangePassword = false;
+    dirty = true;
+  }
+  if (dirty) {
+    await user.save();
+  }
+
   logGoogleLoginDebug('login_success', { linkedGoogleNow });
-  const flagged = await flagIssuedDefaultPassword(user);
-  return buildAuthResponse(flagged, rememberMe, { linkedGoogleNow });
+  return buildAuthResponse(user, rememberMe, { linkedGoogleNow });
 };
 
 const refreshTokenMatches = (stored, token) => {
