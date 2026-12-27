@@ -175,10 +175,10 @@ export const formatVndAmount = (amount) => {
 
 const formatOptionalSupportVnd = (value) => {
   const raw = String(value ?? '').trim();
-  if (!raw || raw === '/') return EMPTY_FIELD_VALUE;
+  if (!raw || raw === '/') return '0';
   const amount = parseVndAmount(raw);
   if (amount > 0) return formatVndAmount(amount);
-  return EMPTY_FIELD_VALUE;
+  return '0';
 };
 
 /** Xác định có bắt buộc tải lên minh chứng học tập hay không (SV năm nhất nộp Phụ lục 1). */
@@ -557,9 +557,10 @@ export const applyStemDerivedFields = (
       next.SO_THANG_DA_HOC = computeMonthsStudied(studentProfile, now) || EMPTY_FIELD_VALUE;
     }
     const rawBaoLuu = String(next.SO_THANG_BAO_LUU || '').trim();
+    const normBaoLuu = normText(rawBaoLuu);
     next.SO_THANG_BAO_LUU =
-      !rawBaoLuu || rawBaoLuu === '0' || rawBaoLuu === '/'
-        ? EMPTY_FIELD_VALUE
+      !rawBaoLuu || rawBaoLuu === '/' || normBaoLuu === '0' || normBaoLuu === 'khongco' || normBaoLuu === 'khong'
+        ? '0'
         : rawBaoLuu;
   }
 
