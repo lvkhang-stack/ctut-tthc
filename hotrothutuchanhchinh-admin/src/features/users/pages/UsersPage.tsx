@@ -18,6 +18,10 @@ import { usersApi } from '../services/usersApi';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
 
 const DEFAULT_PASSWORD = 'Pmtthc@123';
+const PRIMARY_ADMIN_EMAIL = 'admintthc@ctuet.edu.vn';
+
+const isPrimaryAdminAccount = (email?: string) =>
+  String(email || '').trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
 
 const getRoleTagColor = (role: Role) => {
   switch (role) {
@@ -128,6 +132,10 @@ export function UsersPage() {
   };
 
   const handleToggleStatus = async (user: UserListItem) => {
+    if (isPrimaryAdminAccount(user.email)) {
+      message.warning(`Không thể khóa tài khoản quản trị gốc (${PRIMARY_ADMIN_EMAIL}).`);
+      return;
+    }
     if (currentUserId && user._id === currentUserId) {
       message.warning('Không thể tự khóa tài khoản đang đăng nhập.');
       return;
@@ -148,6 +156,10 @@ export function UsersPage() {
   };
 
   const handleDeleteUser = (user: UserListItem) => {
+    if (isPrimaryAdminAccount(user.email)) {
+      message.warning(`Không thể xóa tài khoản quản trị gốc (${PRIMARY_ADMIN_EMAIL}).`);
+      return;
+    }
     if (currentUserId && user._id === currentUserId) {
       message.warning('Không thể tự xóa tài khoản đang đăng nhập.');
       return;

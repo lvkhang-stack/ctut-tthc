@@ -41,8 +41,13 @@ const isOfficeLevelRole = (role?: string) =>
   role === ROLES.TRUNG_TAM_ASSISTANT ||
   role === ROLES.OFFICE_STAFF;
 
+const PRIMARY_ADMIN_EMAIL = 'admintthc@ctuet.edu.vn';
+
 export function UserFormModal({ open, onCancel, onSave, editingUser, currentUserId, submitting }: UserFormModalProps) {
   const isEditingSelf = Boolean(editingUser && currentUserId && editingUser._id === currentUserId);
+  const isPrimaryAdmin =
+    String(editingUser?.email || '').trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
+  const isProtectedAccount = isEditingSelf || isPrimaryAdmin;
   const [form] = Form.useForm();
   const selectedRole = Form.useWatch('role', form);
   const khoaId = Form.useWatch('khoaId', form);
@@ -392,7 +397,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
             <Select
               placeholder="Chọn vai trò"
               className="h-10 rounded-lg"
-              disabled={editingUser?.role === ROLES.STUDENT || isEditingSelf}
+              disabled={editingUser?.role === ROLES.STUDENT || isProtectedAccount}
               options={roleSelectOptions}
             />
           </Form.Item>
@@ -441,7 +446,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
         >
           <Input
             placeholder="Nhập địa chỉ email"
-            disabled={isEditingSelf}
+            disabled={isProtectedAccount}
             className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
           />
         </Form.Item>
@@ -616,7 +621,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
           className="mb-0"
         >
           <Switch
-            disabled={isEditingSelf}
+            disabled={isProtectedAccount}
             checkedChildren="Hoạt động"
             unCheckedChildren="Bị khóa"
           />

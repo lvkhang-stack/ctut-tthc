@@ -24,6 +24,11 @@ interface UserTableProps {
   onDelete: (user: UserListItem) => void;
 }
 
+const PRIMARY_ADMIN_EMAIL = 'admintthc@ctuet.edu.vn';
+
+const isPrimaryAdminAccount = (email?: string) =>
+  String(email || '').trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
+
 const getRoleTagColor = (role: Role) => {
   switch (role) {
     case 'admin': return 'red';
@@ -136,7 +141,7 @@ export function UserTable({
                 label: 'Đặt lại mật khẩu',
                 onClick: () => onResetPassword(record),
               },
-              ...(record._id !== currentUserId
+              ...(record._id !== currentUserId && !isPrimaryAdminAccount(record.email)
                 ? [
                     {
                       key: 'status',

@@ -448,19 +448,55 @@ export const create = async (rawData) => {
   return linked;
 };
 
+const PRIMARY_ADMIN_EMAIL = (
+  process.env.BOOTSTRAP_ADMIN_EMAIL || 'admintthc@ctuet.edu.vn'
+)
+  .trim()
+  .toLowerCase();
+
+const isPrimaryAdminAccount = (user) =>
+  String(user?.email || '').trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
+
 /**
  * Bảo vệ an toàn tài khoản quản trị:
+ * - Tài khoản quản trị gốc (admintthc@ctuet.edu.vn) KHÔNG bao giờ bị xóa, khóa, đổi email hoặc hạ vai trò.
  * - Không cho tự khóa, tự xóa hoặc tự hạ vai trò quản trị viên của chính tài khoản đang đăng nhập.
  * - Luôn giữ lại ít nhất 1 tài khoản quản trị viên đang hoạt động trong hệ thống.
- * -> Khi có >= 2 tài khoản quản trị viên (ví dụ tạo nhầm), Admin vẫn sửa/đổi vai trò/khóa/xóa được ngay trên web.
+ * -> Khi có >= 2 tài khoản quản trị viên (ví dụ tạo nhầm), Admin vẫn sửa/đổi vai trò/khóa/xóa tài khoản phụ ngay trên web.
  */
 const assertAdminAccountSafeguard = async (
   existing,
-  { actorUserId = null, nextRole = null, nextIsActive = undefined, isDeleting = false } = {},
+  { actorUserId = null, nextEmail = undefined, nextRole = null, nextIsActive = undefined, isDeleting = false } = {},
 ) => {
   const isSelf = Boolean(actorUserId && String(actorUserId) === String(existing._id));
   const demotingAdmin = existing.role === ROLES.ADMIN && nextRole && nextRole !== ROLES.ADMIN;
   const deactivatingAdmin = existing.role === ROLES.ADMIN && nextIsActive === false;
+  const changingPrimaryEmail =
+    nextEmail !== undefined &&
+    String(nextEmail || '').trim().toLowerCase() !== String(existing.email || '').trim().toLowerCase();
+
+  if (isPrimaryAdminAccount(existing)) {
+    if (isDeleting) {
+      throw new ForbiddenError(
+        `Không thể xóa tài khoản quản trị gốc của hệ thống (${PRIMARY_ADMIN_EMAIL})`,
+      );
+    }
+    if (nextIsActive === false) {
+      throw new ForbiddenError(
+        `Không thể khóa tài khoản quản trị gốc của hệ thống (${PRIMARY_ADMIN_EMAIL})`,
+      );
+    }
+    if (demotingAdmin) {
+      throw new ForbiddenError(
+        `Không thể thay đổi vai trò tài khoản quản trị gốc (${PRIMARY_ADMIN_EMAIL})`,
+      );
+    }
+    if (changingPrimaryEmail) {
+      throw new ForbiddenError(
+        `Không thể thay đổi địa chỉ email của tài khoản quản trị gốc (${PRIMARY_ADMIN_EMAIL})`,
+      );
+    }
+  }
 
   if (isSelf) {
     if (isDeleting) {
@@ -491,6 +527,7 @@ export const update = async (id, rawData, actorUserId = null) => {
 
   await assertAdminAccountSafeguard(existing, {
     actorUserId,
+    nextEmail: data.email,
     nextRole: data.role,
     nextIsActive: data.isActive,
   });
