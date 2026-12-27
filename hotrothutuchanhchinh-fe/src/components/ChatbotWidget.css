@@ -1,6 +1,6 @@
 .chatbot-fab {
     position: fixed;
-    z-index: 1200;
+    z-index: 990;
     width: 56px;
     height: 56px;
     border: none;
@@ -37,7 +37,7 @@
 
 .chatbot-panel {
     position: fixed;
-    z-index: 1200;
+    z-index: 1040;
     width: min(400px, calc(100vw - 24px));
     height: min(560px, calc(100vh - 96px));
     height: min(560px, calc(100dvh - 96px));
@@ -265,10 +265,10 @@
     .chatbot-panel {
         width: calc(100vw - 16px) !important;
         left: 8px !important;
-        top: 76px !important;
+        top: 82px !important;
         bottom: max(10px, env(safe-area-inset-bottom)) !important;
         height: auto !important;
-        max-height: calc(100dvh - 86px) !important;
+        max-height: calc(100dvh - 92px) !important;
         border-radius: 14px;
     }
 

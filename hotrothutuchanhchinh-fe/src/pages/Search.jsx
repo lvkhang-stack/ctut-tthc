@@ -278,8 +278,8 @@ export default function Search({ setCurrentPage, setSelectedSubmissionId, showAl
                 </div>
 
                 <section className="filter-board-card" id="frame_184_635">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                        <h3 className="filter-board-title" id="title_184_639" style={{ margin: 0 }}>
+                    <div className="filter-board-header">
+                        <h3 className="filter-board-title" id="title_184_639">
                             BỘ LỌC TRA CỨU
                         </h3>
                         <span style={{ fontSize: '0.85rem', color: '#64748b' }}>

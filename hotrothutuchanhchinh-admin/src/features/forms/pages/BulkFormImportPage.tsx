@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Select, Space, Tag, Typography, message } from 'antd';
 import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 import { ImportExcelButton } from '@/features/organization/components/ImportExcelButton';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
 import { wordTemplatesApi } from '../services/formsApi';
@@ -163,7 +164,7 @@ export function BulkFormImportPage() {
 
       <Card
         title={
-          <Space>
+          <Space wrap>
             <FileExcelOutlined />
             <span>Các cột Excel cần có</span>
             {selectedForm ? <Tag color="blue">{selectedForm.tenDon}</Tag> : null}
@@ -174,8 +175,10 @@ export function BulkFormImportPage() {
         {!selectedId ? (
           <Typography.Text type="secondary">Chọn biểu mẫu để xem danh sách cột.</Typography.Text>
         ) : (
-          <Table
+          <ResponsiveTable
             size="small"
+            topScrollbar={false}
+            scroll={{ x: 480 }}
             rowKey={(r) => r.placeHolder}
             pagination={false}
             dataSource={importableFields}

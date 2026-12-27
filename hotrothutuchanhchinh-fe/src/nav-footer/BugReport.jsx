@@ -143,9 +143,9 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
                                     />
                                 </div>
 
-                                <div style={{ padding: '12px 14px', borderRadius: 8, background: '#f8fafc', border: '1px solid var(--color-border)', fontSize: '0.88rem', color: '#475569' }}>
+                                <div style={{ padding: '12px 14px', borderRadius: 8, background: '#f8fafc', border: '1px solid var(--color-border)', fontSize: '0.88rem', color: '#475569', overflowWrap: 'anywhere' }}>
                                     <strong>Kênh tiếp nhận trực tiếp:</strong> Email{' '}
-                                    <a href={`mailto:${branding.email}`} style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{branding.email}</a>
+                                    <a href={`mailto:${branding.email}`} style={{ color: 'var(--color-primary)', fontWeight: 600, overflowWrap: 'anywhere' }}>{branding.email}</a>
                                     {branding.phone ? ` · Điện thoại: ${branding.phone}` : ''}
                                 </div>
                             </div>
@@ -161,8 +161,7 @@ export default function BugReport({ studentUser, setCurrentPage, showAlert }) {
                             </button>
                             <button 
                                 type="submit" 
-                                className="btn btn-primary"
-                                style={{ background: '#dc2626', borderColor: '#dc2626' }}
+                                className="btn btn-danger"
                             >
                                 <i className="fa-solid fa-envelope"></i> Mở email gửi báo lỗi
                             </button>

@@ -110,7 +110,7 @@ export function AssignAdvisorModal({
       onOk={handleOk}
       confirmLoading={submitting || loadingDuty}
       destroyOnClose
-      okButtonProps={{ className: 'bg-blue-600 font-bold' }}
+      okButtonProps={{ className: 'font-semibold' }}
       width={520}
     >
       {user && (

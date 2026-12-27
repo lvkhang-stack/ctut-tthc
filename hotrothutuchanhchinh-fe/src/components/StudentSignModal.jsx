@@ -304,7 +304,7 @@ export default function StudentSignModal({
                                             e.target.value = '';
                                         }}
                                     />
-                                    <i className="fa-solid fa-upload" style={{ marginRight: 6 }} />
+                                    <i className="fa-solid fa-upload" />
                                     {uploadingSignature
                                         ? 'Đang tải...'
                                         : signatureUrl
@@ -406,7 +406,7 @@ export default function StudentSignModal({
                                                     event.target.value = '';
                                                 }}
                                             />
-                                            <i className="fa-solid fa-upload" style={{ marginRight: 6 }} />
+                                            <i className="fa-solid fa-upload" />
                                             {parentPreviewUrl ? 'Đổi ảnh chữ ký' : 'Chọn ảnh chữ ký'}
                                         </label>
                                     </div>

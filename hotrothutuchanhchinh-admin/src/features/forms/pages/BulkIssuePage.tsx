@@ -31,6 +31,7 @@ import {
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { useTheme } from '@/app/providers/ThemeProvider';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
 import { useAppSelector } from '@/store/hooks';
 import { isAssistant } from '@/shared/constants/roleGroups';
@@ -56,6 +57,7 @@ const EXISTING_STATUS_LABELS: Record<string, { label: string; color: string }> =
 };
 
 export function BulkIssuePage() {
+  const { isDark } = useTheme();
   const navigate = useNavigate();
   const currentUser = useAppSelector((s) => s.auth.user);
   const currentUserIsAssistant = isAssistant(currentUser?.role);
@@ -777,7 +779,7 @@ export function BulkIssuePage() {
             <Statistic
               title="Sẵn sàng cấp"
               value={preview?.eligibleCount ?? 0}
-              valueStyle={{ color: '#16a34a' }}
+              valueStyle={{ color: isDark ? '#4ade80' : '#16a34a' }}
             />
           </Card>
         </Col>
@@ -787,7 +789,7 @@ export function BulkIssuePage() {
               title="Đã chọn để cấp"
               value={selectedRowKeys.length}
               suffix={`/ ${maxBatchSize}`}
-              valueStyle={{ color: '#2563eb' }}
+              valueStyle={{ color: isDark ? '#60a5fa' : '#2563eb' }}
             />
           </Card>
         </Col>
@@ -796,15 +798,16 @@ export function BulkIssuePage() {
             <Statistic
               title="Đã cấp / Không đủ ĐK"
               value={(preview?.skippedExistingCount ?? 0) + (preview?.skippedIneligibleCount ?? 0)}
-              valueStyle={{ color: '#d97706' }}
+              valueStyle={{ color: isDark ? '#fbbf24' : '#d97706' }}
             />
           </Card>
         </Col>
       </Row>
 
       <Card
+        className="org-card-stack-header"
         title={
-          <Space>
+          <Space wrap>
             <TeamOutlined />
             <span>2. Danh sách sinh viên dự kiến cấp ({preview?.loadedCount ?? 0})</span>
           </Space>

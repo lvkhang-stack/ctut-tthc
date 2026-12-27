@@ -965,7 +965,7 @@ export function LopSinhVienPage() {
                                 : {
                                     key: 'activate',
                                     icon: <CheckCircleOutlined className="text-emerald-500" />,
-                                    label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                                    label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                                     onClick: () => {
                                       Modal.confirm({
                                         title: 'Kích hoạt lại lớp?',
@@ -1117,13 +1117,14 @@ export function LopSinhVienPage() {
                       {
                         title: 'Lớp',
                         width: 240,
+                        ellipsis: false,
                         render: (_, r) => {
                           const code = getLopCode(r);
                           const name = getLopDisplayName(r);
                           return (
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {code ? <Tag className="font-mono text-[11px] m-0">{code}</Tag> : null}
-                              <span className="text-xs">{name}</span>
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              {code ? <Tag className="font-mono text-[11px] m-0 shrink-0">{code}</Tag> : null}
+                              <span className="text-xs break-words min-w-0">{name}</span>
                             </div>
                           );
                         },
@@ -1216,7 +1217,7 @@ export function LopSinhVienPage() {
                                   : {
                                       key: 'activate',
                                       icon: <CheckCircleOutlined className="text-emerald-500" />,
-                                      label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                                      label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                                       onClick: () =>
                                         Modal.confirm({
                                           title: 'Kích hoạt lại sinh viên?',
@@ -1351,6 +1352,8 @@ export function LopSinhVienPage() {
           ) : null,
         ]}
         width={920}
+        centered
+        styles={{ body: { maxHeight: 'calc(100dvh - 210px)', overflowY: 'auto' } }}
         destroyOnClose
       >
         {svDetailModal.sv && (() => {
@@ -1544,6 +1547,8 @@ export function LopSinhVienPage() {
         okText="Lưu"
         keyboard={false}
         width={920}
+        centered
+        styles={{ body: { maxHeight: 'calc(100dvh - 210px)', overflowY: 'auto' } }}
         destroyOnClose
       >
         <Form

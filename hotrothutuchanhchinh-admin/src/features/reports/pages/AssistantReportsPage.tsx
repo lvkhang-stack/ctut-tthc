@@ -161,7 +161,7 @@ export function AssistantReportsPage() {
       width: 90,
       align: 'right' as const,
       render: (v: number) => (
-        <span className="text-emerald-600 font-semibold">{v.toLocaleString('vi-VN')}</span>
+        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{v.toLocaleString('vi-VN')}</span>
       ),
     },
     {
@@ -171,7 +171,7 @@ export function AssistantReportsPage() {
       width: 90,
       align: 'right' as const,
       render: (v: number) => (
-        <span className="text-rose-600 font-semibold">{v.toLocaleString('vi-VN')}</span>
+        <span className="text-rose-600 dark:text-rose-400 font-semibold">{v.toLocaleString('vi-VN')}</span>
       ),
     },
     {
@@ -236,35 +236,35 @@ export function AssistantReportsPage() {
     {
       title: 'Tổng trong phạm vi',
       value: summary?.total ?? 0,
-      icon: <FileTextOutlined className="text-blue-600" />,
+      icon: <FileTextOutlined className="text-blue-600 dark:text-blue-400" />,
       colorClass: 'bg-blue-50 dark:bg-blue-950/40',
       label: 'đơn thuộc đơn vị theo dõi',
     },
     {
       title: 'Chờ lãnh đạo ký',
       value: summary?.waitingLeader ?? 0,
-      icon: <ClockCircleOutlined className="text-amber-600" />,
+      icon: <ClockCircleOutlined className="text-amber-600 dark:text-amber-400" />,
       colorClass: 'bg-amber-50 dark:bg-amber-950/40',
       label: 'cần nhắc duyệt',
     },
     {
       title: 'Quá hạn',
       value: summary?.overdue ?? 0,
-      icon: <WarningOutlined className="text-rose-500" />,
+      icon: <WarningOutlined className="text-rose-500 dark:text-rose-400" />,
       colorClass: 'bg-rose-50 dark:bg-rose-950/40',
       label: `tỷ lệ ${summary?.overdueRate ?? 0}%`,
     },
     {
       title: 'Sắp quá hạn',
       value: summary?.dueSoon ?? 0,
-      icon: <ClockCircleOutlined className="text-orange-500" />,
+      icon: <ClockCircleOutlined className="text-orange-500 dark:text-orange-400" />,
       colorClass: 'bg-orange-50 dark:bg-orange-950/40',
       label: 'còn ≤ 2 ngày',
     },
     {
       title: 'Đã hoàn tất',
       value: summary?.completed ?? 0,
-      icon: <CheckCircleOutlined className="text-emerald-500" />,
+      icon: <CheckCircleOutlined className="text-emerald-500 dark:text-emerald-400" />,
       colorClass: 'bg-emerald-50 dark:bg-emerald-950/40',
       label: `tỷ lệ ${summary?.completionRate ?? 0}%`,
     },
@@ -272,34 +272,34 @@ export function AssistantReportsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-        <PageHeader
-          title="Thống kê đơn vị"
-          subtitle={`${data?.scopeLabel ? `Phạm vi: ${data.scopeLabel}. ` : ''}Theo dõi hiệu suất xử lý đơn thuộc khoa/phòng/trung tâm phụ trách.`}
-        />
-        <Space wrap className="w-full lg:w-auto shrink-0">
-          <RangePicker
-            value={range}
-            onChange={(values) => setRange(values)}
-            format="DD/MM/YYYY"
-            allowClear
-            placeholder={['Từ ngày', 'Đến ngày']}
-            className="w-full sm:w-auto"
-          />
-          <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
-            Làm mới
-          </Button>
-          <Button
-            type="primary"
-            icon={<DownloadOutlined />}
-            loading={exporting}
-            onClick={() => void handleExport()}
-          >
-            Xuất CSV
-          </Button>
-          <Button onClick={() => navigate('/workflows/assistant-monitor')}>Theo dõi đơn</Button>
-        </Space>
-      </div>
+      <PageHeader
+        title="Thống kê đơn vị"
+        subtitle={`${data?.scopeLabel ? `Phạm vi: ${data.scopeLabel}. ` : ''}Theo dõi hiệu suất xử lý đơn thuộc khoa/phòng/trung tâm phụ trách.`}
+        extra={
+          <Space wrap className="w-full lg:w-auto">
+            <RangePicker
+              value={range}
+              onChange={(values) => setRange(values)}
+              format="DD/MM/YYYY"
+              allowClear
+              placeholder={['Từ ngày', 'Đến ngày']}
+              className="w-full sm:w-auto"
+            />
+            <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
+              Làm mới
+            </Button>
+            <Button
+              type="primary"
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={() => void handleExport()}
+            >
+              Xuất CSV
+            </Button>
+            <Button onClick={() => navigate('/workflows/assistant-monitor')}>Theo dõi đơn</Button>
+          </Space>
+        }
+      />
 
       {error && (
         <Alert

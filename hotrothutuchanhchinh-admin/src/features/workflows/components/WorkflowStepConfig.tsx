@@ -484,9 +484,9 @@ export function WorkflowStepConfig() {
     <Card
       title="Cấu hình quy trình theo biểu mẫu"
       loading={loading}
-      className="border border-[var(--app-border)] shadow-none rounded-xl"
+      className="org-card-stack-header border border-[var(--app-border)] shadow-none rounded-xl"
       extra={
-        <Space>
+        <Space wrap>
           <Button
             icon={<PlusOutlined />}
             onClick={addStep}

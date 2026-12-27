@@ -113,7 +113,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6" data-dashboard="live-stats-v2">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[var(--app-accent)] p-4 sm:p-5 rounded-xl text-white">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#155eef] dark:bg-[#1e3a8a] p-4 sm:p-5 rounded-xl text-white">
         <div className="space-y-1">
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white m-0">
             Xin chào, {user?.fullName || 'Quản trị viên'}
@@ -136,7 +136,7 @@ export function DashboardPage() {
             <Button
               type="default"
               icon={<FileProtectOutlined />}
-              className="w-full sm:w-auto font-semibold text-xs h-9 border-0 bg-white text-[var(--app-accent)] hover:!text-[var(--app-accent-hover)]"
+              className="w-full sm:w-auto font-semibold text-xs h-9 !border-0 !bg-white !text-[#155eef] hover:!bg-blue-50 dark:!bg-white/15 dark:!text-white dark:hover:!bg-white/25"
               onClick={() => navigate('/workflows/assistant-monitor')}
             >
               Theo dõi đơn đơn vị
@@ -145,7 +145,7 @@ export function DashboardPage() {
             <Button
               type="default"
               icon={<AreaChartOutlined />}
-              className="w-full sm:w-auto font-semibold text-xs h-9 border-0 bg-white text-[var(--app-accent)] hover:!text-[var(--app-accent-hover)]"
+              className="w-full sm:w-auto font-semibold text-xs h-9 !border-0 !bg-white !text-[#155eef] hover:!bg-blue-50 dark:!bg-white/15 dark:!text-white dark:hover:!bg-white/25"
               onClick={() => navigate('/reports')}
             >
               Báo cáo &amp; Thống kê
@@ -154,7 +154,7 @@ export function DashboardPage() {
             <Button
               type="default"
               icon={<FileProtectOutlined />}
-              className="w-full sm:w-auto font-semibold text-xs h-9 border-0 bg-white text-[var(--app-accent)] hover:!text-[var(--app-accent-hover)]"
+              className="w-full sm:w-auto font-semibold text-xs h-9 !border-0 !bg-white !text-[#155eef] hover:!bg-blue-50 dark:!bg-white/15 dark:!text-white dark:hover:!bg-white/25"
               onClick={() => navigate('/workflows/pending')}
             >
               Hồ sơ chờ duyệt
@@ -189,21 +189,21 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card
           title={
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 py-1">
-              <span className="text-sm font-semibold text-[var(--app-text)] tracking-tight">
-                Thống kê yêu cầu hàng tháng
+            <span className="text-sm font-semibold text-[var(--app-text)] tracking-tight">
+              Thống kê yêu cầu hàng tháng
+            </span>
+          }
+          extra={
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[var(--app-text-muted)]">
+              <span className="flex items-center">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 mr-1.5"></span>Tổng nhận
               </span>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[var(--app-text-muted)]">
-                <span className="flex items-center">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 mr-1.5"></span>Tổng nhận
-                </span>
-                <span className="flex items-center">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 mr-1.5"></span>Đã duyệt
-                </span>
-              </div>
+              <span className="flex items-center">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 mr-1.5"></span>Đã duyệt
+              </span>
             </div>
           }
-          className="lg:col-span-8 border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] transition-colors duration-300"
+          className="org-card-stack-header lg:col-span-8 border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] transition-colors duration-300"
         >
           {loading && !stats ? (
             <div className="py-16 flex justify-center">
@@ -320,7 +320,7 @@ export function DashboardPage() {
                         <text
                           x={padding + gap * index + gap / 2}
                           y={chartHeight - padding + 18}
-                          fill="#64748b"
+                          className="fill-[var(--app-text-muted)]"
                           fontSize="10"
                           fontWeight="bold"
                           textAnchor="middle"
@@ -496,14 +496,14 @@ export function DashboardPage() {
                       {stats && stats.pendingApprovals > 0 ? (
                         <>
                           Đang có{' '}
-                          <strong className="text-amber-600">
+                          <strong className="text-amber-600 dark:text-amber-400">
                             {stats.pendingApprovals.toLocaleString('vi-VN')}{' '}
                             {staffMode ? 'hồ sơ chờ ký / duyệt' : 'hồ sơ chờ xử lý trên toàn hệ thống'}
                           </strong>
                           .
                         </>
                       ) : (
-                        <strong className="text-emerald-600">
+                        <strong className="text-emerald-600 dark:text-emerald-400">
                           Hiện không có hồ sơ nào đang chờ xử lý.
                         </strong>
                       )}
@@ -579,18 +579,18 @@ export function DashboardPage() {
               {user?.role === ROLES.PHONG_ASSISTANT && (
                 <li>
                   Chờ kiểm tra:{' '}
-                  <strong className="text-blue-600">
+                  <strong className="text-blue-600 dark:text-blue-400">
                     {(stats?.myPendingCount ?? 0).toLocaleString('vi-VN')}
                   </strong>
                 </li>
               )}
               <li>
                 Quá hạn:{' '}
-                <strong className="text-rose-600">{(stats?.overdueCount ?? 0).toLocaleString('vi-VN')}</strong>
+                <strong className="text-rose-600 dark:text-rose-400">{(stats?.overdueCount ?? 0).toLocaleString('vi-VN')}</strong>
               </li>
               <li>
                 Sắp quá hạn:{' '}
-                <strong className="text-amber-600">{(stats?.dueSoonCount ?? 0).toLocaleString('vi-VN')}</strong>
+                <strong className="text-amber-600 dark:text-amber-400">{(stats?.dueSoonCount ?? 0).toLocaleString('vi-VN')}</strong>
               </li>
               <li>
                 Chờ lãnh đạo ký:{' '}
@@ -616,44 +616,44 @@ export function DashboardPage() {
 
         <Card
           title={
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 py-1">
-              <span className="text-sm font-semibold text-[var(--app-text)] tracking-tight">
-                {assistantMode ? 'Cần nhắc lãnh đạo (ưu tiên)' : 'Hồ sơ ký số & phê duyệt gần đây'}
-              </span>
-              {!assistantMode ? (
-                canViewReports ? (
-                  <Button
-                    type="link"
-                    size="small"
-                    icon={<AreaChartOutlined />}
-                    className="text-xs font-semibold"
-                    onClick={() => navigate('/reports')}
-                  >
-                    Xem báo cáo
-                  </Button>
-                ) : (
-                  <Button
-                    type="link"
-                    size="small"
-                    className="text-xs font-semibold"
-                    onClick={() => navigate('/workflows/pending')}
-                  >
-                    Xem hồ sơ chờ duyệt
-                  </Button>
-                )
+            <span className="text-sm font-semibold text-[var(--app-text)] tracking-tight">
+              {assistantMode ? 'Cần nhắc lãnh đạo (ưu tiên)' : 'Hồ sơ ký số & phê duyệt gần đây'}
+            </span>
+          }
+          extra={
+            !assistantMode ? (
+              canViewReports ? (
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<AreaChartOutlined />}
+                  className="text-xs font-semibold px-0"
+                  onClick={() => navigate('/reports')}
+                >
+                  Xem báo cáo
+                </Button>
               ) : (
+                <Button
+                  type="link"
+                  size="small"
+                  className="text-xs font-semibold px-0"
+                  onClick={() => navigate('/workflows/pending')}
+                >
+                  Xem hồ sơ chờ duyệt
+                </Button>
+              )
+            ) : (
               <Button
                 type="link"
                 size="small"
-                className="text-xs font-semibold"
+                className="text-xs font-semibold px-0"
                 onClick={() => navigate('/workflows/assistant-monitor')}
               >
                 Xem tất cả
               </Button>
-              )}
-            </div>
+            )
           }
-          className="lg:col-span-5 border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] transition-colors duration-300"
+          className="org-card-stack-header lg:col-span-5 border border-[var(--app-border)] shadow-none rounded-xl bg-[var(--app-surface)] transition-colors duration-300"
         >
           <List
             locale={{

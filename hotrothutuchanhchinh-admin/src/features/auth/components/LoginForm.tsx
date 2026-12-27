@@ -9,6 +9,7 @@ import {
   EyeInvisibleOutlined,
 } from '@ant-design/icons';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useTheme } from '@/app/providers/ThemeProvider';
 import { login, loginWithGoogle } from '../store/authSlice';
 import { standardEmailRule } from '@/shared/utils/ctutEmail';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
@@ -24,6 +25,7 @@ import {
 const CTUT_LOGO_SRC = `${import.meta.env.BASE_URL}assets/images/logo-truong-removebg-preview.png`;
 
 export function LoginForm() {
+  const { isDark } = useTheme();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -276,7 +278,7 @@ export function LoginForm() {
                 onSuccess={handleGoogleLogin}
                 onError={() => setErrorMessage('Đăng nhập Google thất bại. Vui lòng thử lại.')}
                 type="standard"
-                theme="outline"
+                theme={isDark ? 'filled_black' : 'outline'}
                 size="medium"
                 shape="pill"
                 text="signin_with"

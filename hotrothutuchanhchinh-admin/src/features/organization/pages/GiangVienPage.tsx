@@ -395,20 +395,20 @@ export function GiangVienPage() {
     <div className="space-y-6">
       <PageHeader title="Quản lý Giảng viên" subtitle="Danh sách giảng viên và gán lớp cố vấn" />
       <Card className="border border-[var(--app-border)] shadow-none rounded-xl">
-        <Space wrap className="mb-4">
-          <Select placeholder="Lọc khoa" style={{ width: 200 }} allowClear value={khoaId} onChange={handleKhoaChange}
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <Select placeholder="Lọc khoa" className="w-full sm:w-[200px]" allowClear value={khoaId} onChange={handleKhoaChange}
             options={khoas.map((k) => ({ value: k._id, label: k.name }))} />
           <Select
             key={khoaId ?? 'no-khoa'}
             placeholder="Lọc bộ môn"
-            style={{ width: 200 }}
+            className="w-full sm:w-[200px]"
             allowClear
             value={boMonId}
             onChange={setBoMonId}
             disabled={!khoaId}
             options={boMons.map((b) => ({ value: b._id, label: b.name }))}
           />
-          <Input prefix={<SearchOutlined />} placeholder="Tìm GV..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 200 }} />
+          <Input prefix={<SearchOutlined />} placeholder="Tìm GV..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full sm:w-[200px]" />
           <DownloadExcelTemplateButton
             kind="giang-vien"
             khoaName={khoas.find((k) => k._id === khoaId)?.name}
@@ -421,7 +421,7 @@ export function GiangVienPage() {
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreateGvModal}>
             Thêm giảng viên
           </Button>
-        </Space>
+        </div>
         <p className="text-xs text-[var(--app-text-muted)] mb-3">
           Import Excel: cần cột <strong>Mã GV</strong> + <strong>Họ tên</strong> + <strong>Email</strong>.
           Cột <strong>Lớp cố vấn</strong> tùy chọn — điền <strong>mã lớp</strong> (vd HTTT20) hoặc đúng tên lớp;
@@ -479,7 +479,7 @@ export function GiangVienPage() {
                         : {
                             key: 'activate',
                             icon: <CheckCircleOutlined className="text-emerald-500" />,
-                            label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                            label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                             onClick: () => toggleGiangVienActive(r),
                           },
                     ],

@@ -183,33 +183,33 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-        <PageHeader
-          title="Báo cáo & Thống kê"
-          subtitle="Phân tích hồ sơ, tỷ lệ xử lý và hiệu suất theo thời gian"
-        />
-        <Space wrap className="shrink-0">
-          <RangePicker
-            value={range}
-            onChange={(values) => setRange(values)}
-            format="DD/MM/YYYY"
-            allowClear
-            className="w-full sm:w-auto"
-            placeholder={['Từ ngày', 'Đến ngày']}
-          />
-          <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
-            Làm mới
-          </Button>
-          <Button
-            type="primary"
-            icon={<DownloadOutlined />}
-            loading={exporting}
-            onClick={() => void handleExport()}
-          >
-            Xuất CSV
-          </Button>
-        </Space>
-      </div>
+      <PageHeader
+        title="Báo cáo & Thống kê"
+        subtitle="Phân tích hồ sơ, tỷ lệ xử lý và hiệu suất theo thời gian"
+        extra={
+          <Space wrap className="w-full lg:w-auto">
+            <RangePicker
+              value={range}
+              onChange={(values) => setRange(values)}
+              format="DD/MM/YYYY"
+              allowClear
+              className="w-full sm:w-auto"
+              placeholder={['Từ ngày', 'Đến ngày']}
+            />
+            <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
+              Làm mới
+            </Button>
+            <Button
+              type="primary"
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={() => void handleExport()}
+            >
+              Xuất CSV
+            </Button>
+          </Space>
+        }
+      />
 
       {error && (
         <Alert
@@ -228,7 +228,7 @@ export function ReportsPage() {
       <Spin spinning={loading}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} lg={6}>
-            <Card className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <Card className="h-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold tracking-tight text-[var(--app-text-muted)]">
@@ -239,19 +239,19 @@ export function ReportsPage() {
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
-                  <FileTextOutlined className="text-blue-600" />
+                  <FileTextOutlined className="text-blue-600 dark:text-blue-400" />
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <Card className="h-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold tracking-tight text-[var(--app-text-muted)]">
                     Đang chờ / xử lý
                   </div>
-                  <div className="text-3xl font-semibold text-amber-600 tracking-tight mt-1">
+                  <div className="text-3xl font-semibold text-amber-600 dark:text-amber-400 tracking-tight mt-1">
                     {(summary?.waiting ?? 0).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[11px] text-[var(--app-text-muted)] mt-1">
@@ -260,19 +260,19 @@ export function ReportsPage() {
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center">
-                  <ClockCircleOutlined className="text-amber-600" />
+                  <ClockCircleOutlined className="text-amber-600 dark:text-amber-400" />
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <Card className="h-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold tracking-tight text-[var(--app-text-muted)]">
                     Hoàn thành
                   </div>
-                  <div className="text-3xl font-semibold text-emerald-600 tracking-tight mt-1">
+                  <div className="text-3xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight mt-1">
                     {(summary?.completed ?? 0).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[11px] text-[var(--app-text-muted)] mt-1">
@@ -280,19 +280,19 @@ export function ReportsPage() {
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center">
-                  <CheckCircleOutlined className="text-emerald-500" />
+                  <CheckCircleOutlined className="text-emerald-500 dark:text-emerald-400" />
                 </div>
               </div>
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={6}>
-            <Card className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <Card className="h-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold tracking-tight text-[var(--app-text-muted)]">
                     Từ chối / TB xử lý
                   </div>
-                  <div className="text-3xl font-semibold text-rose-600 tracking-tight mt-1">
+                  <div className="text-3xl font-semibold text-rose-600 dark:text-rose-400 tracking-tight mt-1">
                     {(summary?.rejected ?? 0).toLocaleString('vi-VN')}
                   </div>
                   <div className="text-[11px] text-[var(--app-text-muted)] mt-1 flex items-center gap-1">
@@ -304,7 +304,7 @@ export function ReportsPage() {
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center">
-                  <CloseCircleOutlined className="text-rose-500" />
+                  <CloseCircleOutlined className="text-rose-500 dark:text-rose-400" />
                 </div>
               </div>
             </Card>

@@ -155,7 +155,7 @@ function OverviewPanel() {
           description={
             <ul className="m-0 pl-4 space-y-1 text-xs">
               {data.readiness.errors.map((item) => (
-                <li key={item} className="text-rose-600 font-medium">
+                <li key={item} className="text-rose-600 dark:text-rose-400 font-medium">
                   {item}
                 </li>
               ))}
@@ -371,10 +371,10 @@ function StemLoanConfigCard() {
 
   return (
     <Card
-      className="border border-[var(--app-border)] rounded-xl shadow-none bg-[var(--app-surface)] mb-6"
+      className="org-card-stack-header border border-[var(--app-border)] rounded-xl shadow-none bg-[var(--app-surface)] mb-6"
       title={
-        <Space>
-          <DollarOutlined className="text-emerald-600" />
+        <Space wrap>
+          <DollarOutlined className="text-emerald-600 dark:text-emerald-400" />
           <span>Cấu hình mức học phí Vay vốn STEM hằng năm (QĐ 29/2025/QĐ-TTg)</span>
         </Space>
       }
@@ -499,10 +499,10 @@ function SupportContactConfigCard() {
 
   return (
     <Card
-      className="border border-[var(--app-border)] rounded-xl shadow-none bg-[var(--app-surface)] mb-6"
+      className="org-card-stack-header border border-[var(--app-border)] rounded-xl shadow-none bg-[var(--app-surface)] mb-6"
       title={
-        <Space>
-          <CustomerServiceOutlined className="text-blue-600" />
+        <Space wrap>
+          <CustomerServiceOutlined className="text-blue-600 dark:text-blue-400" />
           <span>Thông tin đơn vị & Liên hệ hỗ trợ (đồng bộ cả 2 cổng)</span>
         </Space>
       }

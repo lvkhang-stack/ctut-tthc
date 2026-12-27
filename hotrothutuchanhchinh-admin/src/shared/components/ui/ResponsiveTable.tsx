@@ -1,6 +1,6 @@
 import { Table, type TableProps, type TableColumnType } from 'antd';
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type ResponsiveTableProps<T extends object> = Omit<TableProps<T>, 'scroll'> & {
   /** Thanh cuộn ngang phía trên danh sách (mặc định bật). */
@@ -55,11 +55,11 @@ export function ResponsiveTable<T extends object>({
   const topRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
-  const [scrollWidth, setScrollWidth] = useState(0);
+  const [scrollMetrics, setScrollMetrics] = useState({ scrollWidth: 0, clientWidth: 0 });
 
   const { scroll, size, className, pagination, columns, tableLayout, ...rest } = props;
 
-  const mergedColumns = normalizeColumns(columns, isNarrow);
+  const mergedColumns = useMemo(() => normalizeColumns(columns, isNarrow), [columns, isNarrow]);
 
   const mergedScroll =
     scroll === false
@@ -91,7 +91,11 @@ export function ResponsiveTable<T extends object>({
   const measure = useCallback(() => {
     const scroller = getTableScroller();
     if (!scroller) return;
-    setScrollWidth(scroller.scrollWidth);
+    setScrollMetrics((prev) =>
+      prev.scrollWidth === scroller.scrollWidth && prev.clientWidth === scroller.clientWidth
+        ? prev
+        : { scrollWidth: scroller.scrollWidth, clientWidth: scroller.clientWidth },
+    );
   }, [getTableScroller]);
 
   useEffect(() => {
@@ -139,9 +143,11 @@ export function ResponsiveTable<T extends object>({
     return loading;
   };
 
+  const hasHorizontalOverflow = scrollMetrics.scrollWidth > scrollMetrics.clientWidth + 1;
+
   return (
     <div className="w-full min-w-0 max-w-full" ref={bottomRef}>
-      {topScrollbar && (
+      {topScrollbar && hasHorizontalOverflow && (
         <div
           ref={topRef}
           onScroll={onTopScroll}
@@ -149,7 +155,7 @@ export function ResponsiveTable<T extends object>({
           style={{ height: 14 }}
           aria-label="Thanh cuộn ngang danh sách"
         >
-          <div style={{ width: Math.max(scrollWidth, 1), height: 1 }} />
+          <div style={{ width: Math.max(scrollMetrics.scrollWidth, 1), height: 1 }} />
         </div>
       )}
       <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">

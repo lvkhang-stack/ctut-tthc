@@ -12,6 +12,7 @@ import {
 import ImgCrop from 'antd-img-crop';
 import dayjs, { type Dayjs } from 'dayjs';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { useTheme } from '@/app/providers/ThemeProvider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { ROLE_LABELS, ROLES } from '@/shared/constants/roles';
 import { isStudent } from '@/shared/constants/roleGroups';
@@ -25,6 +26,7 @@ import {
 } from '@/shared/utils/identityInput';
 
 export function AccountSettingsPage() {
+  const { isDark } = useTheme();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const [profileForm] = Form.useForm();
@@ -272,7 +274,7 @@ export function AccountSettingsPage() {
 
       <Row gutter={[16, 16]} className="mb-4">
         <Col xs={24} lg={8}>
-          <Card title="Ảnh đại diện" className="border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
+          <Card title="Ảnh đại diện" className="h-full border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
             <div className="flex flex-col items-center gap-4">
               <Avatar
                 size={120}
@@ -358,7 +360,7 @@ export function AccountSettingsPage() {
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card title="Cập nhật thông tin cá nhân" className="border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
+          <Card title="Cập nhật thông tin cá nhân" className="h-full border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
             <Form
               form={profileForm}
               layout="vertical"
@@ -422,7 +424,7 @@ export function AccountSettingsPage() {
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card title="Đổi mật khẩu" className="border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
+          <Card title="Đổi mật khẩu" className="h-full border border-[var(--app-border)] bg-[var(--app-surface)] rounded-xl">
             <Form form={passwordForm} layout="vertical" onFinish={handleChangePassword}>
               <Form.Item
                 name="currentPassword"
@@ -499,6 +501,7 @@ export function AccountSettingsPage() {
                 <GoogleLogin
                   onSuccess={handleLinkGoogle}
                   onError={() => message.error('Liên kết Google thất bại. Vui lòng thử lại.')}
+                  theme={isDark ? 'filled_black' : 'outline'}
                   text="continue_with"
                   shape="pill"
                 />
@@ -539,7 +542,11 @@ export function AccountSettingsPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 items-start mb-3">
-            <div className="w-48 h-24 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-white p-1.5 overflow-hidden">
+            <div
+              className={`w-48 h-24 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center p-1.5 overflow-hidden ${
+                user?.signatureImageUrl ? 'bg-white' : 'bg-[var(--app-bg)]'
+              }`}
+            >
               {user?.signatureImageUrl ? (
                 <img
                   src={user.signatureImageUrl}
@@ -547,7 +554,7 @@ export function AccountSettingsPage() {
                   className="max-w-full max-h-full object-contain"
                 />
               ) : (
-                <span className="text-xs text-slate-500">Chưa có ảnh chữ ký</span>
+                <span className="text-xs text-[var(--app-text-muted)]">Chưa có ảnh chữ ký</span>
               )}
             </div>
 
@@ -641,7 +648,11 @@ export function AccountSettingsPage() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 items-start">
-                <div className="w-40 h-20 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center bg-white p-1.5 overflow-hidden">
+                <div
+                  className={`w-40 h-20 border border-dashed border-[var(--app-border)] rounded-lg flex items-center justify-center p-1.5 overflow-hidden ${
+                    user?.initialSignatureImageUrl ? 'bg-white' : 'bg-[var(--app-bg)]'
+                  }`}
+                >
                   {user?.initialSignatureImageUrl ? (
                     <img
                       src={user.initialSignatureImageUrl}
@@ -649,7 +660,7 @@ export function AccountSettingsPage() {
                       className="max-w-full max-h-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs text-slate-500 text-center px-2">
+                    <span className="text-xs text-[var(--app-text-muted)] text-center px-2">
                       Chưa tải riêng (dùng ảnh chính)
                     </span>
                   )}

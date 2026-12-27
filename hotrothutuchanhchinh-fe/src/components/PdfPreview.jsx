@@ -100,7 +100,9 @@ export default function PdfPreview({ blob, hideOpenNewTab = false }) {
 
         const localTasks = [];
         try {
-            const availableWidth = Math.max(container.clientWidth - 28, 200);
+            const scrollWrap = container.querySelector('.pdf-preview-canvas-wrap');
+            const measureWidth = scrollWrap?.clientWidth || container.clientWidth;
+            const availableWidth = Math.max(measureWidth - 24, 200);
             const outputScale = Math.min(window.devicePixelRatio || 1, 2);
 
             for (let num = 1; num <= pageCount; num += 1) {
@@ -119,7 +121,7 @@ export default function PdfPreview({ blob, hideOpenNewTab = false }) {
                 canvas.width = Math.floor(viewport.width * outputScale);
                 canvas.height = Math.floor(viewport.height * outputScale);
                 canvas.style.width = `${Math.floor(viewport.width)}px`;
-                canvas.style.height = `${Math.floor(viewport.height)}px`;
+                canvas.style.height = 'auto';
 
                 const task = page.render({
                     canvasContext: context,

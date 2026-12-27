@@ -2576,7 +2576,7 @@ export default function Detail({
                                                         onClick={handleSaveStudentSmartCa}
                                                         style={{ padding: '6px 12px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                                                     >
-                                                        <i className="fa-solid fa-link" style={{ marginRight: 5 }} />
+                                                        <i className="fa-solid fa-link" />
                                                         {smartCaSaving
                                                             ? 'Đang lưu...'
                                                             : smartCaSavedId === cleanSmartCaId && cleanSmartCaId

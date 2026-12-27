@@ -3,7 +3,6 @@ import {
   Card,
   Button,
   Input,
-  Space,
   Modal,
   Form,
   message,
@@ -176,12 +175,12 @@ export function QuyenPage() {
       />
 
       <Card className="border border-[var(--app-border)] shadow-none rounded-xl">
-        <Space wrap className="mb-4">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
           <Select
             value={groupFilter}
             onChange={setGroupFilter}
             options={groupFilterOptions}
-            style={{ width: 200 }}
+            className="w-full sm:w-[200px]"
             placeholder="Chọn nhóm"
           />
           <Input
@@ -189,7 +188,7 @@ export function QuyenPage() {
             placeholder="Tìm quyền..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 240 }}
+            className="w-full sm:w-[240px]"
             allowClear
           />
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
@@ -197,7 +196,7 @@ export function QuyenPage() {
           </Button>
           <DownloadExcelTemplateButton kind="quyen" />
           <ImportExcelButton onImport={organizationApi.quyens.import} onDone={load} />
-        </Space>
+        </div>
 
         <ResponsiveTable
           rowKey="_id"
@@ -245,7 +244,7 @@ export function QuyenPage() {
                         : {
                             key: 'activate',
                             icon: <CheckCircleOutlined className="text-emerald-500" />,
-                            label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                            label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                             onClick: () => handleToggleActive(r),
                           },
                     ],

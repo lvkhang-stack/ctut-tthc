@@ -215,20 +215,20 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <PageHeader 
-          title="Quản lý người dùng" 
-          subtitle="Danh sách tài khoản và phân quyền lãnh đạo, cán bộ phòng và sinh viên" 
-        />
-        <Button
-          type="primary"
-          icon={<UserAddOutlined />}
-          onClick={handleAddUserClick}
-          className="h-10 rounded-lg font-semibold bg-[var(--app-accent)] border-none hover:bg-[var(--app-accent-hover)] transition-colors"
-        >
-          Thêm người dùng mới
-        </Button>
-      </div>
+      <PageHeader
+        title="Quản lý người dùng"
+        subtitle="Danh sách tài khoản và phân quyền lãnh đạo, cán bộ phòng và sinh viên"
+        extra={
+          <Button
+            type="primary"
+            icon={<UserAddOutlined />}
+            onClick={handleAddUserClick}
+            className="w-full sm:w-auto h-10 rounded-lg font-semibold"
+          >
+            Thêm người dùng mới
+          </Button>
+        }
+      />
 
       <div className="p-4 bg-[var(--app-surface)] rounded-xl border border-[var(--app-border)] flex flex-col md:flex-row items-center justify-between gap-4 transition-colors">
         <div className="w-full md:w-80">
@@ -331,7 +331,7 @@ export function UsersPage() {
                   <Badge 
                     status={viewingUser.isActive ? 'success' : 'error'} 
                     text={
-                      <span className={`text-xs font-semibold ${viewingUser.isActive ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      <span className={`text-xs font-semibold ${viewingUser.isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                         {viewingUser.isActive ? 'Tài khoản hoạt động' : 'Tài khoản đã khóa'}
                       </span>
                     } 

@@ -83,7 +83,7 @@ export default function ForceChangePassword({ onChanged, onLogout }) {
     };
 
     return (
-        <div className="login-page-body" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center' }}>
+        <div className="login-page-body" style={{ display: 'flex', alignItems: 'center' }}>
             <div className="login-split-container" style={{ width: '100%', margin: 0 }}>
                 <div className="login-left-brand">
                     <div className="brand-gradient-overlay" />
@@ -170,7 +170,7 @@ export default function ForceChangePassword({ onChanged, onLogout }) {
                             <button
                                 type="button"
                                 className="btn btn-secondary btn-block"
-                                style={{ marginTop: 12, height: 48, justifyContent: 'center' }}
+                                style={{ marginTop: 12, height: 42, justifyContent: 'center' }}
                                 onClick={onLogout}
                             >
                                 Đăng xuất

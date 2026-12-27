@@ -99,6 +99,8 @@ export function PdfViewerModal({
     window.open(objectUrl, '_blank', 'noopener,noreferrer');
   };
 
+  const hasExtraBars = Boolean(topContent || footerActions);
+
   return (
     <Modal
       open={open}
@@ -106,6 +108,18 @@ export function PdfViewerModal({
       width={920}
       centered
       destroyOnClose
+      styles={{
+        content: {
+          maxHeight: 'calc(100dvh - 24px)',
+          display: 'flex',
+          flexDirection: 'column',
+        },
+        body: {
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+        },
+      }}
       title={
         <div className="flex items-center gap-2 pr-6 min-w-0">
           <FilePdfOutlined className="text-[var(--app-accent)] shrink-0" />
@@ -144,17 +158,17 @@ export function PdfViewerModal({
     >
       {topContent ? <div className="mb-3">{topContent}</div> : null}
       {loading ? (
-        <div className="h-[60vh] sm:h-[68vh] flex flex-col items-center justify-center gap-3 text-[var(--app-text-muted)]">
+        <div className="h-[52dvh] sm:h-[60vh] flex flex-col items-center justify-center gap-3 text-[var(--app-text-muted)]">
           <Spin size="large" />
           <span className="text-sm">Đang tải tệp tài liệu, vui lòng chờ...</span>
         </div>
       ) : objectUrl ? (
         isImage ? (
-          <div className="max-h-[calc(100dvh-180px)] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-3 sm:p-4">
+          <div className="max-h-[calc(100dvh-210px)] overflow-auto flex items-center justify-center bg-[var(--app-bg)] border border-[var(--app-border)] rounded-lg p-3 sm:p-4">
             <img
               src={objectUrl}
               alt={title}
-              className="max-w-full max-h-[65vh] object-contain rounded"
+              className="max-w-full max-h-[60dvh] object-contain rounded"
             />
           </div>
         ) : (
@@ -165,7 +179,7 @@ export function PdfViewerModal({
             <iframe
               src={objectUrl}
               title={title}
-              className="w-full h-[62dvh] sm:h-[70vh] max-h-[calc(100dvh-190px)] border border-[var(--app-border)] rounded-lg bg-white"
+              className={`w-full ${hasExtraBars ? 'h-[50dvh] sm:h-[58vh]' : 'h-[60dvh] sm:h-[68vh]'} max-h-[calc(100dvh-220px)] border border-[var(--app-border)] rounded-lg bg-white`}
             />
           </div>
         )

@@ -263,7 +263,7 @@ export function PhongBanPanel({ fixedKind, onCountChange }: PhongBanPanelProps) 
                         : {
                             key: 'activate',
                             icon: <CheckCircleOutlined className="text-emerald-500" />,
-                            label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                            label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                             onClick: () => toggleActive(row),
                           },
                     ],

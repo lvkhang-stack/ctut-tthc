@@ -75,7 +75,7 @@ export default function Login({ onLoginSuccess, setCurrentPage, showAlert, showC
     };
 
     return (
-        <div className="login-page-body" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center' }}>
+        <div className="login-page-body" style={{ display: 'flex', alignItems: 'center' }}>
             <div className="login-split-container" id="frame_10_509" style={{ width: '100%', margin: '0' }}>
                 
                 {/* Left Section: Branding & Graphics */}

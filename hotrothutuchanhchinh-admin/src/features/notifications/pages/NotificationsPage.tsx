@@ -205,21 +205,21 @@ export function NotificationsPage() {
                   }`}
                   onClick={() => void openItem(item)}
                   actions={[
-                    canView ? (
-                      <Button
-                        key="view"
-                        type="primary"
-                        ghost
-                        size="small"
-                        icon={<EyeOutlined />}
-                        loading={viewingId === item._id}
-                        onClick={(e) => void handleViewFile(item, e)}
-                      >
-                        Xem đơn
-                      </Button>
-                    ) : (
-                      <span key="noview" />
-                    ),
+                    ...(canView
+                      ? [
+                          <Button
+                            key="view"
+                            type="primary"
+                            ghost
+                            size="small"
+                            icon={<EyeOutlined />}
+                            loading={viewingId === item._id}
+                            onClick={(e) => void handleViewFile(item, e)}
+                          >
+                            Xem đơn
+                          </Button>,
+                        ]
+                      : []),
                     <span key="time" className="text-[var(--app-text-muted)] text-xs whitespace-nowrap">
                       {formatDateTime(item.createdAt)}
                     </span>,

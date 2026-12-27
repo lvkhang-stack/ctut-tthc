@@ -454,7 +454,7 @@ export function ProcessedApprovalsPage() {
             )}
             {status === 'rejected' && rejectDetail && (
               <Tooltip title={rejectDetail}>
-                <div className="text-[11px] text-red-600 mt-0.5 truncate max-w-[180px]">
+                <div className="text-[11px] text-red-600 dark:text-red-400 mt-0.5 truncate max-w-[180px]">
                   {rejectDetail}
                 </div>
               </Tooltip>
@@ -619,7 +619,7 @@ export function ProcessedApprovalsPage() {
             )}
             {status === 'rejected' && rejectDetail && (
               <Tooltip title={rejectDetail}>
-                <div className="text-[11px] text-red-600 mt-0.5 truncate max-w-[195px]">
+                <div className="text-[11px] text-red-600 dark:text-red-400 mt-0.5 truncate max-w-[195px]">
                   {rejectDetail}
                 </div>
               </Tooltip>

@@ -114,12 +114,14 @@ export default function Header({
         e.stopPropagation();
         setDropdownOpen(!dropdownOpen);
         setBellOpen(false);
+        setMenuOpen(false);
     };
 
     const toggleBell = (e) => {
         e.stopPropagation();
         setBellOpen(!bellOpen);
         setDropdownOpen(false);
+        setMenuOpen(false);
     };
 
     const handleNotificationClick = (notif) => {
@@ -359,7 +361,12 @@ export default function Header({
                 <button
                     type="button"
                     className={`mobile-menu-toggle ${menuOpen ? 'active' : ''}`}
-                    onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuOpen(!menuOpen);
+                        setBellOpen(false);
+                        setDropdownOpen(false);
+                    }}
                     aria-label="Mở/đóng menu điều hướng"
                 >
                     <i className={`fa-solid ${menuOpen ? 'fa-xmark' : 'fa-bars'}`}></i>

@@ -50,7 +50,7 @@ const loadFabPos = (): FabPos => {
 
 const panelStyleFromFab = (pos: FabPos): CSSProperties => {
   const panelW = Math.min(420, window.innerWidth - 24);
-  const panelH = Math.min(580, window.innerHeight - 24);
+  const panelH = Math.min(580, window.innerHeight - 80);
   let left = pos.left + FAB_SIZE - panelW;
   let top = pos.top - panelH - 12;
   if (left < 8) left = 8;

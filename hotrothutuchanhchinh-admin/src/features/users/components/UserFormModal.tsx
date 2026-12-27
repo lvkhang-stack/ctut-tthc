@@ -361,7 +361,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
       onOk={handleSubmit}
       confirmLoading={submitting}
       destroyOnClose
-      okButtonProps={{ className: 'bg-blue-600 font-bold' }}
+      okButtonProps={{ className: 'font-semibold' }}
       cancelButtonProps={{ className: 'font-semibold' }}
       width={520}
     >
@@ -379,7 +379,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
         >
           <Input
             placeholder="Nhập họ và tên"
-            className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+            className="h-10 rounded-lg"
           />
         </Form.Item>
 
@@ -412,7 +412,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
               placeholder="Nhập số điện thoại"
               maxLength={PHONE_MAX_LENGTH}
               inputMode="numeric"
-              className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+              className="h-10 rounded-lg"
             />
           </Form.Item>
         </div>
@@ -447,7 +447,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
           <Input
             placeholder="Nhập địa chỉ email"
             disabled={isProtectedAccount}
-            className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+            className="h-10 rounded-lg"
           />
         </Form.Item>
 
@@ -459,7 +459,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
             <Input
               disabled
               placeholder="Chọn lớp để xem mã"
-              className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+              className="h-10 rounded-lg"
             />
           </Form.Item>
         )}
@@ -533,7 +533,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
               disabled
               placeholder="Chọn khoa để xem mã"
               maxLength={15}
-              className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+              className="h-10 rounded-lg"
             />
           </Form.Item>
         )}
@@ -563,6 +563,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
               }
             >
               <Select
+                className="h-10"
                 allowClear={!(isLecturer || isStudent || facultyLevel || departmentLevel)}
                 placeholder="Chọn khoa"
                 options={khoas.map((k) => ({ value: k._id, label: k.name }))}
@@ -588,6 +589,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
                 }
               >
                 <Select
+                  className="h-10"
                   allowClear={!(isLecturer || isStudent || departmentLevel)}
                   placeholder="Chọn bộ môn"
                   disabled={!khoaId}
@@ -607,6 +609,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, currentUser
             extra="Bắt buộc — tạo/cập nhật hồ sơ tại Lớp & Sinh viên cùng các trường cơ bản trên form này"
           >
             <Select
+              className="h-10"
               placeholder="Chọn lớp"
               disabled={!khoaId}
               options={lops.map((l) => ({ value: l._id, label: `${l.code} — ${l.name}` }))}

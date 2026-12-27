@@ -356,7 +356,7 @@ export function KhoaBoMonPanel({
                                 : {
                                     key: 'activate',
                                     icon: <CheckCircleOutlined className="text-emerald-500" />,
-                                    label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                                    label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                                     onClick: () => {
                                       Modal.confirm({
                                         title: 'Kích hoạt lại khoa?',
@@ -516,7 +516,7 @@ export function KhoaBoMonPanel({
                                   : {
                                       key: 'activate',
                                       icon: <CheckCircleOutlined className="text-emerald-500" />,
-                                      label: <span className="text-emerald-600">Kích hoạt lại</span>,
+                                      label: <span className="text-emerald-600 dark:text-emerald-400">Kích hoạt lại</span>,
                                       onClick: () =>
                                         Modal.confirm({
                                           title: 'Kích hoạt lại bộ môn?',

@@ -92,6 +92,14 @@ html.dark .ant-table-tbody > tr:hover > td {
   background: #334155 !important;
 }
 
+html.dark .ant-table-tbody > tr.ant-table-row-selected > td {
+  background: #1a2f55 !important;
+}
+
+html.dark .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+  background: #233b69 !important;
+}
+
 html.dark .ant-table-cell-row-hover {
   background: #334155 !important;
 }
@@ -105,6 +113,14 @@ html.dark .ant-picker,
 html.dark textarea.ant-input {
   background: #334155 !important;
   color: #f8fafc !important;
+}
+
+html.dark .ant-input:not([class*="-status-error"]):not([class*="-status-warning"]):not(:focus):not(:disabled),
+html.dark .ant-input-affix-wrapper:not([class*="-status-error"]):not([class*="-status-warning"]):not(.ant-input-affix-wrapper-focused):not(.ant-input-affix-wrapper-disabled),
+html.dark .ant-input-number:not([class*="-status-error"]):not([class*="-status-warning"]):not(.ant-input-number-focused):not(.ant-input-number-disabled),
+html.dark .ant-select:not([class*="-status-error"]):not([class*="-status-warning"]):not(.ant-select-focused) .ant-select-selector,
+html.dark .ant-picker:not([class*="-status-error"]):not([class*="-status-warning"]):not(.ant-picker-focused):not(.ant-picker-disabled),
+html.dark textarea.ant-input:not([class*="-status-error"]):not([class*="-status-warning"]):not(:focus):not(:disabled) {
   border-color: #64748b !important;
 }
 
@@ -149,10 +165,16 @@ html.dark .ant-select-item-option-active {
   background: #334155 !important;
 }
 
-html.dark .ant-btn-default {
+html.dark .ant-btn-default:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled) {
   background: #334155 !important;
   color: #f8fafc !important;
   border-color: #64748b !important;
+}
+
+html.dark .ant-btn-default:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):hover {
+  background: #3e4f67 !important;
+  color: #ffffff !important;
+  border-color: #94a3b8 !important;
 }
 
 html.dark .ant-dropdown-menu {
@@ -161,10 +183,12 @@ html.dark .ant-dropdown-menu {
 }
 
 html.dark .ant-dropdown-menu-item {
-  color: #f1f5f9 !important;
   height: auto !important;
   line-height: 1.4 !important;
-  align-items: flex-start !important;
+}
+
+html.dark .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-danger):not(.ant-dropdown-menu-item-disabled) {
+  color: #f1f5f9 !important;
 }
 
 /* Header user name/email — tránh khoảng trống do Space/flex kéo giãn */

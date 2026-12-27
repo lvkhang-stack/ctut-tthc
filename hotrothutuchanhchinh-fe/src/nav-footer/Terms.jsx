@@ -85,10 +85,10 @@ export default function Terms({ setCurrentPage }) {
                         <i className="fa-solid fa-gavel"></i>
                     </div>
                     <div className="guide-support-info">
-                        <h4>Tư vấn pháp lý & Giải đáp thắc mắc</h4>
-                        <p>Mọi thắc mắc liên quan đến tính pháp lý hoặc cách thức thực hiện điều khoản sử dụng xin vui lòng liên hệ {branding.unitFull}.</p>
+                        <h4 style={{ color: '#1e293b' }}>Tư vấn pháp lý & Giải đáp thắc mắc</h4>
+                        <p style={{ color: '#475569' }}>Mọi thắc mắc liên quan đến tính pháp lý hoặc cách thức thực hiện điều khoản sử dụng xin vui lòng liên hệ {branding.unitFull}.</p>
                     </div>
-                    <a href={`mailto:${branding.email}`} className="btn btn-primary guide-support-btn" style={{ backgroundColor: '#475569' }}>
+                    <a href={`mailto:${branding.email}`} className="btn guide-support-btn" style={{ background: '#475569', color: '#ffffff', boxShadow: '0 4px 12px rgba(71, 85, 105, 0.25)' }}>
                         <i className="fa-solid fa-envelope"></i> Liên hệ phản hồi
                     </a>
                 </div>

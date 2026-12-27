@@ -305,7 +305,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                             <i className="fa-solid fa-key" style={{ marginRight: 8, color: '#0b5ed7' }} />
                             Đổi mật khẩu
                         </h3>
-                        <div className="form-group">
+                        <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label-read" htmlFor="profileCurrentPw">Mật khẩu hiện tại</label>
                             <input
                                 id="profileCurrentPw"
@@ -317,7 +317,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 disabled={changingPassword}
                             />
                         </div>
-                        <div className="form-group">
+                        <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label-read" htmlFor="profileNewPw">Mật khẩu mới (tối thiểu 8 ký tự)</label>
                             <input
                                 id="profileNewPw"
@@ -329,7 +329,7 @@ export default function Profile({ studentUser, setCurrentPage, showAlert, showCo
                                 disabled={changingPassword}
                             />
                         </div>
-                        <div className="form-group">
+                        <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label-read" htmlFor="profileConfirmPw">Xác nhận mật khẩu mới</label>
                             <input
                                 id="profileConfirmPw"

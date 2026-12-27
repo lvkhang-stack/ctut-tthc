@@ -1,4 +1,5 @@
 .student-sign-overlay {
+    z-index: 2600;
     align-items: flex-start;
     padding: 24px 12px;
     overflow-y: auto;
@@ -35,7 +36,8 @@
 
 .student-sign-body {
     padding: 16px 24px 20px;
-    max-height: calc(100vh - 180px);
+    max-height: calc(100vh - 220px);
+    max-height: calc(100dvh - 220px);
     overflow-y: auto;
 }
 
@@ -109,7 +111,7 @@
 .student-sign-alert p {
     margin: 0;
     font-size: 0.875rem;
-    color: #1677ff;
+    color: #0958d9;
     line-height: 1.45;
 }
 
@@ -392,6 +394,10 @@
 
     .student-sign-field {
         margin-bottom: 16px;
+    }
+
+    .student-sign-input {
+        font-size: 16px;
     }
 
     .student-sign-radio {
