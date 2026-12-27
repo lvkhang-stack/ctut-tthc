@@ -160,7 +160,7 @@ export const router = createBrowserRouter(
       },
       {
         path: 'organization/lop-sinh-vien',
-        element: withSuspense(adminOnly(<LopSinhVienPage />)),
+        element: withSuspense(guarded('/organization/lop-sinh-vien', <LopSinhVienPage />)),
       },
       {
         path: 'organization/giang-vien',

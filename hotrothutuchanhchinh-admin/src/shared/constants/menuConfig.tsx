@@ -153,7 +153,6 @@ export const ADMIN_ONLY_PATHS = [
   '/organization/don-vi',
   '/organization/khoa-bo-mon',
   '/organization/phong-ban',
-  '/organization/lop-sinh-vien',
   '/organization/giang-vien',
   '/organization/quyen',
 ];
