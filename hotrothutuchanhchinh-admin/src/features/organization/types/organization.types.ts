@@ -151,6 +151,8 @@ export interface ImportError {
 
 export interface ImportResult {
   success: number;
+  created?: number;
+  updated?: number;
   errors: ImportError[];
 }
 

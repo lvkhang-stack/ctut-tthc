@@ -75,12 +75,39 @@ export const deleteBoMon = boMon.remove;
 export const listLops = lop.list;
 export const createLop = lop.create;
 export const updateLop = lop.update;
-export const deleteLop = lop.remove;
+export const deleteLop = async (req, res) => {
+  const permanent = req.query.permanent === 'true';
+  const doc = await orgService.deleteLop(req.params.id, { permanent });
+  return successResponse(
+    res,
+    doc,
+    permanent ? 'Đã xóa vĩnh viễn lớp thành công' : 'Đã chuyển sang ngừng hoạt động',
+  );
+};
 
 export const listSinhViens = sinhVien.list;
 export const createSinhVien = sinhVien.create;
 export const updateSinhVien = sinhVien.update;
-export const deleteSinhVien = sinhVien.remove;
+export const deleteSinhVien = async (req, res) => {
+  const permanent = req.query.permanent === 'true';
+  const doc = await orgService.deleteSinhVien(req.params.id, { permanent });
+  return successResponse(
+    res,
+    doc,
+    permanent ? 'Đã xóa vĩnh viễn sinh viên thành công' : 'Đã chuyển sang ngừng hoạt động',
+  );
+};
+
+export const bulkDeleteSinhViens = async (req, res) => {
+  const data = await orgService.bulkDeleteSinhViens(req.body?.ids);
+  return successResponse(
+    res,
+    data,
+    data.blocked.length
+      ? `Đã xóa vĩnh viễn ${data.deletedCount} sinh viên; bỏ qua ${data.blocked.length} sinh viên đã có hồ sơ`
+      : `Đã xóa vĩnh viễn ${data.deletedCount} sinh viên thành công`,
+  );
+};
 
 export const resetSinhVienPassword = async (req, res) => {
   const data = await orgService.resetSinhVienPassword(req.params.id);

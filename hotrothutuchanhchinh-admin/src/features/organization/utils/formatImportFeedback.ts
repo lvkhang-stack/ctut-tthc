@@ -196,11 +196,30 @@ const buildDescription = (errors: ImportError[]): string => {
   return lines.join('\n');
 };
 
-export const showImportFeedback = (success: number, errors: ImportError[]) => {
+const formatSuccessSummary = (
+  success: number,
+  counts?: { created?: number; updated?: number },
+): string => {
+  const created = counts?.created;
+  const updated = counts?.updated;
+  if (typeof created === 'number' && typeof updated === 'number' && (created > 0 || updated > 0)) {
+    const parts: string[] = [];
+    if (created > 0) parts.push(`thêm mới ${created}`);
+    if (updated > 0) parts.push(`cập nhật ${updated} bản ghi trùng mã`);
+    return `Đã nhập thành công ${success} dòng (${parts.join(', ')}).`;
+  }
+  return `Đã nhập thành công ${success} dòng.`;
+};
+
+export const showImportFeedback = (
+  success: number,
+  errors: ImportError[],
+  counts?: { created?: number; updated?: number },
+) => {
   const skipped = errors.length;
 
   if (success > 0 && skipped === 0) {
-    message.success(`Đã import thành công ${success} dòng.`);
+    message.success(formatSuccessSummary(success, counts));
     return;
   }
 
@@ -217,7 +236,7 @@ export const showImportFeedback = (success: number, errors: ImportError[]) => {
   }
 
   if (success > 0 && skipped > 0) {
-    message.success(`Đã import thành công ${success} dòng.`);
+    message.success(formatSuccessSummary(success, counts));
     notification.warning({
       message: `${skipped} dòng chưa import được`,
       description: `${buildDescription(errors)}\n\nSửa các dòng lỗi trong Excel rồi import lại (các dòng đúng đã được lưu).`,

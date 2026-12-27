@@ -6,8 +6,9 @@ import GiangVien from './models/giangVien.model.js';
 import Quyen, { QUYEN_CATALOG, QUYEN_GROUPS } from './models/quyen.model.js';
 import GiangVienQuyen from './models/giangVienQuyen.model.js';
 import User from '../users/user.model.js';
+import GeneratedFile from '../convertFileAndSubmit/GeneratedFile.model.js';
 import { hashPassword } from '../../shared/utils/hashPassword.js';
-import { NotFoundError, ValidationError } from '../../shared/errors/AppError.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors/AppError.js';
 import {
   assertNonBlankText,
   assertMaxLength,
@@ -396,8 +397,15 @@ export const createLop = async (data) => {
   }
   if (!boMon) throw new ValidationError('Vui lòng chọn Khoa hợp lệ để tạo lớp');
 
-  const code = await generateLopCode({ boMonId: boMon._id, academicYear });
+  const rawCode = data.code ? normalizeOrgCode(data.code) : '';
+  const code = rawCode || (await generateLopCode({ boMonId: boMon._id, academicYear }));
+  assertMaxLength(code, 'Mã lớp');
   assertValidOrgCode(code, 'Mã lớp');
+
+  const existingDup = await Lop.findOne({ boMonId: boMon._id, code }).select('_id name');
+  if (existingDup) {
+    throw new ValidationError(`Mã lớp "${code}" đã tồn tại (${existingDup.name})`);
+  }
 
   const coVanId = await resolveCoVanId(data.coVanId ?? data.coVanMaGV ?? data.maGV);
 
@@ -421,8 +429,41 @@ export const createLop = async (data) => {
 };
 
 export const updateLop = async (id, data) => {
+  const prev = await Lop.findById(id).select('code name khoaId boMonId coVanId');
+  if (!prev) throw new NotFoundError('Không tìm thấy lớp');
+  const prevCoVanId = prev.coVanId ? String(prev.coVanId) : null;
+
   const payload = { ...data };
-  delete payload.code;
+  let targetBoMonId = prev.boMonId;
+  let targetKhoaId = prev.khoaId;
+
+  if (payload.khoaId && String(payload.khoaId) !== String(prev.khoaId)) {
+    const newBoMon = await ensureDefaultBoMonForKhoa(payload.khoaId);
+    if (!newBoMon) throw new ValidationError('Khoa không hợp lệ');
+    targetKhoaId = payload.khoaId;
+    targetBoMonId = newBoMon._id;
+    payload.boMonId = newBoMon._id;
+  }
+
+  if (payload.code != null) {
+    const nextCode = normalizeOrgCode(payload.code);
+    if (nextCode) {
+      assertMaxLength(nextCode, 'Mã lớp');
+      assertValidOrgCode(nextCode, 'Mã lớp');
+      const dup = await Lop.findOne({
+        boMonId: targetBoMonId,
+        code: nextCode,
+        _id: { $ne: id },
+      }).select('_id name');
+      if (dup) {
+        throw new ValidationError(`Mã lớp "${nextCode}" đã tồn tại (${dup.name})`);
+      }
+      payload.code = nextCode;
+    } else {
+      delete payload.code;
+    }
+  }
+
   if (payload.name != null) {
     assertNonBlankText(payload.name, 'Tên lớp');
     payload.name = payload.name.trim();
@@ -441,14 +482,30 @@ export const updateLop = async (id, data) => {
     delete payload.maGV;
   }
 
-  const prev = await Lop.findById(id).select('coVanId');
-  const prevCoVanId = prev?.coVanId ? String(prev.coVanId) : null;
-
   const doc = await Lop.findByIdAndUpdate(id, payload, { new: true, runValidators: true })
     .populate('khoaId', 'code name')
     .populate('boMonId', 'code name')
     .populate('coVanId', 'maGV fullName khoaId');
   if (!doc) throw new NotFoundError('Không tìm thấy lớp');
+
+  // Đồng bộ tên lớp & khoa mới sang toàn bộ sinh viên thuộc lớp này để không bị lệch tên
+  const nameChanged = payload.name && payload.name !== prev.name;
+  const khoaChanged = String(targetKhoaId) !== String(prev.khoaId);
+  if (nameChanged || khoaChanged) {
+    const svUpdate = {};
+    if (nameChanged) svUpdate.lopHoc = doc.name;
+    if (khoaChanged) {
+      svUpdate.khoaId = targetKhoaId;
+      svUpdate.boMonId = targetBoMonId;
+    }
+    await SinhVien.updateMany({ lopId: doc._id }, { $set: svUpdate });
+    if (khoaChanged) {
+      await User.updateMany(
+        { lopId: doc._id, role: 'student' },
+        { $set: { khoaId: targetKhoaId, boMonId: targetBoMonId } },
+      );
+    }
+  }
 
   if (payload.coVanId !== undefined) {
     const nextCoVanId = payload.coVanId ? String(payload.coVanId) : null;
@@ -467,10 +524,27 @@ export const updateLop = async (id, data) => {
   return doc;
 };
 
-export const deleteLop = async (id) => {
-  const lop = await Lop.findById(id).select('coVanId');
+export const deleteLop = async (id, { permanent = false } = {}) => {
+  const lop = await Lop.findById(id).select('coVanId name code');
   if (!lop) throw new NotFoundError('Không tìm thấy lớp');
   const coVanId = lop.coVanId ? String(lop.coVanId) : null;
+
+  if (permanent) {
+    const totalStudents = await SinhVien.countDocuments({ lopId: id });
+    if (totalStudents > 0) {
+      throw new ForbiddenError(
+        `Lớp "${lop.name}" đang có ${totalStudents} sinh viên. Vui lòng xóa hoặc chuyển sinh viên sang lớp khác trước khi xóa vĩnh viễn lớp.`,
+      );
+    }
+    const deleted = await Lop.findByIdAndDelete(id);
+    if (coVanId) {
+      await revokeCoVanHocTapIfNoClasses(coVanId);
+      const gv = await GiangVien.findById(coVanId);
+      if (gv) await syncUserFromGiangVien(gv);
+    }
+    return deleted;
+  }
+
   const doc = await softDelete(
     Lop,
     id,
@@ -487,7 +561,7 @@ export const deleteLop = async (id) => {
 
 export const importLops = async (buffer, defaults = {}) => {
   const { rows, headerRow } = parseRows(buffer);
-  const results = { success: 0, errors: [] };
+  const results = { success: 0, created: 0, updated: 0, errors: [] };
 
   let defaultBoMon = null;
   if (defaults.boMonId) {
@@ -617,6 +691,8 @@ export const importLops = async (buffer, defaults = {}) => {
         if (prevGv) await syncUserFromGiangVien(prevGv);
       }
       results.success++;
+      if (existingLop) results.updated++;
+      else results.created++;
     } catch (err) {
       pushImportError(results, headerRow + i + 1, 'VALIDATION', err.message);
     }
@@ -650,9 +726,14 @@ export const createSinhVien = async (data) => {
   assertMaxLength(fullName, 'Họ tên');
   assertValidOrgName(fullName, 'Họ tên');
 
-  const maSV = await generateSinhVienMa(lop._id);
+  const rawMaSV = data.maSV ? normalizeOrgCode(data.maSV) : '';
+  const maSV = rawMaSV || (await generateSinhVienMa(lop._id));
   assertMaxLengthOrgCode(maSV, 'Mã SV');
   assertValidOrgCode(maSV, 'Mã SV');
+  const dupMaSV = await SinhVien.findOne({ maSV }).select('_id fullName');
+  if (dupMaSV) {
+    throw new ValidationError(`Mã sinh viên "${maSV}" đã tồn tại (${dupMaSV.fullName})`);
+  }
 
   const email = data.email != null ? String(data.email).trim().toLowerCase() : '';
   assertNonBlankText(data.email, 'Email');
@@ -673,20 +754,58 @@ export const createSinhVien = async (data) => {
     phone,
     sdtCha,
     sdtMe,
-    khoaId: data.khoaId || lop.khoaId,
-    boMonId: data.boMonId || lop.boMonId,
+    lopHoc: data.lopHoc?.trim() || lop.name,
+    khoaId: lop.khoaId,
+    boMonId: lop.boMonId,
+    lopId: lop._id,
   });
   await syncUserFromSinhVien(doc);
   return doc;
 };
 
+const studentHasDossierHistory = async (sv) => {
+  const conditions = [];
+  if (sv.userId) conditions.push({ submittedBy: sv.userId });
+  if (sv.maSV) conditions.push({ studentId: sv.maSV });
+  if (sv.email) conditions.push({ submitterEmail: String(sv.email).trim().toLowerCase() });
+  if (!conditions.length) return false;
+  return Boolean(await GeneratedFile.exists({ $or: conditions }));
+};
+
 export const updateSinhVien = async (id, data) => {
-  const current = await SinhVien.findById(id).select('userId');
+  const current = await SinhVien.findById(id).select('userId maSV email lopId');
   if (!current) throw new NotFoundError('Không tìm thấy sinh viên');
 
   const payload = { ...data };
-  delete payload.maSV;
   delete payload.maHoSo;
+
+  if (payload.maSV != null) {
+    const nextMaSV = normalizeOrgCode(payload.maSV);
+    if (nextMaSV && nextMaSV !== current.maSV) {
+      assertMaxLengthOrgCode(nextMaSV, 'Mã SV');
+      assertValidOrgCode(nextMaSV, 'Mã SV');
+      const dup = await SinhVien.findOne({ maSV: nextMaSV, _id: { $ne: id } }).select('_id fullName');
+      if (dup) {
+        throw new ValidationError(`Mã sinh viên "${nextMaSV}" đã tồn tại (${dup.fullName})`);
+      }
+      if (await studentHasDossierHistory(current)) {
+        throw new ForbiddenError('Sinh viên đã phát sinh hồ sơ trên hệ thống nên không thể đổi MSSV');
+      }
+      payload.maSV = nextMaSV;
+    } else {
+      delete payload.maSV;
+    }
+  }
+
+  if (payload.lopId && String(payload.lopId) !== String(current.lopId)) {
+    const newLop = await Lop.findById(payload.lopId);
+    if (!newLop) throw new ValidationError('Lớp mới không tồn tại');
+    payload.lopId = newLop._id;
+    payload.khoaId = newLop.khoaId;
+    payload.boMonId = newLop.boMonId;
+    payload.lopHoc = newLop.name;
+  }
+
   if (payload.fullName != null) {
     assertNonBlankText(payload.fullName, 'Họ tên');
     payload.fullName = payload.fullName.trim();
@@ -725,10 +844,63 @@ export const updateSinhVien = async (id, data) => {
   return doc;
 };
 
-export const deleteSinhVien = async (id) => {
+export const deleteSinhVien = async (id, { permanent = false } = {}) => {
+  if (permanent) {
+    const sv = await SinhVien.findById(id);
+    if (!sv) throw new NotFoundError('Không tìm thấy sinh viên');
+    if (await studentHasDossierHistory(sv)) {
+      throw new ForbiddenError(
+        `Sinh viên ${sv.fullName} (${sv.maSV}) đã có hồ sơ trên hệ thống nên không thể xóa vĩnh viễn để bảo toàn chứng cứ. Vui lòng dùng «Ngừng hoạt động».`,
+      );
+    }
+    await SinhVien.findByIdAndDelete(id);
+    if (sv.userId) {
+      await User.findOneAndDelete({ _id: sv.userId, role: 'student' });
+    } else if (sv.email) {
+      await User.findOneAndDelete({
+        email: String(sv.email).trim().toLowerCase(),
+        role: 'student',
+      });
+    }
+    return sv;
+  }
+
   const doc = await softDelete(SinhVien, id);
   await deactivateUserLinkedToOrg({ userId: doc.userId, sinhVienId: doc._id });
   return doc;
+};
+
+export const bulkDeleteSinhViens = async (ids = []) => {
+  const uniqueIds = [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean).map(String))];
+  if (!uniqueIds.length) {
+    throw new ValidationError('Vui lòng chọn ít nhất 1 sinh viên để xóa');
+  }
+  let deletedCount = 0;
+  const blocked = [];
+  for (const id of uniqueIds) {
+    const sv = await SinhVien.findById(id);
+    if (!sv) continue;
+    if (await studentHasDossierHistory(sv)) {
+      blocked.push({
+        _id: sv._id,
+        maSV: sv.maSV,
+        fullName: sv.fullName,
+        reason: 'Đã phát sinh hồ sơ trên hệ thống',
+      });
+      continue;
+    }
+    await SinhVien.findByIdAndDelete(id);
+    if (sv.userId) {
+      await User.findOneAndDelete({ _id: sv.userId, role: 'student' });
+    } else if (sv.email) {
+      await User.findOneAndDelete({
+        email: String(sv.email).trim().toLowerCase(),
+        role: 'student',
+      });
+    }
+    deletedCount += 1;
+  }
+  return { deletedCount, blocked };
 };
 
 const STUDENT_DEFAULT_PASSWORD = 'Pmtthc@123';
@@ -874,7 +1046,7 @@ const ensureImportLop = async (ctx, { lopCode, lopName, khoaName, academicYear }
 
 export const importSinhViens = async (buffer, defaults = {}) => {
   const { rows, headerRow } = parseRows(buffer);
-  const results = { success: 0, errors: [] };
+  const results = { success: 0, created: 0, updated: 0, errors: [] };
 
   // Nạp cả bản ghi đang hoạt động lẫn tạm ngưng để tái sử dụng & kích hoạt lại thay vì tạo trùng E11000
   const [khoaDocs, lopDocs, boMonDocs] = await Promise.all([
@@ -1086,9 +1258,10 @@ export const importSinhViens = async (buffer, defaults = {}) => {
         if (coSoMatch) payload.coSo = coSoMatch[1];
       }
 
+      const wasExisting = Boolean(existingSv);
       svByMa.set(resolvedMaSV, { ...(existingSv || {}), maSV: resolvedMaSV, email: emailKey, maHoSo });
       svByEmail.set(emailKey, svByMa.get(resolvedMaSV));
-      pending.push({ doc: payload, rowNumber: headerRow + i + 1 });
+      pending.push({ doc: payload, rowNumber: headerRow + i + 1, wasExisting });
     } catch (err) {
       pushImportError(results, headerRow + i + 1, 'VALIDATION', err.message);
     }
@@ -1110,6 +1283,10 @@ export const importSinhViens = async (buffer, defaults = {}) => {
         { ordered: false },
       );
       results.success += slice.length;
+      for (const item of slice) {
+        if (item.wasExisting) results.updated += 1;
+        else results.created += 1;
+      }
       succeededMaSVs.push(...slice.map(({ doc }) => doc.maSV));
     } catch (err) {
       const writeErrors = err?.writeErrors || [];
@@ -1123,9 +1300,11 @@ export const importSinhViens = async (buffer, defaults = {}) => {
           we.errmsg || we.message || 'Lỗi ghi dữ liệu sinh viên',
         );
       }
-      slice.forEach(({ doc }, idx) => {
+      slice.forEach(({ doc, wasExisting }, idx) => {
         if (!failedIdx.has(idx)) {
           results.success += 1;
+          if (wasExisting) results.updated += 1;
+          else results.created += 1;
           succeededMaSVs.push(doc.maSV);
         }
       });

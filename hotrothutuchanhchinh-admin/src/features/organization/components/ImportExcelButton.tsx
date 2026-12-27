@@ -45,8 +45,8 @@ export function ImportExcelButton({ onImport, onDone, guard, size }: ImportExcel
           setUploading(true);
           onImport(file)
             .then((res) => {
-              const { success, errors } = res.data.data;
-              showImportFeedback(success, errors ?? []);
+              const { success, created, updated, errors } = res.data.data;
+              showImportFeedback(success, errors ?? [], { created, updated });
               onDone?.();
             })
             .catch((err: unknown) => {

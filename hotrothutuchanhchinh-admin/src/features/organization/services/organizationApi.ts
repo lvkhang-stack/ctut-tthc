@@ -52,6 +52,10 @@ export const organizationApi = {
   },
   lops: {
     ...crud<Lop>('lops'),
+    remove: (id: string, permanent = false) =>
+      axiosInstance.delete<ApiResponse<Lop>>(`${org}/lops/${id}`, {
+        params: permanent ? { permanent: 'true' } : undefined,
+      }),
     import: (file: File, context?: { khoaId?: string; boMonId?: string }) => {
       const form = new FormData();
       form.append('file', file);
@@ -64,6 +68,17 @@ export const organizationApi = {
   },
   sinhViens: {
     ...crud<SinhVien>('sinh-viens'),
+    remove: (id: string, permanent = false) =>
+      axiosInstance.delete<ApiResponse<SinhVien>>(`${org}/sinh-viens/${id}`, {
+        params: permanent ? { permanent: 'true' } : undefined,
+      }),
+    bulkDelete: (ids: string[]) =>
+      axiosInstance.post<
+        ApiResponse<{
+          deletedCount: number;
+          blocked: Array<{ _id: string; maSV: string; fullName: string; reason: string }>;
+        }>
+      >(`${org}/sinh-viens/bulk-delete`, { ids }),
     import: (file: File, context?: { lopId?: string }) => {
       const form = new FormData();
       form.append('file', file);

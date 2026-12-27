@@ -4,7 +4,7 @@ import { AutoComplete, Card, Button, Input, Space, Modal, Form, Select, Row, Col
 
 import { ResponsiveTable } from '@/shared/components/ui/ResponsiveTable';
 
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, EyeOutlined, DownOutlined, CheckCircleOutlined, KeyOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, EyeOutlined, DownOutlined, CheckCircleOutlined, KeyOutlined, TeamOutlined, StopOutlined } from '@ant-design/icons';
 
 import dayjs, { type Dayjs } from 'dayjs';
 
@@ -52,11 +52,7 @@ import { organizationApi } from '../services/organizationApi';
 import { ImportExcelButton } from '../components/ImportExcelButton';
 import { DownloadExcelTemplateButton } from '../components/DownloadExcelTemplateButton';
 import { ActivityStatusTag } from '../components/ActivityStatusTag';
-import {
-  previewLopCode,
-  previewMaHoSo,
-  previewSinhVienMa,
-} from '../utils/orgCodePreview';
+import { previewMaHoSo } from '../utils/orgCodePreview';
 
 import type { BoMon, Khoa, Lop, SinhVien } from '../types/organization.types';
 import { refName } from '../types/organization.types';
@@ -101,34 +97,24 @@ export function LopSinhVienPage() {
   const [lopDetailCountLoading, setLopDetailCountLoading] = useState(false);
   const [svModal, setSvModal] = useState<{ open: boolean; editing?: SinhVien }>({ open: false });
   const [svDetailModal, setSvDetailModal] = useState<{ open: boolean; sv?: SinhVien }>({ open: false });
+  const [selectedSvIds, setSelectedSvIds] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const [lopForm] = Form.useForm();
 
   const [svForm] = Form.useForm();
+  const svLopIdWatch = Form.useWatch('lopId', svForm) as string | undefined;
 
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
 
-  const [allLopCodes, setAllLopCodes] = useState<string[]>([]);
-
   const [allOrgEmails, setAllOrgEmails] = useState<string[]>([]);
 
-  const [allSvCodes, setAllSvCodes] = useState<string[]>([]);
   const [allMaHoSo, setAllMaHoSo] = useState<string[]>([]);
-
-  const lopAcademicYearWatch = Form.useWatch('academicYear', lopForm);
-
-  useEffect(() => {
-    if (!lopModal.open || lopModal.editing) return;
-    const bm = boMons.find((b) => b._id === boMonId);
-    const kh = khoas.find((k) => k._id === khoaId);
-    lopForm.setFieldValue('code', previewLopCode(bm?.code || kh?.code, lopAcademicYearWatch, allLopCodes));
-  }, [lopModal.open, lopModal.editing, boMonId, boMons, khoaId, khoas, lopAcademicYearWatch, allLopCodes, lopForm]);
 
   useEffect(() => {
     if (!svModal.open || svModal.editing) return;
-    svForm.setFieldValue('maSV', previewSinhVienMa(selectedLop?.code, allSvCodes));
     svForm.setFieldValue('maHoSo', previewMaHoSo(allMaHoSo));
-  }, [svModal.open, svModal.editing, selectedLop?.code, allSvCodes, allMaHoSo, svForm]);
+  }, [svModal.open, svModal.editing, allMaHoSo, svForm]);
 
 
 
@@ -206,9 +192,18 @@ export function LopSinhVienPage() {
   const dateOrDash = (value?: string | null) =>
     value ? dayjs(value).format(DATE_DISPLAY_FORMAT) : '—';
 
+  const getLopCode = (sv: SinhVien) => {
+    if (typeof sv.lopId === 'object' && sv.lopId?.code) return sv.lopId.code;
+    const id = refId(sv.lopId);
+    return lops.find((l) => l._id === id)?.code || selectedLop?.code || '';
+  };
+
   const getLopDisplayName = (sv: SinhVien) => {
-    if (sv.lopHoc) return sv.lopHoc;
     if (typeof sv.lopId === 'object' && sv.lopId?.name) return sv.lopId.name;
+    const id = refId(sv.lopId);
+    const matched = lops.find((l) => l._id === id);
+    if (matched?.name) return matched.name;
+    if (sv.lopHoc) return sv.lopHoc;
     return selectedLop?.name || '—';
   };
 
@@ -336,6 +331,7 @@ export function LopSinhVienPage() {
         isActive: 'all',
       });
       setSinhViens(res.data.data);
+      setSelectedSvIds([]);
     } catch (err) {
       message.error(getApiErrorMessage(err, 'Không tải được danh sách sinh viên'));
     } finally {
@@ -389,37 +385,17 @@ export function LopSinhVienPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  const loadAllLopCodes = useCallback(async () => {
-    const res = await organizationApi.lops.list({
-      ...(khoaId ? { khoaId } : {}),
-      ...(boMonId ? { boMonId } : {}),
-      limit: 500,
-      isActive: 'all',
-    });
-    setAllLopCodes(res.data.data.map((lop) => lop.code.toUpperCase()));
-  }, [khoaId, boMonId]);
-
-
-
   const refreshOrgEmails = useCallback(async () => {
-
     setAllOrgEmails(await fetchAllOrgEmails());
-
   }, []);
 
-
-
   const loadAllSvCodes = useCallback(async () => {
-
     const res = await organizationApi.sinhViens.list({ limit: 500, isActive: 'all' });
-
-    setAllSvCodes(res.data.data.map((sv) => sv.maSV.toUpperCase()));
     setAllMaHoSo(
       res.data.data
         .map((sv) => String(sv.maHoSo || '').toUpperCase())
         .filter(Boolean),
     );
-
   }, []);
 
 
@@ -437,6 +413,7 @@ export function LopSinhVienPage() {
   const openCreateSvModal = () => {
     svForm.resetFields();
     svForm.setFieldsValue({
+      lopId: selectedLop?._id,
       ...buildSvDerivedFields(selectedLop),
       gender: 'male',
       status: 'Đang học',
@@ -450,12 +427,17 @@ export function LopSinhVienPage() {
   };
 
   const openEditSvModal = (sv: SinhVien) => {
-    const values: Record<string, unknown> = { ...sv };
+    const svLopId = refId(sv.lopId);
+    const svLopObj =
+      (typeof sv.lopId === 'object' && sv.lopId ? (sv.lopId as Lop) : null) ??
+      lops.find((l) => l._id === svLopId) ??
+      selectedLop;
+    const values: Record<string, unknown> = { ...sv, lopId: svLopId };
     for (const field of SV_DATE_FIELDS) {
       values[field] = toDayjs(sv[field]);
     }
-    const derived = buildSvDerivedFields(selectedLop);
-    if (!values.lopHoc) values.lopHoc = derived.lopHoc;
+    const derived = buildSvDerivedFields(svLopObj);
+    values.lopHoc = svLopObj?.name || sv.lopHoc || derived.lopHoc;
     if (!values.nganh) values.nganh = derived.nganh;
     if (!values.chuyenNganh) values.chuyenNganh = derived.chuyenNganh;
     if (!values.khoaHoc) values.khoaHoc = derived.khoaHoc;
@@ -469,31 +451,27 @@ export function LopSinhVienPage() {
     setSvModal({ open: true, editing: sv });
   };
 
-  const requireKhoa = (action: string) => {
-    if (!khoaId) {
-      message.warning(`Vui lòng chọn khoa trước khi ${action}`);
-      return false;
-    }
-    return true;
-  };
-
   const openCreateLopModal = () => {
-    if (!requireKhoa('thêm lớp')) return;
     lopForm.resetFields();
-    void loadAllLopCodes();
+    if (khoaId) {
+      lopForm.setFieldValue('khoaId', khoaId);
+    }
     setLopModal({ open: true });
   };
 
   const openEditLopModal = (lop: Lop) => {
-    lopForm.setFieldsValue({ ...lop });
-    void loadAllLopCodes();
+    lopForm.setFieldsValue({
+      ...lop,
+      khoaId: refId(lop.khoaId as string | { _id: string }),
+    });
     setLopModal({ open: true, editing: lop });
   };
 
 
 
   const handleSaveLop = async (values: {
-    code: string;
+    khoaId?: string;
+    code?: string;
     name: string;
     academicYear?: string;
   }) => {
@@ -509,18 +487,20 @@ export function LopSinhVienPage() {
         : lopModal.editing.boMonId?._id
       : undefined;
 
-    const targetKhoaId = lopModal.editing ? editingKhoaId || khoaId : khoaId;
-    const targetBoMonId = lopModal.editing ? editingBoMonId || boMonId : boMonId;
+    const targetKhoaId = values.khoaId || (lopModal.editing ? editingKhoaId || khoaId : khoaId);
+    const khoaChanged = Boolean(lopModal.editing && targetKhoaId && editingKhoaId && targetKhoaId !== editingKhoaId);
+    const targetBoMonId = khoaChanged ? undefined : lopModal.editing ? editingBoMonId || boMonId : boMonId;
 
     if (!targetKhoaId) {
-      message.warning('Vui lòng chọn khoa trước khi thêm lớp');
+      message.warning('Vui lòng chọn Khoa cho lớp');
       throw new Error('missing_context');
     }
 
     try {
+      const cleanedCode = String(values.code || '').trim().toUpperCase();
       const payload = {
         ...values,
-        code: String(values.code || '').trim().toUpperCase(),
+        ...(cleanedCode ? { code: cleanedCode } : {}),
         name: String(values.name).trim(),
         academicYear: values.academicYear ? String(values.academicYear).trim() : '',
         khoaId: targetKhoaId,
@@ -531,7 +511,7 @@ export function LopSinhVienPage() {
 
         await organizationApi.lops.update(lopModal.editing._id, payload);
 
-        message.success('Cập nhật lớp thành công');
+        message.success('Cập nhật lớp thành công (đã đồng bộ tên lớp sang sinh viên)');
 
       } else {
 
@@ -543,7 +523,8 @@ export function LopSinhVienPage() {
 
       setLopModal({ open: false });
 
-      loadLops();
+      void loadLops();
+      void loadSinhViens();
 
     } catch (err) {
 
@@ -594,15 +575,17 @@ export function LopSinhVienPage() {
   const handleSaveSv = async (values: Record<string, unknown>) => {
     const editingSv = svModal.editing;
     const editingLopId = editingSv ? refId(editingSv.lopId) : undefined;
-    const targetLop =
-      selectedLop ?? (editingLopId ? lops.find((l) => l._id === editingLopId) ?? null : null);
-    if (!targetLop && !editingSv) {
-      message.warning('Vui lòng chọn lớp trước khi thêm sinh viên mới.');
+    const pickedLopId = (values.lopId as string | undefined) || selectedLop?._id || editingLopId;
+    const targetLop = pickedLopId
+      ? lops.find((l) => l._id === pickedLopId) ?? (selectedLop?._id === pickedLopId ? selectedLop : null)
+      : null;
+    if (!pickedLopId) {
+      message.warning('Vui lòng chọn lớp cho sinh viên.');
       return;
     }
     try {
       const derived = targetLop ? buildSvDerivedFields(targetLop) : null;
-      const resolvedLopId = targetLop?._id ?? editingLopId;
+      const resolvedLopId = targetLop?._id ?? pickedLopId;
       const resolvedKhoaId =
         (targetLop
           ? typeof targetLop.khoaId === 'string'
@@ -616,9 +599,11 @@ export function LopSinhVienPage() {
             : targetLop.boMonId?._id
           : undefined) ?? (editingSv ? refId(editingSv.boMonId) : undefined);
 
+      const cleanedMaSV = String(values.maSV || '').trim().toUpperCase();
       const payload: Record<string, unknown> = {
         ...values,
-        lopHoc: values.lopHoc || derived?.lopHoc || editingSv?.lopHoc,
+        ...(cleanedMaSV ? { maSV: cleanedMaSV } : {}),
+        lopHoc: targetLop?.name || values.lopHoc || derived?.lopHoc || editingSv?.lopHoc,
         nganh: values.nganh || derived?.nganh || editingSv?.nganh,
         chuyenNganh: values.chuyenNganh || derived?.chuyenNganh || editingSv?.chuyenNganh,
         khoaHoc: values.khoaHoc || derived?.khoaHoc || editingSv?.khoaHoc,
@@ -626,9 +611,10 @@ export function LopSinhVienPage() {
         ...(resolvedKhoaId ? { khoaId: resolvedKhoaId } : {}),
         ...(resolvedBoMonId ? { boMonId: resolvedBoMonId } : {}),
       };
-      for (const key of ['_id', 'createdAt', 'updatedAt', '__v', 'userId', 'maSV', 'maHoSo']) {
+      for (const key of ['_id', 'createdAt', 'updatedAt', '__v', 'userId', 'maHoSo']) {
         delete payload[key];
       }
+      if (!cleanedMaSV) delete payload.maSV;
       for (const field of SV_DATE_FIELDS) {
         payload[field] = toIsoOrNull(values[field] as Dayjs | null | undefined);
       }
@@ -639,7 +625,7 @@ export function LopSinhVienPage() {
       }
       message.success('Lưu thành công');
       setSvModal({ open: false });
-      loadSinhViens();
+      void loadSinhViens();
     } catch (err) {
       if ((err as { errorFields?: unknown }).errorFields) {
         throw err;
@@ -647,6 +633,51 @@ export function LopSinhVienPage() {
       message.error(getApiErrorMessage(err, 'Không thể lưu thông tin sinh viên'));
       throw err;
     }
+  };
+
+  const handleBulkDeleteSv = () => {
+    if (!selectedSvIds.length) return;
+    Modal.confirm({
+      title: `Xóa vĩnh viễn ${selectedSvIds.length} sinh viên đã chọn?`,
+      content: (
+        <div className="space-y-1.5 text-sm">
+          <p className="mb-0">
+            Hệ thống sẽ <strong>xóa vĩnh viễn</strong> hồ sơ sinh viên và tài khoản đăng nhập tương ứng
+            đối với các sinh viên <strong>chưa phát sinh hồ sơ/đơn</strong> (phù hợp dọn dữ liệu import nhầm/sai).
+          </p>
+          <p className="mb-0 text-xs text-[var(--app-text-muted)]">
+            Những sinh viên đã từng nộp hồ sơ sẽ được tự động giữ lại để bảo toàn chứng cứ pháp lý.
+          </p>
+        </div>
+      ),
+      okText: `Xóa ${selectedSvIds.length} sinh viên`,
+      cancelText: 'Hủy',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        setBulkDeleting(true);
+        try {
+          const res = await organizationApi.sinhViens.bulkDelete(selectedSvIds);
+          const { deletedCount, blocked } = res.data.data;
+          if (deletedCount > 0 && blocked.length === 0) {
+            message.success(`Đã xóa vĩnh viễn ${deletedCount} sinh viên.`);
+          } else if (deletedCount > 0 && blocked.length > 0) {
+            message.warning(
+              `Đã xóa vĩnh viễn ${deletedCount} sinh viên; giữ lại ${blocked.length} sinh viên đã có hồ sơ trên hệ thống.`,
+            );
+          } else {
+            message.warning(
+              `Không xóa được sinh viên nào do tất cả (${blocked.length}) đều đã có hồ sơ trên hệ thống. Hãy dùng «Ngừng hoạt động».`,
+            );
+          }
+          setSelectedSvIds([]);
+          void loadSinhViens();
+        } catch (err) {
+          message.error(getApiErrorMessage(err, 'Không thể xóa hàng loạt sinh viên'));
+        } finally {
+          setBulkDeleting(false);
+        }
+      },
+    });
   };
 
   const SV_FIELD_LABELS: Record<string, string> = {
@@ -837,22 +868,41 @@ export function LopSinhVienPage() {
                   rowKey="_id"
                   size="small"
                   dataSource={lops}
-                  pagination={false}
+                  pagination={{ pageSize: 15, hideOnSinglePage: true }}
                   locale={{ emptyText: 'Chưa có lớp' }}
-                  rowSelection={{
-                    type: 'radio',
-                    selectedRowKeys: selectedLop ? [selectedLop._id] : [],
-                    onChange: (_, rows) => {
-                      selectLopAndShowStudents(rows[0] ?? null);
-                    },
-                  }}
                   columns={[
-                    { title: 'Tên lớp', dataIndex: 'name' },
+                    {
+                      title: 'Mã lớp',
+                      dataIndex: 'code',
+                      width: 130,
+                      render: (code: string) => (
+                        <Tag className="font-mono font-semibold">{code || '—'}</Tag>
+                      ),
+                    },
+                    {
+                      title: 'Tên lớp',
+                      dataIndex: 'name',
+                      render: (name: string, r: Lop) => (
+                        <button
+                          type="button"
+                          onClick={() => selectLopAndShowStudents(r)}
+                          className="text-left font-medium text-[var(--app-accent)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                        >
+                          {name}
+                        </button>
+                      ),
+                    },
                     {
                       title: 'Khoa',
                       key: 'khoa',
                       ellipsis: true,
                       render: (_, r: Lop) => refName(r.khoaId as Khoa),
+                    },
+                    {
+                      title: 'Niên khóa',
+                      dataIndex: 'academicYear',
+                      width: 100,
+                      render: (val?: string) => val || '—',
                     },
                     {
                       title: 'Trạng thái',
@@ -874,17 +924,22 @@ export function LopSinhVienPage() {
                             onClick: ({ domEvent }) => domEvent.stopPropagation(),
                             items: [
                               {
+                                key: 'students',
+                                icon: <TeamOutlined className="text-blue-500" />,
+                                label: 'Xem sinh viên',
+                                onClick: () => selectLopAndShowStudents(r),
+                              },
+                              {
                                 key: 'edit',
                                 icon: <EditOutlined className="text-amber-500" />,
-                                label: 'Sửa',
+                                label: 'Sửa mã / tên lớp',
                                 onClick: () => openEditLopModal(r),
                               },
                               r.isActive !== false
                                 ? {
                                     key: 'deactivate',
-                                    icon: <DeleteOutlined className="text-red-500" />,
-                                    label: <span className="text-red-500">Ngừng hoạt động</span>,
-                                    danger: true,
+                                    icon: <StopOutlined className="text-amber-600" />,
+                                    label: 'Ngừng hoạt động',
                                     onClick: () => {
                                       Modal.confirm({
                                         title: 'Ngừng hoạt động lớp?',
@@ -894,9 +949,9 @@ export function LopSinhVienPage() {
                                         okButtonProps: { danger: true },
                                         onOk: async () => {
                                           try {
-                                            await organizationApi.lops.remove(r._id);
+                                            await organizationApi.lops.remove(r._id, false);
                                             message.success('Đã chuyển sang ngừng hoạt động');
-                                            loadLops();
+                                            void loadLops();
                                           } catch (err) {
                                             message.error(
                                               getApiErrorMessage(err, 'Không thể ngừng hoạt động lớp'),
@@ -920,7 +975,7 @@ export function LopSinhVienPage() {
                                           try {
                                             await organizationApi.lops.update(r._id, { isActive: true });
                                             message.success('Đã kích hoạt lại');
-                                            loadLops();
+                                            void loadLops();
                                           } catch (err) {
                                             message.error(
                                               getApiErrorMessage(err, 'Không thể kích hoạt lại lớp'),
@@ -931,6 +986,35 @@ export function LopSinhVienPage() {
                                       });
                                     },
                                   },
+                              { type: 'divider' as const },
+                              {
+                                key: 'hard-delete',
+                                icon: <DeleteOutlined />,
+                                label: 'Xóa vĩnh viễn',
+                                danger: true,
+                                onClick: () => {
+                                  Modal.confirm({
+                                    title: `Xóa vĩnh viễn lớp ${r.code} — ${r.name}?`,
+                                    content:
+                                      'Chỉ xóa được lớp không còn sinh viên nào (phù hợp dọn lớp tạo nhầm/import sai).',
+                                    okText: 'Xóa vĩnh viễn',
+                                    cancelText: 'Hủy',
+                                    okButtonProps: { danger: true },
+                                    onOk: async () => {
+                                      try {
+                                        await organizationApi.lops.remove(r._id, true);
+                                        message.success('Đã xóa vĩnh viễn lớp');
+                                        void loadLops();
+                                      } catch (err) {
+                                        message.error(
+                                          getApiErrorMessage(err, 'Không thể xóa vĩnh viễn lớp'),
+                                        );
+                                        throw err;
+                                      }
+                                    },
+                                  });
+                                },
+                              },
                             ],
                           }}
                         >
@@ -972,11 +1056,20 @@ export function LopSinhVienPage() {
                           void loadSinhViens();
                         }}
                       />
-                      {selectedLop ? (
-                        <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreateSvModal}>
-                          Thêm
+                      <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreateSvModal}>
+                        Thêm
+                      </Button>
+                      {selectedSvIds.length > 0 && (
+                        <Button
+                          danger
+                          size="small"
+                          icon={<DeleteOutlined />}
+                          loading={bulkDeleting}
+                          onClick={handleBulkDeleteSv}
+                        >
+                          Xóa {selectedSvIds.length} sinh viên đã chọn
                         </Button>
-                      ) : null}
+                      )}
                     </Space>
                   </div>
                 }
@@ -984,8 +1077,10 @@ export function LopSinhVienPage() {
                 <div className="flex flex-wrap gap-2 mb-3 w-full">
                   <Select
                     placeholder="Tất cả các lớp"
-                    className="w-full sm:w-[260px]"
+                    className="w-full sm:w-[280px]"
                     allowClear
+                    showSearch
+                    optionFilterProp="label"
                     value={selectedLop?._id}
                     onChange={handleSelectLopById}
                     options={lops.map((lop) => ({
@@ -1003,7 +1098,7 @@ export function LopSinhVienPage() {
                 </div>
 
                 <p className="text-xs text-[var(--app-text-muted)] mb-2">
-                  Bấm <strong>Nhập Excel</strong> trực tiếp (không cần chọn lớp trước nếu tệp đã có cột <strong>Khoa</strong> và <strong>Lớp</strong> — hệ thống sẽ tự tạo Lớp và tự tạo tài khoản sinh viên với mật khẩu mặc định <strong>Pmtthc@123</strong>). Hỗ trợ cả tệp mẫu gọn lẫn tệp xuất nguyên bản từ Phòng Đào tạo.
+                  Bấm <strong>Import Excel</strong> trực tiếp (không cần chọn lớp trước nếu tệp đã có cột <strong>Khoa</strong> và <strong>Lớp</strong> — hệ thống tự tạo Lớp và tài khoản sinh viên, mật khẩu mặc định <strong>Pmtthc@123</strong>). Nếu import nhầm, có thể tick chọn nhiều dòng rồi bấm <strong>Xóa</strong> (chỉ áp dụng sinh viên chưa có hồ sơ).
                 </p>
 
                 <ResponsiveTable
@@ -1012,13 +1107,39 @@ export function LopSinhVienPage() {
                     loading={loading}
                     dataSource={sinhViens}
                     pagination={{ pageSize: 10 }}
+                    rowSelection={{
+                      selectedRowKeys: selectedSvIds,
+                      onChange: (keys) => setSelectedSvIds(keys.map(String)),
+                    }}
                     columns={[
-                      { title: 'Mã SV', dataIndex: 'maSV', width: 130 },
+                      { title: 'Mã SV', dataIndex: 'maSV', width: 120 },
                       { title: 'Họ tên', dataIndex: 'fullName' },
                       {
                         title: 'Lớp',
-                        width: 200,
-                        render: (_, r) => getLopDisplayName(r),
+                        width: 240,
+                        render: (_, r) => {
+                          const code = getLopCode(r);
+                          const name = getLopDisplayName(r);
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {code ? <Tag className="font-mono text-[11px] m-0">{code}</Tag> : null}
+                              <span className="text-xs">{name}</span>
+                            </div>
+                          );
+                        },
+                      },
+                      {
+                        title: 'Email',
+                        dataIndex: 'email',
+                        ellipsis: true,
+                        render: (email?: string) => (
+                          <span className="font-mono text-xs text-[var(--app-text-muted)]">{email || '—'}</span>
+                        ),
+                      },
+                      {
+                        title: 'Trạng thái',
+                        width: 130,
+                        render: (_: unknown, r: SinhVien) => <ActivityStatusTag active={r.isActive} />,
                       },
                       {
                         title: 'Thao tác',
@@ -1069,21 +1190,20 @@ export function LopSinhVienPage() {
                                 r.isActive !== false
                                   ? {
                                       key: 'deactivate',
-                                      icon: <DeleteOutlined className="text-red-500" />,
-                                      danger: true,
-                                      label: <span className="text-red-500">Ngừng hoạt động</span>,
+                                      icon: <StopOutlined className="text-amber-600" />,
+                                      label: 'Ngừng hoạt động',
                                       onClick: () =>
                                         Modal.confirm({
                                           title: 'Ngừng hoạt động sinh viên?',
                                           content:
-                                            'Sinh viên sẽ hiển thị trạng thái Ngừng hoạt động, không bị xóa khỏi danh sách.',
+                                            'Sinh viên sẽ bị khóa đăng nhập và hiển thị Ngừng hoạt động, vẫn giữ nguyên lịch sử hồ sơ.',
                                           okText: 'Ngừng hoạt động',
                                           okButtonProps: { danger: true },
                                           onOk: async () => {
                                             try {
-                                              await organizationApi.sinhViens.remove(r._id);
+                                              await organizationApi.sinhViens.remove(r._id, false);
                                               message.success('Đã chuyển sang ngừng hoạt động');
-                                              loadSinhViens();
+                                              void loadSinhViens();
                                             } catch (err) {
                                               message.error(
                                                 getApiErrorMessage(err, 'Không thể ngừng hoạt động sinh viên'),
@@ -1106,7 +1226,7 @@ export function LopSinhVienPage() {
                                             try {
                                               await organizationApi.sinhViens.update(r._id, { isActive: true });
                                               message.success('Đã kích hoạt lại');
-                                              loadSinhViens();
+                                              void loadSinhViens();
                                             } catch (err) {
                                               message.error(
                                                 getApiErrorMessage(err, 'Không thể kích hoạt lại sinh viên'),
@@ -1116,6 +1236,34 @@ export function LopSinhVienPage() {
                                           },
                                         }),
                                     },
+                                { type: 'divider' as const },
+                                {
+                                  key: 'hard-delete',
+                                  icon: <DeleteOutlined />,
+                                  label: 'Xóa vĩnh viễn',
+                                  danger: true,
+                                  onClick: () =>
+                                    Modal.confirm({
+                                      title: `Xóa vĩnh viễn sinh viên ${r.fullName} (${r.maSV})?`,
+                                      content:
+                                        'Xóa hẳn hồ sơ sinh viên và tài khoản đăng nhập (chỉ áp dụng khi sinh viên chưa từng nộp hồ sơ).',
+                                      okText: 'Xóa vĩnh viễn',
+                                      cancelText: 'Hủy',
+                                      okButtonProps: { danger: true },
+                                      onOk: async () => {
+                                        try {
+                                          await organizationApi.sinhViens.remove(r._id, true);
+                                          message.success('Đã xóa vĩnh viễn sinh viên');
+                                          void loadSinhViens();
+                                        } catch (err) {
+                                          message.error(
+                                            getApiErrorMessage(err, 'Không thể xóa vĩnh viễn sinh viên'),
+                                          );
+                                          throw err;
+                                        }
+                                      },
+                                    }),
+                                },
                               ],
                             }}
                           >
@@ -1331,15 +1479,34 @@ export function LopSinhVienPage() {
         <Form form={lopForm} layout="vertical">
 
           <Form.Item
+            name="khoaId"
+            label="Khoa"
+            rules={[{ required: true, message: 'Vui lòng chọn Khoa' }]}
+          >
+            <Select
+              placeholder="Chọn Khoa"
+              showSearch
+              optionFilterProp="label"
+              options={khoas.map((k) => ({ value: k._id, label: k.name }))}
+            />
+          </Form.Item>
+
+          <Form.Item
             name="code"
             label="Mã lớp"
+            extra="VD: KTPM0121 (nếu để trống khi thêm mới, hệ thống tự sinh mã)"
           >
-            <Input disabled placeholder="Nhập niên khóa để xem mã" maxLength={LOP_FIELD_MAX_LENGTH} />
+            <Input
+              placeholder="VD: KTPM0121"
+              maxLength={15}
+              onPressEnter={handleLopEnterSave}
+            />
           </Form.Item>
           <Form.Item
             name="name"
             label="Tên lớp"
             validateFirst
+            extra={lopModal.editing ? 'Sửa tên lớp sẽ tự động cập nhật đồng bộ sang toàn bộ sinh viên trong lớp.' : undefined}
             rules={[
               { required: true, message: 'Vui lòng nhập tên lớp' },
               noWhitespaceOnlyRule,
@@ -1403,9 +1570,9 @@ export function LopSinhVienPage() {
                       <Form.Item
                         name="maSV"
                         label="Mã SV"
-                        rules={svModal.editing ? [] : [requiredMsg('mã SV')]}
+                        extra="Để trống khi thêm mới để tự sinh, hoặc nhập đúng MSSV (VD: 2100885)"
                       >
-                        <Input disabled placeholder="Chọn lớp để xem mã" maxLength={SV_CODE_MAX_LENGTH} />
+                        <Input placeholder="VD: 2100885" maxLength={SV_CODE_MAX_LENGTH} onPressEnter={handleSvEnterSave} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
@@ -1459,11 +1626,29 @@ export function LopSinhVienPage() {
                     </Col>
                     <Col xs={24} md={8}>
                       <Form.Item
-                        name="lopHoc"
-                        label="Lớp học"
-                        rules={svModal.editing ? [] : [requiredMsg('lớp học')]}
+                        name="lopId"
+                        label="Lớp"
+                        rules={[requiredSelectMsg('lớp')]}
                       >
-                        <Input disabled maxLength={100} />
+                        <Select
+                          placeholder="Chọn lớp (Mã lớp — Tên lớp)"
+                          showSearch
+                          optionFilterProp="label"
+                          options={lops.map((l) => ({
+                            value: l._id,
+                            label: `${l.code} — ${l.name}`,
+                          }))}
+                          onChange={(nextLopId: string) => {
+                            const matched = lops.find((l) => l._id === nextLopId);
+                            if (matched) {
+                              svForm.setFieldValue('lopHoc', matched.name);
+                              const kh = academicYearToKhoaHoc(matched.academicYear);
+                              if (kh && !svForm.getFieldValue('khoaHoc')) {
+                                svForm.setFieldValue('khoaHoc', kh);
+                              }
+                            }
+                          }}
+                        />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
@@ -1496,7 +1681,8 @@ export function LopSinhVienPage() {
                           disabled
                           value={
                             getContextKhoaName(
-                              selectedLop ??
+                              (svLopIdWatch ? lops.find((l) => l._id === svLopIdWatch) ?? null : null) ??
+                                selectedLop ??
                                 (svModal.editing
                                   ? lops.find((l) => l._id === refId(svModal.editing?.lopId)) ?? null
                                   : null),

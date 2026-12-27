@@ -57,6 +57,7 @@ mountCrud(
   ctrl.importSinhViens,
   lopSinhVienAccess,
 );
+router.post('/sinh-viens/bulk-delete', ...lopSinhVienAccess, asyncHandler(ctrl.bulkDeleteSinhViens));
 router.post('/sinh-viens/:id/reset-password', ...lopSinhVienAccess, asyncHandler(ctrl.resetSinhVienPassword));
 mountCrud('giang-viens', ctrl.listGiangViens, ctrl.createGiangVien, ctrl.updateGiangVien, ctrl.deleteGiangVien, ctrl.importGiangViens);
 
