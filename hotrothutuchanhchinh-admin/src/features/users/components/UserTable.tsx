@@ -7,6 +7,7 @@ import {
   KeyOutlined,
   LockOutlined,
   UnlockOutlined,
+  DeleteOutlined,
   DownOutlined,
 } from '@ant-design/icons';
 import { ROLE_LABELS, ROLES, USER_SELECTABLE_ROLES, type Role } from '@/shared/constants/roles';
@@ -15,10 +16,12 @@ import type { UserListItem } from '../types/users.types';
 interface UserTableProps {
   users: UserListItem[];
   loading: boolean;
+  currentUserId?: string;
   onEdit: (user: UserListItem) => void;
   onViewDetails: (user: UserListItem) => void;
   onToggleStatus: (user: UserListItem) => void;
   onResetPassword: (user: UserListItem) => void;
+  onDelete: (user: UserListItem) => void;
 }
 
 const getRoleTagColor = (role: Role) => {
@@ -47,10 +50,12 @@ const getRoleTagColor = (role: Role) => {
 export function UserTable({
   users,
   loading,
+  currentUserId,
   onEdit,
   onViewDetails,
   onToggleStatus,
   onResetPassword,
+  onDelete,
 }: UserTableProps) {
   const columns = [
     {
@@ -131,7 +136,7 @@ export function UserTable({
                 label: 'Đặt lại mật khẩu',
                 onClick: () => onResetPassword(record),
               },
-              ...(record.role !== ROLES.ADMIN
+              ...(record._id !== currentUserId
                 ? [
                     {
                       key: 'status',
@@ -142,6 +147,14 @@ export function UserTable({
                       ),
                       label: record.isActive ? 'Khóa tài khoản' : 'Kích hoạt tài khoản',
                       onClick: () => onToggleStatus(record),
+                    },
+                    { type: 'divider' as const },
+                    {
+                      key: 'delete',
+                      icon: <DeleteOutlined />,
+                      label: 'Xóa tài khoản',
+                      danger: true,
+                      onClick: () => onDelete(record),
                     },
                   ]
                 : []),

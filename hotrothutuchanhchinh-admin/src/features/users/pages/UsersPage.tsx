@@ -8,9 +8,11 @@ import {
   UserAddOutlined, 
   SearchOutlined, 
   CheckCircleOutlined,
+  ExclamationCircleOutlined,
   CalendarOutlined
 } from '@ant-design/icons';
-import { ROLE_LABELS, ROLES, USER_ROLE_OPTIONS, type Role } from '@/shared/constants/roles';
+import { ROLE_LABELS, USER_ROLE_OPTIONS, type Role } from '@/shared/constants/roles';
+import { useAppSelector } from '@/store/hooks';
 import type { UserListItem } from '../types/users.types';
 import { usersApi } from '../services/usersApi';
 import { getErrorMessage } from '@/shared/utils/errorHandler';
@@ -42,6 +44,7 @@ const getRoleTagColor = (role: Role) => {
 
 export function UsersPage() {
   const [searchParams] = useSearchParams();
+  const currentUserId = useAppSelector((state) => state.auth.user?._id);
   const [users, setUsers] = useState<UserListItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -125,8 +128,8 @@ export function UsersPage() {
   };
 
   const handleToggleStatus = async (user: UserListItem) => {
-    if (user.role === ROLES.ADMIN) {
-      message.warning('Không thể thay đổi trạng thái hoạt động của tài khoản quản trị viên.');
+    if (currentUserId && user._id === currentUserId) {
+      message.warning('Không thể tự khóa tài khoản đang đăng nhập.');
       return;
     }
 
@@ -142,6 +145,41 @@ export function UsersPage() {
     } catch (error) {
       message.error(getErrorMessage(error) || 'Lỗi khi cập nhật trạng thái hoạt động.');
     }
+  };
+
+  const handleDeleteUser = (user: UserListItem) => {
+    if (currentUserId && user._id === currentUserId) {
+      message.warning('Không thể tự xóa tài khoản đang đăng nhập.');
+      return;
+    }
+    Modal.confirm({
+      title: 'Xác nhận xóa tài khoản',
+      icon: <ExclamationCircleOutlined className="text-rose-500" />,
+      content: (
+        <div className="space-y-2 text-sm">
+          <p className="mb-0">
+            Bạn có chắc muốn xóa vĩnh viễn tài khoản <strong>{user.fullName}</strong> (
+            <span className="font-mono text-xs">{user.email}</span>)?
+          </p>
+          <p className="mb-0 text-xs text-[var(--app-text-muted)]">
+            Chỉ áp dụng cho tài khoản tạo nhầm hoặc chưa phát sinh lịch sử nộp, duyệt, ký số hồ sơ.
+            Nếu tài khoản đã có hồ sơ, hãy dùng chức năng <strong>Khóa tài khoản</strong>.
+          </p>
+        </div>
+      ),
+      okText: 'Xóa vĩnh viễn',
+      cancelText: 'Hủy bỏ',
+      okButtonProps: { danger: true },
+      async onOk() {
+        try {
+          await usersApi.delete(user._id);
+          message.success(`Đã xóa tài khoản ${user.fullName} thành công.`);
+          await fetchUsers();
+        } catch (error) {
+          message.error(getErrorMessage(error) || 'Không thể xóa tài khoản.');
+        }
+      },
+    });
   };
 
   const handleResetPassword = (user: UserListItem) => {
@@ -225,10 +263,12 @@ export function UsersPage() {
       <UserTable
         users={users}
         loading={loading}
+        currentUserId={currentUserId}
         onEdit={handleEditUserClick}
         onViewDetails={handleViewDetailsClick}
         onToggleStatus={handleToggleStatus}
         onResetPassword={handleResetPassword}
+        onDelete={handleDeleteUser}
       />
 
       <UserFormModal
@@ -236,6 +276,7 @@ export function UsersPage() {
         onCancel={() => setFormModalOpen(false)}
         onSave={handleSaveUser}
         editingUser={editingUser}
+        currentUserId={currentUserId}
         submitting={submitting}
       />
 

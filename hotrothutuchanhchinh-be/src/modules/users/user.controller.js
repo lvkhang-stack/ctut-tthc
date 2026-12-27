@@ -51,20 +51,20 @@ export const create = async (req, res) => {
 };
 
 export const update = async (req, res) => {
-  const user = await userService.update(req.params.id, req.body);
+  const user = await userService.update(req.params.id, req.body, req.user?.id);
   void writeAuditLog({
     userId: req.user?.id,
     action: 'user.update',
     entityType: 'User',
     entityId: req.params.id,
-    metadata: { role: user?.role, isActive: user?.isActive },
+    metadata: { email: user?.email, role: user?.role, isActive: user?.isActive },
     ...auditContextFromReq(req),
   });
   return successResponse(res, user, 'User updated');
 };
 
 export const updateStatus = async (req, res) => {
-  const user = await userService.updateStatus(req.params.id, req.body.isActive);
+  const user = await userService.updateStatus(req.params.id, req.body.isActive, req.user?.id);
   void writeAuditLog({
     userId: req.user?.id,
     action: 'user.status_changed',
@@ -86,7 +86,7 @@ export const remove = async (req, res) => {
     metadata: { email: user?.email },
     ...auditContextFromReq(req),
   });
-  return successResponse(res, user, 'User soft-deleted successfully');
+  return successResponse(res, user, 'Đã xóa tài khoản thành công');
 };
 
 export const getAdvisorDuty = async (req, res) => {

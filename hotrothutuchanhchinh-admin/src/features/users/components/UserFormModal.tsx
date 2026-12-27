@@ -13,6 +13,7 @@ interface UserFormModalProps {
   onCancel: () => void;
   onSave: (values: any) => void;
   editingUser: UserListItem | null;
+  currentUserId?: string;
   submitting: boolean;
 }
 
@@ -40,7 +41,8 @@ const isOfficeLevelRole = (role?: string) =>
   role === ROLES.TRUNG_TAM_ASSISTANT ||
   role === ROLES.OFFICE_STAFF;
 
-export function UserFormModal({ open, onCancel, onSave, editingUser, submitting }: UserFormModalProps) {
+export function UserFormModal({ open, onCancel, onSave, editingUser, currentUserId, submitting }: UserFormModalProps) {
+  const isEditingSelf = Boolean(editingUser && currentUserId && editingUser._id === currentUserId);
   const [form] = Form.useForm();
   const selectedRole = Form.useWatch('role', form);
   const khoaId = Form.useWatch('khoaId', form);
@@ -390,7 +392,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
             <Select
               placeholder="Chọn vai trò"
               className="h-10 rounded-lg"
-              disabled={editingUser?.role === ROLES.STUDENT}
+              disabled={editingUser?.role === ROLES.STUDENT || isEditingSelf}
               options={roleSelectOptions}
             />
           </Form.Item>
@@ -439,7 +441,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
         >
           <Input
             placeholder="Nhập địa chỉ email"
-            disabled={!!editingUser}
+            disabled={isEditingSelf}
             className="h-10 rounded-lg dark:bg-slate-800 dark:border-slate-700 dark:text-white"
           />
         </Form.Item>
@@ -614,7 +616,7 @@ export function UserFormModal({ open, onCancel, onSave, editingUser, submitting 
           className="mb-0"
         >
           <Switch
-            disabled={editingUser?.role === ROLES.ADMIN}
+            disabled={isEditingSelf}
             checkedChildren="Hoạt động"
             unCheckedChildren="Bị khóa"
           />

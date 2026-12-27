@@ -40,9 +40,24 @@ export const unlinkGoogleMeta = (id) =>
     { new: true, runValidators: true },
   ).select('-password -refreshToken');
 
+export const findByEmailExcludingId = (email, excludeId) =>
+  User.findOne({
+    email: String(email || '').trim().toLowerCase(),
+    _id: { $ne: excludeId },
+  }).select('_id email');
+
+export const countOtherActiveAdmins = (excludeId) =>
+  User.countDocuments({
+    role: 'admin',
+    isActive: true,
+    _id: { $ne: excludeId },
+  });
+
 export const remove = (id) =>
   User.findByIdAndUpdate(
     id,
     { isActive: false, refreshToken: null, rememberSession: false },
     { new: true },
   );
+
+export const hardDelete = (id) => User.findByIdAndDelete(id).select('-password -refreshToken');

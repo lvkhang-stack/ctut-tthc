@@ -30,6 +30,9 @@ import {
   isOfficeLevelRole,
 } from '../organization/phongBan.service.js';
 import Lop from '../organization/models/lop.model.js';
+import GeneratedFile from '../convertFileAndSubmit/GeneratedFile.model.js';
+import Signature from '../signatures/signature.model.js';
+import { WorkflowInstance } from '../workflows/workflow.model.js';
 const googleClient = new OAuth2Client();
 const ISSUED_DEFAULT_PASSWORDS = ['Pmtthc@123', 'Student@123'];
 
@@ -445,13 +448,53 @@ export const create = async (rawData) => {
   return linked;
 };
 
-export const update = async (id, rawData) => {
+/**
+ * Bảo vệ an toàn tài khoản quản trị:
+ * - Không cho tự khóa, tự xóa hoặc tự hạ vai trò quản trị viên của chính tài khoản đang đăng nhập.
+ * - Luôn giữ lại ít nhất 1 tài khoản quản trị viên đang hoạt động trong hệ thống.
+ * -> Khi có >= 2 tài khoản quản trị viên (ví dụ tạo nhầm), Admin vẫn sửa/đổi vai trò/khóa/xóa được ngay trên web.
+ */
+const assertAdminAccountSafeguard = async (
+  existing,
+  { actorUserId = null, nextRole = null, nextIsActive = undefined, isDeleting = false } = {},
+) => {
+  const isSelf = Boolean(actorUserId && String(actorUserId) === String(existing._id));
+  const demotingAdmin = existing.role === ROLES.ADMIN && nextRole && nextRole !== ROLES.ADMIN;
+  const deactivatingAdmin = existing.role === ROLES.ADMIN && nextIsActive === false;
+
+  if (isSelf) {
+    if (isDeleting) {
+      throw new ForbiddenError('Không thể tự xóa tài khoản đang đăng nhập');
+    }
+    if (nextIsActive === false) {
+      throw new ForbiddenError('Không thể tự khóa tài khoản đang đăng nhập');
+    }
+    if (demotingAdmin) {
+      throw new ForbiddenError('Không thể tự đổi vai trò quản trị viên của chính mình');
+    }
+  }
+
+  if (existing.role === ROLES.ADMIN && (isDeleting || deactivatingAdmin || demotingAdmin)) {
+    const otherActiveAdmins = await userRepository.countOtherActiveAdmins(existing._id);
+    if (otherActiveAdmins === 0) {
+      throw new ForbiddenError(
+        'Hệ thống phải luôn có ít nhất 1 tài khoản quản trị viên đang hoạt động',
+      );
+    }
+  }
+};
+
+export const update = async (id, rawData, actorUserId = null) => {
   const data = pickAdminUserFields(rawData);
   const existing = await userRepository.findById(id);
   if (!existing) throw new NotFoundError('User not found');
-  if (existing.role === ROLES.ADMIN && data.isActive === false) {
-    throw new ForbiddenError('Không thể khóa tài khoản quản trị viên');
-  }
+
+  await assertAdminAccountSafeguard(existing, {
+    actorUserId,
+    nextRole: data.role,
+    nextIsActive: data.isActive,
+  });
+
   if (data.password) {
     if (typeof data.password !== 'string' || data.password.length < 8) {
       throw new ValidationError('Mật khẩu phải có ít nhất 8 ký tự');
@@ -465,9 +508,24 @@ export const update = async (id, rawData) => {
     data.phone = assertValidPhoneIfProvided(data.phone);
   }
   const role = data.role || existing.role;
-  const emailToCheck = data.email !== undefined ? data.email : existing.email;
-  if (data.email != null || (data.role && data.role !== existing.role)) {
-    assertEmailByRole(emailToCheck, role);
+  let emailChanged = false;
+  if (data.email !== undefined) {
+    const normalizedEmail = String(data.email || '').trim().toLowerCase();
+    assertEmailByRole(normalizedEmail, role);
+    if (normalizedEmail !== String(existing.email || '').trim().toLowerCase()) {
+      const duplicate = await userRepository.findByEmailExcludingId(normalizedEmail, id);
+      if (duplicate) {
+        throw new ValidationError('Địa chỉ email này đã được sử dụng bởi tài khoản khác');
+      }
+      data.email = normalizedEmail;
+      data.refreshToken = null;
+      data.rememberSession = false;
+      emailChanged = true;
+    } else {
+      data.email = normalizedEmail;
+    }
+  } else if (data.role && data.role !== existing.role) {
+    assertEmailByRole(existing.email, role);
   }
   if (data.isActive === false) {
     data.refreshToken = null;
@@ -523,12 +581,18 @@ export const update = async (id, rawData) => {
     },
     { excludeUserId: id },
   );
-  const user = await userRepository.update(id, payload);
+  let user = await userRepository.update(id, payload);
   if (!user) throw new NotFoundError('User not found');
+  if (emailChanged) {
+    user = (await userRepository.unlinkGoogleMeta(id)) || user;
+  }
   let linked = await linkOrgEntitiesToUser(user);
 
   if (linked.role === ROLES.STUDENT) {
     linked = await ensureSinhVienForStudentUser(linked);
+    if (emailChanged && linked.sinhVienId) {
+      await SinhVien.findByIdAndUpdate(linked.sinhVienId, { email: linked.email });
+    }
   }
 
   if (linked.role === ROLES.LECTURER) {
@@ -557,12 +621,13 @@ export const assignAdvisorDuty = async (id, data) => {
   });
 };
 
-export const updateStatus = async (id, isActive) => {
+export const updateStatus = async (id, isActive, actorUserId = null) => {
   const existing = await userRepository.findById(id);
   if (!existing) throw new NotFoundError('User not found');
-  if (existing.role === ROLES.ADMIN) {
-    throw new ForbiddenError('Không thể thay đổi trạng thái hoạt động của tài khoản quản trị viên');
-  }
+  await assertAdminAccountSafeguard(existing, {
+    actorUserId,
+    nextIsActive: isActive,
+  });
 
   if (isActive) {
     await assertExclusiveLeadershipRole(existing, { excludeUserId: id });
@@ -584,20 +649,36 @@ export const updateStatus = async (id, isActive) => {
 export const remove = async (id, actorUserId = null) => {
   const existing = await userRepository.findById(id);
   if (!existing) throw new NotFoundError('User not found');
-  if (existing.role === ROLES.ADMIN) {
-    throw new ForbiddenError('Không thể xóa/khóa tài khoản quản trị viên');
-  }
-  if (actorUserId && String(actorUserId) === String(id)) {
-    throw new ForbiddenError('Không thể tự khóa tài khoản của chính mình');
-  }
-  const user = await userRepository.remove(id);
-  if (!user) throw new NotFoundError('User not found');
+  await assertAdminAccountSafeguard(existing, {
+    actorUserId,
+    isDeleting: true,
+  });
 
-  if (user.role === ROLES.STUDENT) {
-    await syncSinhVienActiveFromUser(user, false);
+  const [hasDossiers, hasSignatures, hasWorkflowActivity] = await Promise.all([
+    GeneratedFile.exists({ $or: [{ submittedBy: id }, { issuedBy: id }] }),
+    Signature.exists({ signedBy: id }),
+    WorkflowInstance.exists({
+      $or: [{ issuedBy: id }, { 'steps.handledBy': id }],
+    }),
+  ]);
+
+  if (hasDossiers || hasSignatures || hasWorkflowActivity) {
+    throw new ForbiddenError(
+      'Tài khoản này đã phát sinh lịch sử nộp, duyệt hoặc ký số hồ sơ nên không thể xóa vĩnh viễn để bảo toàn hồ sơ pháp lý. Vui lòng dùng chức năng «Khóa tài khoản».',
+    );
   }
 
-  return user;
+  const deleted = await userRepository.hardDelete(id);
+  if (!deleted) throw new NotFoundError('User not found');
+
+  if (existing.role === ROLES.STUDENT && existing.sinhVienId) {
+    await SinhVien.findByIdAndDelete(existing.sinhVienId);
+  }
+  if (existing.giangVienId) {
+    await GiangVien.findByIdAndDelete(existing.giangVienId);
+  }
+
+  return deleted;
 };
 
 const sanitizeProfilePayload = (data) => {
