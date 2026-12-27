@@ -271,18 +271,6 @@ export default function Header({
                                 Thủ tục
                             </a>
                         </li>
-                        {studentId && (
-                            <li className="nav-item">
-                                <a
-                                    href="#search"
-                                    className={`nav-link ${isMyRecordsActive ? 'active' : ''}`}
-                                    aria-current={isMyRecordsActive ? 'page' : undefined}
-                                    onClick={(e) => handlePageTabClick('search', e)}
-                                >
-                                    Hồ sơ của tôi
-                                </a>
-                            </li>
-                        )}
                         <li className="nav-item">
                             <a
                                 href="#procedures-guide"
