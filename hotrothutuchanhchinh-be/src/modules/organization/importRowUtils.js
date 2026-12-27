@@ -146,8 +146,64 @@ const buildHeaderNames = (headerRow, rowIndex) => {
   });
 };
 
+const US_MONTH_FIRST_NUMFMT_RE = /^(?:\[[^\]]*\])?\s*m+\s*[\/\-]\s*d+/i;
+
+const isExcelDateSerialNumber = (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 20000 && value <= 80000;
+
+/**
+ * Khi người dùng Việt Nam gõ ngày DD/MM/YYYY (vd. 3/8/2001) vào Excel cài locale tiếng Anh (en-US),
+ * Excel tự hiểu nhầm thành tháng/ngày (MM/DD/YYYY = 08/03/2001) với định dạng mặc định `m/d/yy`,
+ * trong khi các ngày có ngày > 12 (vd. 14/05/2021) vẫn bị giữ dạng text.
+ * Nếu cả cột chỉ có các ô số dạng `m/d/...` mà không có ô nào ngày > 12 thì khôi phục lại đúng DD/MM/YYYY.
+ */
+const restoreVietnameseAmbiguousExcelDates = (sheet, matrix, headerRowIndex) => {
+  const parseDateCode = XLSX.SSF?.parse_date_code;
+  if (typeof parseDateCode !== 'function' || !sheet || !matrix.length) return;
+
+  const ref = sheet['!ref'];
+  if (!ref) return;
+  const range = XLSX.utils.decode_range(ref);
+  const colStats = new Map();
+
+  for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+    const sheetRow = range.s.r + r;
+    const rowArr = matrix[r];
+    if (!Array.isArray(rowArr)) continue;
+    for (let c = 0; c < rowArr.length; c++) {
+      const cellObj = sheet[XLSX.utils.encode_cell({ r: sheetRow, c: range.s.c + c })];
+      if (!cellObj || cellObj.t !== 'n' || !isExcelDateSerialNumber(cellObj.v)) continue;
+      const fmt = String(cellObj.z || '').trim();
+      if (!US_MONTH_FIRST_NUMFMT_RE.test(fmt)) continue;
+      const parsed = parseDateCode(cellObj.v);
+      if (!parsed || !parsed.y) continue;
+      const stat = colStats.get(c) || { hasUsFormat: false, hasDefiniteMonthFirst: false };
+      stat.hasUsFormat = true;
+      if (parsed.d > 12) stat.hasDefiniteMonthFirst = true;
+      colStats.set(c, stat);
+    }
+  }
+
+  for (const [c, stat] of colStats.entries()) {
+    if (!stat.hasUsFormat || stat.hasDefiniteMonthFirst) continue;
+    for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+      const sheetRow = range.s.r + r;
+      const rowArr = matrix[r];
+      if (!Array.isArray(rowArr)) continue;
+      const cellObj = sheet[XLSX.utils.encode_cell({ r: sheetRow, c: range.s.c + c })];
+      if (!cellObj || cellObj.t !== 'n' || !isExcelDateSerialNumber(cellObj.v)) continue;
+      const fmt = String(cellObj.z || '').trim();
+      if (!US_MONTH_FIRST_NUMFMT_RE.test(fmt)) continue;
+      const parsed = parseDateCode(cellObj.v);
+      if (!parsed || !parsed.y || parsed.m < 1 || parsed.m > 12 || parsed.d < 1 || parsed.d > 12) continue;
+      // Excel đọc nhầm DD/MM thành MM/DD -> parsed.m chính là ngày, parsed.d chính là tháng
+      rowArr[c] = `${String(parsed.m).padStart(2, '0')}/${String(parsed.d).padStart(2, '0')}/${parsed.y}`;
+    }
+  }
+};
+
 export const parseExcelRows = (buffer) => {
-  const workbook = XLSX.read(buffer, { type: 'buffer', codepage: 65001 });
+  const workbook = XLSX.read(buffer, { type: 'buffer', codepage: 65001, cellNF: true });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
@@ -156,6 +212,7 @@ export const parseExcelRows = (buffer) => {
   }
 
   const headerRowIndex = findHeaderRowIndex(matrix);
+  restoreVietnameseAmbiguousExcelDates(sheet, matrix, headerRowIndex);
   const headers = buildHeaderNames(matrix[headerRowIndex], headerRowIndex);
   const rows = [];
 
@@ -231,11 +288,14 @@ export const parseExcelDate = (value) => {
     const serial = Number(text);
     if (serial >= 20000 && serial <= 80000) return parseExcelDate(serial);
   }
-  const dmy = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  const dmy = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/);
   if (dmy) {
     const day = Number(dmy[1]);
     const month = Number(dmy[2]);
-    const year = Number(dmy[3]);
+    let year = Number(dmy[3]);
+    if (dmy[3].length === 2) {
+      year += year <= 35 ? 2000 : 1900;
+    }
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
     // Ngày lịch, không phụ thuộc múi giờ máy import (local midnight sẽ lùi 1 ngày khi hiển thị UTC).
     const date = new Date(Date.UTC(year, month - 1, day));

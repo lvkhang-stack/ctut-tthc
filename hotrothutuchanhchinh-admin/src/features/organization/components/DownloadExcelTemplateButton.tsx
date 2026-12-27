@@ -56,6 +56,27 @@ function writePrefillWorkbook(
   ws['!cols'] = headers.map((h, i) => ({
     wch: Math.min(48, Math.max(14, String(h).length + 2, Math.ceil(String(guides[i] || '').length * 0.55))),
   }));
+  // Định dạng cột ngày/CCCD/SĐT thành Text (@) để Excel tiếng Anh không tự đảo DD/MM thành MM/DD hoặc mất số 0 đầu
+  headers.forEach((h, colIdx) => {
+    const lower = String(h || '').toLowerCase();
+    const isTextProtectedCol =
+      lower.includes('ngày') ||
+      lower.includes('cccd') ||
+      lower.includes('cmnd') ||
+      lower.includes('điện thoại') ||
+      lower.includes('sđt') ||
+      lower.includes('tài khoản');
+    if (!isTextProtectedCol) return;
+    for (let r = 2; r <= 200; r++) {
+      const addr = xlsxUtils.encode_cell({ r, c: colIdx });
+      if (ws[addr]) {
+        ws[addr].t = 's';
+        ws[addr].z = '@';
+      } else {
+        ws[addr] = { t: 's', v: '', z: '@' };
+      }
+    }
+  });
   xlsxUtils.book_append_sheet(wb, ws, sheetName);
   xlsxWriteFile(wb, fileName);
 }
