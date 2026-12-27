@@ -173,12 +173,15 @@ export const formatVndAmount = (amount) => {
   return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
+/** Khoảng trắng rộng (non-breaking spaces) để không bị Word/LibreOffice gom sát vào đơn vị phía sau */
+const BLANK_INLINE_GAP = '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0';
+
 const formatOptionalSupportVnd = (value) => {
   const raw = String(value ?? '').trim();
-  if (!raw || raw === '/') return EMPTY_FIELD_VALUE;
+  if (!raw || raw === '/') return BLANK_INLINE_GAP;
   const amount = parseVndAmount(raw);
   if (amount > 0) return formatVndAmount(amount);
-  return EMPTY_FIELD_VALUE;
+  return BLANK_INLINE_GAP;
 };
 
 /** Xác định có bắt buộc tải lên minh chứng học tập hay không (SV năm nhất nộp Phụ lục 1). */
@@ -560,7 +563,7 @@ export const applyStemDerivedFields = (
     const normBaoLuu = normText(rawBaoLuu);
     next.SO_THANG_BAO_LUU =
       !rawBaoLuu || rawBaoLuu === '/' || normBaoLuu === '0' || normBaoLuu === 'khongco' || normBaoLuu === 'khong'
-        ? '0'
+        ? BLANK_INLINE_GAP
         : rawBaoLuu;
   }
 
