@@ -59,7 +59,8 @@ import { refName } from '../types/organization.types';
 
 const toDayjs = (value?: string | null) => (value ? dayjs(value) : null);
 
-const toIsoOrNull = (value?: Dayjs | null) => (value ? value.toISOString() : null);
+const toIsoOrNull = (value?: Dayjs | null) =>
+  value ? `${value.format('YYYY-MM-DD')}T00:00:00.000Z` : null;
 
 const SV_DATE_FIELDS = [
   'ngayVaoTruong',
@@ -1358,7 +1359,7 @@ export function LopSinhVienPage() {
       >
         {svDetailModal.sv && (() => {
           const sv = svDetailModal.sv;
-          const descProps = { bordered: true, size: 'small' as const, column: { xs: 1, sm: 2, md: 3 } };
+          const descProps = { bordered: true, size: 'small' as const, column: { xs: 1, sm: 2 } };
           return (
             <Tabs
               items={[
@@ -1389,7 +1390,7 @@ export function LopSinhVienPage() {
                       <Descriptions.Item label="Phường/Xã">{textOrDash(sv.phuongXa)}</Descriptions.Item>
                       <Descriptions.Item label="Tên tỉnh">{textOrDash(sv.tenTinh)}</Descriptions.Item>
                       <Descriptions.Item label="Tên huyện">{textOrDash(sv.tenHuyen)}</Descriptions.Item>
-                      <Descriptions.Item label="Ghi chú" span={3}>{textOrDash(sv.ghiChu)}</Descriptions.Item>
+                      <Descriptions.Item label="Ghi chú" span={2}>{textOrDash(sv.ghiChu)}</Descriptions.Item>
                       <Descriptions.Item label="Hoạt động">
                         <ActivityStatusTag active={sv.isActive} />
                       </Descriptions.Item>
@@ -1421,11 +1422,11 @@ export function LopSinhVienPage() {
                   label: 'Liên hệ',
                   children: (
                     <Descriptions {...descProps} className="mt-1">
-                      <Descriptions.Item label="Email" span={2}>{textOrDash(sv.email)}</Descriptions.Item>
+                      <Descriptions.Item label="Email">{textOrDash(sv.email)}</Descriptions.Item>
                       <Descriptions.Item label="Điện thoại">{textOrDash(sv.phone)}</Descriptions.Item>
-                      <Descriptions.Item label="Địa chỉ liên hệ" span={3}>{textOrDash(sv.diaChiLienHe)}</Descriptions.Item>
-                      <Descriptions.Item label="Nơi sinh" span={3}>{textOrDash(sv.noiSinh)}</Descriptions.Item>
-                      <Descriptions.Item label="Địa chỉ thường trú" span={3}>{textOrDash(sv.diaChiThuongTru)}</Descriptions.Item>
+                      <Descriptions.Item label="Địa chỉ liên hệ" span={2}>{textOrDash(sv.diaChiLienHe)}</Descriptions.Item>
+                      <Descriptions.Item label="Nơi sinh" span={2}>{textOrDash(sv.noiSinh)}</Descriptions.Item>
+                      <Descriptions.Item label="Địa chỉ thường trú" span={2}>{textOrDash(sv.diaChiThuongTru)}</Descriptions.Item>
                     </Descriptions>
                   ),
                 },

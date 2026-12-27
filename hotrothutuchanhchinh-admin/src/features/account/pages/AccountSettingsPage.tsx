@@ -79,7 +79,9 @@ export function AccountSettingsPage() {
         phone: values.phone || undefined,
         address: values.address?.trim(),
         gender: values.gender ?? null,
-        dateOfBirth: values.dateOfBirth ? values.dateOfBirth.toISOString() : null,
+        dateOfBirth: values.dateOfBirth
+          ? `${values.dateOfBirth.format('YYYY-MM-DD')}T00:00:00.000Z`
+          : null,
       });
       dispatch(setUser(response.data.data));
       message.success('Đã cập nhật thông tin cá nhân');

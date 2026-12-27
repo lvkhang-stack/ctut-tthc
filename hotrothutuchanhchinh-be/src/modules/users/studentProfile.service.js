@@ -16,7 +16,14 @@ const formatDateDisplay = (value) => {
   if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('vi-VN', { timeZone: 'UTC' });
+  // Dùng múi giờ Việt Nam (UTC+7) để cả bản ghi lưu UTC midnight (00:00Z -> 07:00+07)
+  // lẫn bản ghi lưu local midnight VN (17:00Z hôm trước -> 00:00+07) đều hiển thị đúng ngày DD/MM/YYYY.
+  return date.toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 };
 
 const toIsoDate = (value) => (value ? new Date(value).toISOString() : null);
