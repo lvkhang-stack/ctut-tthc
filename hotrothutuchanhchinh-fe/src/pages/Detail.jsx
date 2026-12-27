@@ -916,6 +916,15 @@ export default function Detail({
                 fields: formData,
             });
             if (!stemAcademic.valid) {
+                if (stemAcademic.field) {
+                    setMissingFieldKeys(new Set([stemAcademic.field]));
+                    requestAnimationFrame(() => {
+                        document.querySelector('[data-field-error="true"]')?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                        });
+                    });
+                }
                 toast.warning(stemAcademic.message);
                 return false;
             }
@@ -1846,24 +1855,34 @@ export default function Detail({
                                             gap: 10,
                                         }}
                                     >
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        <div
+                                            data-field-error={missingFieldKeys.has('DIEM_TB_NAM_TRUOC') ? 'true' : undefined}
+                                            className={missingFieldKeys.has('DIEM_TB_NAM_TRUOC') ? 'detail-group-error' : undefined}
+                                            style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
+                                        >
                                             <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
                                                 Điểm TB các môn năm học liền kề trước
+                                                <span className="detail-required-star" aria-hidden="true">*</span>
                                             </span>
                                             <input
                                                 type="text"
                                                 inputMode="decimal"
                                                 name="DIEM_TB_NAM_TRUOC"
                                                 className="detail-value-box"
-                                                placeholder="VD: 8.2 hoặc 3.4"
+                                                placeholder="Nhập điểm TB (thang 4 hoặc thang 10)"
                                                 value={formData.DIEM_TB_NAM_TRUOC || ''}
                                                 onChange={handleChange}
                                                 style={{ width: '100%' }}
                                             />
                                         </div>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        <div
+                                            data-field-error={missingFieldKeys.has('XEP_LOAI_NAM_TRUOC') ? 'true' : undefined}
+                                            className={missingFieldKeys.has('XEP_LOAI_NAM_TRUOC') ? 'detail-group-error' : undefined}
+                                            style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
+                                        >
                                             <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
                                                 Xếp loại học tập năm học liền kề trước
+                                                <span className="detail-required-star" aria-hidden="true">*</span>
                                             </span>
                                             <div className="lam-don-dropdown">
                                                 <i className="fa-solid fa-award lam-don-dropdown-icon" />

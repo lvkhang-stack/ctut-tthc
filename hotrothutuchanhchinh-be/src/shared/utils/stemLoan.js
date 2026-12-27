@@ -386,11 +386,18 @@ export const validateStemAcademicEligibility = ({ kind, studyYearNumber, fields 
       return { valid: true, message: '' };
     }
 
-    // Sinh viên từ năm hai trở đi
+    // Sinh viên từ năm hai trở đi (Mục 2b Phụ lục 1, QĐ 29/2025/QĐ-TTg)
     const prevRank = String(fields.XEP_LOAI_NAM_TRUOC || '').trim();
     const prevScoreRaw = String(fields.DIEM_TB_NAM_TRUOC || '').trim();
+    if (!prevScoreRaw) {
+      return {
+        valid: false,
+        message:
+          'Vui lòng nhập điểm trung bình các môn năm học liền kề trước (theo Mục 2b Phụ lục 1, QĐ 29/2025/QĐ-TTg).',
+      };
+    }
     const prevScore = parseScore(prevScoreRaw);
-    if (prevScoreRaw && Number.isNaN(prevScore)) {
+    if (Number.isNaN(prevScore)) {
       return {
         valid: false,
         message: 'Điểm trung bình năm học liền kề trước phải là số hợp lệ từ 0 đến 10.',
