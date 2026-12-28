@@ -17,7 +17,12 @@ export const login = async (req, res) => {
 };
 
 export const googleLogin = async (req, res) => {
-  const result = await authService.googleLogin(req.body);
+  const referer = String(req.get('referer') || '');
+  const detectedPortal = /\/admin(\/|$)/i.test(referer) ? 'admin' : 'student';
+  const result = await authService.googleLogin({
+    ...req.body,
+    portal: req.body?.portal || detectedPortal,
+  });
   void writeAuditLog({
     userId: result?.user?.id || result?.user?._id || null,
     action: 'auth.login',

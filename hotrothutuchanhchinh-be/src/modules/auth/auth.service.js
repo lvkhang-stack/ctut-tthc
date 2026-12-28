@@ -176,7 +176,7 @@ const assertGoogleEmailForRole = (email, role) => {
   assertStandardEmail(email);
 };
 
-export const googleLogin = async ({ idToken, rememberMe = false }) => {
+export const googleLogin = async ({ idToken, rememberMe = false, portal = 'student' }) => {
   const googleIdentity = await verifyGoogleIdentity(idToken);
   const user = await authRepository.findByEmailWithGoogle(googleIdentity.email);
   let linkedGoogleNow = false;
@@ -193,9 +193,18 @@ export const googleLogin = async ({ idToken, rememberMe = false }) => {
   if (!user) {
     logGoogleLoginDebug('user_not_found');
     if (googleIdentity.email.endsWith('@student.ctuet.edu.vn')) {
-      throw new UnauthorizedError('Email sinh viên này chưa được đăng ký trong hệ thống');
+      throw new UnauthorizedError(
+        'Email sinh viên này chưa được đăng ký trong hệ thống. Vui lòng liên hệ Phòng CTCT - QLSV - KN để được hỗ trợ.'
+      );
     }
-    throw new UnauthorizedError('Email Google này chưa được đăng ký trong hệ thống');
+    if (portal === 'admin') {
+      throw new UnauthorizedError(
+        'Email Google này chưa được đăng ký trong hệ thống. Vui lòng dùng email cán bộ được Trường cấp (@ctuet.edu.vn).'
+      );
+    }
+    throw new UnauthorizedError(
+      'Email Google này chưa được đăng ký trong hệ thống. Vui lòng dùng email sinh viên được Trường cấp (@student.ctuet.edu.vn).'
+    );
   }
   if (!user.isActive) {
     logGoogleLoginDebug('user_inactive');
