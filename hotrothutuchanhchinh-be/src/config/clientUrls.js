@@ -25,7 +25,7 @@ export const getAdminPortalUrl = () => {
   const urls = getClientUrls();
   return pickPortalUrl(
     urls,
-    [/hotrothutuchanhchinh-admin/i, /:5174\b/i, /admin/i],
+    [/hotrothutuchanhchinh-admin/i, /:5174\b/i, /\/vcgv(\/|$)/i, /admin/i],
     urls[0] || 'http://localhost:5174',
   );
 };
@@ -37,6 +37,6 @@ export const getStudentPortalUrl = () => {
   return pickPortalUrl(
     urls,
     [/hotrothutuchanhchinh-fe/i, /:5173\b/i, /student/i],
-    urls.find((url) => !/admin|5174/i.test(url)) || urls[0] || 'http://localhost:5173',
+    urls.find((url) => !/admin|\/vcgv(\/|$)|5174/i.test(url)) || urls[0] || 'http://localhost:5173',
   );
 };

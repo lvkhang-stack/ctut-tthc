@@ -2,6 +2,26 @@ import * as authService from './auth.service.js';
 import { successResponse } from '../../shared/utils/apiResponse.js';
 import { HTTP_STATUS } from '../../shared/constants/httpStatus.js';
 import { writeAuditLog, auditContextFromReq } from '../auditLogs/auditLog.service.js';
+import { getAdminPortalUrl } from '../../config/clientUrls.js';
+
+const detectPortalFromReferer = (referer) => {
+  const raw = String(referer || '').trim();
+  if (!raw) return 'student';
+
+  try {
+    const adminBase = getAdminPortalUrl().replace(/\/+$/, '');
+    if (adminBase && raw.toLowerCase().startsWith(`${adminBase.toLowerCase()}/`)) {
+      return 'admin';
+    }
+    if (adminBase && raw.toLowerCase() === adminBase.toLowerCase()) {
+      return 'admin';
+    }
+  } catch {
+    // Fallback sang kiểm tra đường dẫn bên dưới
+  }
+
+  return /\/(vcgv|admin)(\/|$)/i.test(raw) ? 'admin' : 'student';
+};
 
 export const login = async (req, res) => {
   const result = await authService.login(req.body);
@@ -17,8 +37,7 @@ export const login = async (req, res) => {
 };
 
 export const googleLogin = async (req, res) => {
-  const referer = String(req.get('referer') || '');
-  const detectedPortal = /\/admin(\/|$)/i.test(referer) ? 'admin' : 'student';
+  const detectedPortal = detectPortalFromReferer(req.get('referer'));
   const result = await authService.googleLogin({
     ...req.body,
     portal: req.body?.portal || detectedPortal,
