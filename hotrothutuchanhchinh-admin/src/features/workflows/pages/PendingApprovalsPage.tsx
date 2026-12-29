@@ -2,12 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Select, Space, Table, Tag, Tooltip, message, Modal } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
+  CheckCircleOutlined,
   CheckOutlined,
   ClearOutlined,
+  ClockCircleOutlined,
   CloseOutlined,
+  DollarOutlined,
+  DownloadOutlined,
   EditOutlined,
   EyeOutlined,
+  FileExcelOutlined,
   FilePdfOutlined,
+  FilterOutlined,
   FolderOpenOutlined,
   PaperClipOutlined,
   ReloadOutlined,
@@ -15,6 +21,7 @@ import {
   SafetyCertificateOutlined,
   SearchOutlined,
   TeamOutlined,
+  UploadOutlined,
 } from '@ant-design/icons';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { CellText } from '@/shared/components/ui/CellText';
@@ -26,6 +33,7 @@ import {
 } from '../components/PendingTasksTable';
 import { SignApproveModal, type SignApprovePayload } from '../components/SignApproveModal';
 import { BulkProcessModal } from '../components/BulkProcessModal';
+import { TuitionEditModal } from '../components/TuitionEditModal';
 import { WorkflowStepConfig } from '../components/WorkflowStepConfig';
 import { workflowsApi } from '../services/workflowsApi';
 import type { PendingTask, StaffProcessMode } from '../types/workflows.types';
@@ -45,6 +53,10 @@ export function PendingApprovalsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isPhongAssistant = user?.role === ROLES.PHONG_ASSISTANT;
+  const canManageTuition =
+    isPhongAssistant ||
+    user?.role === ROLES.DEPARTMENT_HEAD ||
+    user?.role === ROLES.DEPUTY_DEPARTMENT_HEAD;
   const pageTitle = isAdmin
     ? 'Quản lý quy trình'
     : isPhongAssistant
@@ -74,6 +86,12 @@ export function PendingApprovalsPage() {
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [viewingBatchKey, setViewingBatchKey] = useState<string | null>(null);
   const [batchSearch, setBatchSearch] = useState('');
+  const [tuitionOnlyFilter, setTuitionOnlyFilter] = useState(false);
+  const [exportingTuition, setExportingTuition] = useState(false);
+  const [importingTuition, setImportingTuition] = useState(false);
+  const [tuitionEditTask, setTuitionEditTask] = useState<PendingTask | null>(null);
+  const [savingTuition, setSavingTuition] = useState(false);
+  const tuitionFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Modal Xem hồ sơ kèm chuyển nhanh sang minh chứng & quyết định duyệt/trả về trực tiếp
   const [inspectTask, setInspectTask] = useState<PendingTask | null>(null);
@@ -101,8 +119,20 @@ export function PendingApprovalsPage() {
     return names.map((name) => ({ value: name, label: name }));
   }, [tasks]);
 
+  const tuitionTasks = useMemo(
+    () => tasks.filter((t) => Boolean(t.tuitionRequired)),
+    [tasks],
+  );
+  const pendingTuitionTasks = useMemo(
+    () => tuitionTasks.filter((t) => t.tuitionStatus !== 'updated'),
+    [tuitionTasks],
+  );
+
   const filteredTasks = useMemo(() => {
     let list = tasks;
+    if (tuitionOnlyFilter) {
+      list = list.filter((t) => t.tuitionRequired && t.tuitionStatus !== 'updated');
+    }
     if (formFilter) {
       list = list.filter((t) => t.formName === formFilter);
     }
@@ -113,7 +143,7 @@ export function PendingApprovalsPage() {
         .toLowerCase()
         .includes(q),
     );
-  }, [tasks, filterQuery, formFilter]);
+  }, [tasks, tuitionOnlyFilter, filterQuery, formFilter]);
 
   const groupedRows = useMemo(() => groupPendingTasks(filteredTasks), [filteredTasks]);
 
@@ -211,9 +241,143 @@ export function PendingApprovalsPage() {
 
   const handleProcessClick = (fileId: string, mode: StaffProcessMode) => {
     const task = tasks.find((item) => item.submissionId === fileId) || null;
+    if (task?.tuitionRequired && task.tuitionStatus !== 'updated') {
+      message.warning(
+        `Hồ sơ ${task.submissionCode} đang chờ Phòng KH-TC xác nhận học phí. Vui lòng xuất/nhập Excel học phí hoặc bấm «Cập nhật học phí» trước khi duyệt.`,
+      );
+      return;
+    }
     setSelectedTask(task);
     setProcessMode(mode);
     setSignModalOpen(true);
+  };
+
+  const handleExportTuitionExcel = async () => {
+    try {
+      setExportingTuition(true);
+      const selectedTuitionIds = selectedTasks
+        .filter((t) => t.tuitionRequired)
+        .map((t) => t.submissionId);
+      const payload =
+        selectedTuitionIds.length > 0
+          ? { submissionIds: selectedTuitionIds, onlyPendingTuition: false }
+          : { onlyPendingTuition: pendingTuitionTasks.length > 0 };
+
+      const { blob, fileName, exportedCount } = await workflowsApi.exportTuitionExcel(payload);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      message.success(
+        `Đã xuất tệp Excel (${exportedCount || 'danh sách'} hồ sơ) sẵn sàng gửi Phòng KH-TC: ${fileName}`,
+      );
+      void fetchPending({ silent: true });
+    } catch (error) {
+      message.error(getErrorMessage(error) || 'Không thể xuất tệp Excel gửi Phòng KH-TC');
+    } finally {
+      setExportingTuition(false);
+    }
+  };
+
+  const handleImportTuitionFile = async (file: File) => {
+    try {
+      setImportingTuition(true);
+      const res = await workflowsApi.importTuitionExcel(file);
+      const data = res.data.data;
+      if (data.errorCount === 0 && data.updatedCount > 0) {
+        message.success(
+          res.data.message ||
+            `Đã cập nhật học phí & tái tạo PDF cho ${data.updatedCount} hồ sơ.`,
+        );
+      } else {
+        Modal.info({
+          title: 'Kết quả nhập học phí từ Phòng KH-TC',
+          width: 600,
+          content: (
+            <div className="space-y-3 text-sm">
+              <div className="flex flex-wrap gap-2">
+                <Tag color="green">Đã cập nhật &amp; tạo lại PDF: {data.updatedCount}</Tag>
+                <Tag color="default">Bỏ qua (chưa điền): {data.skippedCount}</Tag>
+                {data.errorCount > 0 && <Tag color="red">Lỗi: {data.errorCount}</Tag>}
+              </div>
+              {data.updated.length > 0 && (
+                <div>
+                  <div className="font-medium mb-1">Hồ sơ đã cập nhật thành công:</div>
+                  <ul className="max-h-36 overflow-y-auto pl-4 space-y-0.5 text-xs">
+                    {data.updated.slice(0, 20).map((u) => (
+                      <li key={`${u.row}-${u.submissionId}`}>
+                        <span className="font-mono font-semibold">{u.submissionCode}</span>
+                        {u.fullName ? ` — ${u.fullName}` : ''}: HP/tháng{' '}
+                        <strong>{u.tuitionMonthlyFeeText} đ</strong> · Tổng đã nộp{' '}
+                        <strong>{u.tuitionTotalPaidFeeText} đ</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {data.errors.length > 0 && (
+                <div>
+                  <div className="font-medium text-red-600 mb-1">Dòng cần kiểm tra lại:</div>
+                  <ul className="max-h-40 overflow-y-auto pl-4 space-y-1 text-xs">
+                    {data.errors.slice(0, 20).map((e, idx) => (
+                      <li key={`${e.row}-${idx}`}>
+                        <strong>Dòng {e.row}</strong>
+                        {e.submissionCode ? ` (${e.submissionCode})` : e.maSV ? ` (${e.maSV})` : ''}:{' '}
+                        {e.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ),
+        });
+      }
+      await fetchPending();
+    } catch (error) {
+      message.error(getErrorMessage(error) || 'Nhập tệp Excel học phí thất bại');
+    } finally {
+      setImportingTuition(false);
+    }
+  };
+
+  const handleSaveSingleTuition = async (payload: { monthlyFee: number; totalPaidFee: number }) => {
+    if (!tuitionEditTask) return;
+    try {
+      setSavingTuition(true);
+      const res = await workflowsApi.updateSubmissionTuition(tuitionEditTask.submissionId, payload);
+      const updated = res.data.data;
+      message.success('Đã cập nhật học phí P.KH-TC và tái tạo bản PDF mới.');
+
+      const editedId = tuitionEditTask.submissionId;
+      setTuitionEditTask(null);
+
+      // Nếu đang mở Modal Xem hồ sơ của chính hồ sơ này → nạp lại ngay bản PDF mới
+      if (inspectTask && inspectTask.submissionId === editedId) {
+        const refreshedTask: PendingTask = {
+          ...inspectTask,
+          fileUrl: updated.fileUrl,
+          tuitionStatus: 'updated',
+          tuitionMonthlyFee: updated.tuitionMonthlyFee,
+          tuitionTotalPaidFee: updated.tuitionTotalPaidFee,
+          tuitionMonthlyFeeText: updated.tuitionMonthlyFeeText,
+          tuitionTotalPaidFeeText: updated.tuitionTotalPaidFeeText,
+          tuitionUpdatedAt: updated.tuitionUpdatedAt,
+        };
+        setInspectTask(refreshedTask);
+        void loadDocumentIntoModal(refreshedTask, 'main');
+      }
+
+      await fetchPending({ silent: true });
+    } catch (error) {
+      message.error(getErrorMessage(error) || 'Cập nhật học phí thất bại');
+    } finally {
+      setSavingTuition(false);
+    }
   };
 
   const handleConfirmApprove = async (payload: SignApprovePayload) => {
@@ -351,6 +515,18 @@ export function PendingApprovalsPage() {
     if (targetList.length > BULK_MAX) {
       message.warning(`Mỗi lần xử lý tối đa ${BULK_MAX} hồ sơ`);
       return;
+    }
+    if (mode !== 'reject') {
+      const blockedTuition = targetList.filter((t) => t.tuitionRequired && t.tuitionStatus !== 'updated');
+      if (blockedTuition.length > 0) {
+        message.warning(
+          `Có ${blockedTuition.length} hồ sơ đang chờ Phòng KH-TC xác nhận học phí (${blockedTuition
+            .slice(0, 3)
+            .map((t) => t.submissionCode)
+            .join(', ')}). Vui lòng cập nhật học phí trước khi duyệt hàng loạt.`,
+        );
+        return;
+      }
     }
     if ((mode === 'sign' || mode === 'handwritten') && new Set(targetList.map((t) => t.formName)).size > 1) {
       message.error('Ký hàng loạt yêu cầu các hồ sơ cùng một loại biểu mẫu. Hãy lọc theo loại hồ sơ trước.');
@@ -513,6 +689,44 @@ export function PendingApprovalsPage() {
           </Tag>
         </Tooltip>
       </div>
+      {inspectTask.tuitionRequired && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+            inspectTask.tuitionStatus === 'updated'
+              ? 'border-emerald-300/70 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-700/60'
+              : 'border-amber-300/70 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-700/60'
+          }`}
+        >
+          <div className="space-y-0.5">
+            {inspectTask.tuitionStatus === 'updated' ? (
+              <>
+                <div className="font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
+                  <CheckCircleOutlined /> Đã cập nhật học phí theo xác nhận của Phòng KH-TC
+                </div>
+                <div className="text-[var(--app-text-muted)]">
+                  Học phí/tháng: <strong className="text-[var(--app-text)]">{inspectTask.tuitionMonthlyFeeText} đ</strong>
+                  {' · '}
+                  Tổng học phí đã nộp: <strong className="text-[var(--app-text)]">{inspectTask.tuitionTotalPaidFeeText} đ</strong>
+                </div>
+              </>
+            ) : (
+              <div className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                <ClockCircleOutlined /> Hồ sơ đang chờ Phòng KH-TC xác nhận 2 mục học phí (bắt buộc cập nhật trước khi duyệt)
+              </div>
+            )}
+          </div>
+          {canManageTuition && (
+            <Button
+              size="small"
+              type={inspectTask.tuitionStatus === 'updated' ? 'default' : 'primary'}
+              icon={<DollarOutlined />}
+              onClick={() => setTuitionEditTask(inspectTask)}
+            >
+              {inspectTask.tuitionStatus === 'updated' ? 'Sửa học phí' : 'Cập nhật học phí'}
+            </Button>
+          )}
+        </div>
+      )}
       {inspectTask.attachments && inspectTask.attachments.length > 0 && (
         <div className="p-2.5 rounded-lg border border-amber-300/70 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-700/60">
           <div className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-2">
@@ -553,17 +767,26 @@ export function PendingApprovalsPage() {
   const inspectFooterActions = inspectTask ? (
     <Space wrap>
       {!inspectTask.requiresSignature && (
-        <Button
-          type="primary"
-          icon={<CheckOutlined />}
-          onClick={() => {
-            const id = inspectTask.submissionId;
-            closePdfModal();
-            handleProcessClick(id, 'approve');
-          }}
+        <Tooltip
+          title={
+            inspectTask.tuitionRequired && inspectTask.tuitionStatus !== 'updated'
+              ? 'Cần cập nhật 2 mục học phí từ Phòng KH-TC trước khi duyệt'
+              : undefined
+          }
         >
-          Xác nhận duyệt
-        </Button>
+          <Button
+            type="primary"
+            icon={<CheckOutlined />}
+            disabled={Boolean(inspectTask.tuitionRequired && inspectTask.tuitionStatus !== 'updated')}
+            onClick={() => {
+              const id = inspectTask.submissionId;
+              closePdfModal();
+              handleProcessClick(id, 'approve');
+            }}
+          >
+            Xác nhận duyệt
+          </Button>
+        </Tooltip>
       )}
       {inspectTask.allowSign !== false && (
         <>
@@ -653,12 +876,13 @@ export function PendingApprovalsPage() {
               }}
               className="w-full sm:w-[300px]"
             />
-            {(filterQuery.trim() || formFilter) && (
+            {(filterQuery.trim() || formFilter || tuitionOnlyFilter) && (
               <Button
                 icon={<ClearOutlined />}
                 onClick={() => {
                   setFilterQuery('');
                   setFormFilter(undefined);
+                  setTuitionOnlyFilter(false);
                   setSelectedRowKeys([]);
                   updateSearchParams('', undefined);
                 }}
@@ -674,6 +898,77 @@ export function PendingApprovalsPage() {
               Tải lại
             </Button>
           </div>
+
+          {(canManageTuition && (isPhongAssistant || tuitionTasks.length > 0)) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200/80 bg-blue-50/60 dark:border-blue-800/60 dark:bg-blue-950/25 px-4 py-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--app-text)]">
+                  <FileExcelOutlined className="text-emerald-600" />
+                  <span>Phối hợp Phòng KH-TC xác nhận học phí</span>
+                  {pendingTuitionTasks.length > 0 ? (
+                    <Tag color="orange" className="m-0">
+                      {pendingTuitionTasks.length} hồ sơ chờ số liệu
+                    </Tag>
+                  ) : tuitionTasks.length > 0 ? (
+                    <Tag color="green" className="m-0">
+                      Đã cập nhật đủ ({tuitionTasks.length})
+                    </Tag>
+                  ) : null}
+                </div>
+                <div className="text-xs text-[var(--app-text-muted)]">
+                  Xuất Excel danh sách SV cần xác nhận gửi Phòng KH-TC (Thứ 2 &amp; Thứ 5), sau đó nhập lại tệp đã điền 2 cột học phí để hệ thống tự tái tạo bản PDF chuẩn.
+                </div>
+              </div>
+              <Space wrap size="small">
+                {pendingTuitionTasks.length > 0 && (
+                  <Button
+                    size="small"
+                    type={tuitionOnlyFilter ? 'primary' : 'default'}
+                    icon={<FilterOutlined />}
+                    onClick={() => {
+                      setTuitionOnlyFilter((prev) => !prev);
+                      setSelectedRowKeys([]);
+                    }}
+                  >
+                    {tuitionOnlyFilter
+                      ? 'Đang lọc: Chờ P.KH-TC'
+                      : `Lọc chờ P.KH-TC (${pendingTuitionTasks.length})`}
+                  </Button>
+                )}
+                <Button
+                  size="small"
+                  icon={<DownloadOutlined />}
+                  loading={exportingTuition}
+                  disabled={tuitionTasks.length === 0}
+                  onClick={() => void handleExportTuitionExcel()}
+                >
+                  {selectedTasks.some((t) => t.tuitionRequired)
+                    ? `Xuất Excel gửi P.KH-TC (${selectedTasks.filter((t) => t.tuitionRequired).length})`
+                    : 'Xuất Excel gửi P.KH-TC'}
+                </Button>
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<UploadOutlined />}
+                  loading={importingTuition}
+                  onClick={() => tuitionFileInputRef.current?.click()}
+                >
+                  Nhập Excel P.KH-TC
+                </Button>
+                <input
+                  ref={tuitionFileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) void handleImportTuitionFile(file);
+                  }}
+                />
+              </Space>
+            </div>
+          )}
 
           {selectedTasks.length > 0 && (
             <Space wrap className="w-full p-3 rounded-md border border-[var(--app-border)] bg-[var(--app-accent-soft)]">
@@ -719,6 +1014,7 @@ export function PendingApprovalsPage() {
             onProcessBatch={handleProcessBatchRow}
             onReject={handleReject}
             onReturn={handleReturn}
+            onEditTuition={canManageTuition ? (task) => setTuitionEditTask(task) : undefined}
           />
         </>
       ) : null}
@@ -848,6 +1144,17 @@ export function PendingApprovalsPage() {
           setBulkOpen(false);
         }}
         onConfirm={handleBulkConfirm}
+      />
+
+      <TuitionEditModal
+        open={Boolean(tuitionEditTask)}
+        task={tuitionEditTask}
+        loading={savingTuition}
+        onCancel={() => {
+          if (savingTuition) return;
+          setTuitionEditTask(null);
+        }}
+        onConfirm={handleSaveSingleTuition}
       />
     </div>
   );

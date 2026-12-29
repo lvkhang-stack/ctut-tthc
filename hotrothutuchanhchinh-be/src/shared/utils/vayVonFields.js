@@ -29,15 +29,52 @@ const normVi = (value) =>
     .replace(/đ/g, 'd');
 
 const DEFAULT_QD50_COURSE_MONTHS = 52;
+const BLANK_TUITION_GAP = '\u00A0'.repeat(12);
 
-const formatVndDots = (amount) => {
+export const formatVndDots = (amount) => {
   const num = Math.max(0, Math.round(Number(amount) || 0));
   return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
-const parseMoneyDigits = (value) => {
-  const digits = String(value ?? '').replace(/[^\d]/g, '');
-  return digits ? Number(digits) : 0;
+/**
+ * Phân tích giá trị số tiền VND từ Excel / form nhập liệu (VD: 1800000, "1.800.000", "1,800,000 đ").
+ * Trả về `null` nếu ô trống; `NaN` nếu có ký tự không hợp lệ.
+ */
+export const parseFinanceVndInput = (value) => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value < 0) return Number.NaN;
+    return Math.round(value);
+  }
+  const raw = String(value).trim();
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/đồng\/tháng|dong\/thang|đ\/tháng|d\/thang|vnđ|vnd|đồng|dong|đ/gi, '')
+    .trim();
+  if (!cleaned) return null;
+  // Chỉ chấp nhận chữ số + dấu phân cách nghìn (., , hoặc khoảng trắng)
+  if (!/^[\d.,\s]+$/.test(cleaned)) return Number.NaN;
+  const digits = cleaned.replace(/[^\d]/g, '');
+  if (!digits) return Number.NaN;
+  const parsed = Number(digits);
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : Number.NaN;
+};
+
+/**
+ * Biểu mẫu có sử dụng 2 dòng học phí cần Phòng KH-TC xác nhận:
+ * - Số tiền học phí phải nộp (đồng/tháng) — HOC_PHI_THANG
+ * - Tổng học phí HSSV đã nộp trong khóa học (đồng) — TONG_HOC_PHI_DA_NOP
+ */
+export const requiresFinanceTuitionConfirmation = (loaiDonOrFields) => {
+  if (!loaiDonOrFields) return false;
+  if (Array.isArray(loaiDonOrFields.chiTiet)) {
+    const keys = new Set(loaiDonOrFields.chiTiet.map((c) => c?.placeHolder).filter(Boolean));
+    return keys.has('TONG_HOC_PHI_DA_NOP');
+  }
+  if (typeof loaiDonOrFields === 'object') {
+    return 'TONG_HOC_PHI_DA_NOP' in loaiDonOrFields;
+  }
+  return false;
 };
 
 /** Chuẩn hóa Khóa về năm vào trường 4 chữ số (VD: K26 hoặc nhập học 09/2026 → 2026). */
@@ -76,7 +113,7 @@ export const formatQd50LeaveTime = (value) => {
  */
 export const applyVayVonDerivedFields = (
   fields = {},
-  { studentProfile = null, stemConfig = null, now = new Date() } = {},
+  { studentProfile = null, stemConfig = null, confirmedTuition = null, now = new Date() } = {},
 ) => {
   const next = { ...fields };
   const nhap = next.THOI_GIAN_NHAP_HOC || next.NGAY_NHAP_HOC || '';
@@ -134,13 +171,6 @@ export const applyVayVonDerivedFields = (
       next.SO_THANG_BAO_LUU = formatQd50LeaveTime(next.SO_THANG_BAO_LUU);
     }
 
-    // QĐ 50: Học phí/tháng (do Phòng cập nhật) & Tổng học phí đã nộp (dựa trên ngày nhập học, tối đa 52 tháng)
-    const configuredMonthly = Number(stemConfig?.defaultTuitionPerMonth || 0);
-    const monthlyFee = configuredMonthly > 0 ? Math.round(configuredMonthly) : parseMoneyDigits(next.HOC_PHI_THANG);
-    if ('HOC_PHI_THANG' in next && monthlyFee > 0) {
-      next.HOC_PHI_THANG = formatVndDots(monthlyFee);
-    }
-
     const startRaw =
       studentProfile?.ngayVaoTruongDisplay ||
       studentProfile?.ngayVaoTruong ||
@@ -172,17 +202,6 @@ export const applyVayVonDerivedFields = (
       next.SO_THANG_DA_HOC = String(elapsedMonths);
     }
 
-    if ('TONG_HOC_PHI_DA_NOP' in next && monthlyFee > 0 && elapsedMonths > 0) {
-      const leaveRaw = String(next.SO_THANG_BAO_LUU || '').trim();
-      const leadDigits = leaveRaw.match(/^(\d{1,2})\b/);
-      const leaveMonths =
-        leaveRaw && leaveRaw !== '/' && normVi(leaveRaw) !== 'khong co' && leadDigits
-          ? Math.min(60, Math.max(0, Number(leadDigits[1]) || 0))
-          : 0;
-      const effectiveMonths = Math.max(0, Math.min(maxCourseMonths, elapsedMonths - leaveMonths));
-      next.TONG_HOC_PHI_DA_NOP = formatVndDots(monthlyFee * effectiveMonths);
-    }
-
     // Tránh lặp "Khoa: Khoa Điện - Điện tử" trên mẫu QĐ 50 (vì nhãn mẫu đã có chữ "Khoa:")
     if (typeof next.KHOA === 'string' && /^khoa\s+/i.test(next.KHOA.trim())) {
       next.KHOA = next.KHOA.trim().replace(/^khoa\s+/i, '');
@@ -195,6 +214,31 @@ export const applyVayVonDerivedFields = (
         /^chính\s*quy$|^vừa\s*làm/i.test(String(next.HE_DAO_TAO).trim()))
     ) {
       next.HE_DAO_TAO = studentProfile?.dienDaoTao || 'Đại học';
+    }
+  }
+
+  // Biểu mẫu có 2 dòng học phí do Phòng KH-TC xác nhận (QĐ 50 và các mẫu tương đương):
+  // - Khi chưa có số liệu P.KH-TC: để khoảng trắng gọn trên bản nháp (không tự ước tính).
+  // - Khi P.KH-TC đã cập nhật (confirmedTuition): điền đúng số liệu đã xác nhận.
+  if (requiresFinanceTuitionConfirmation(next)) {
+    const hasConfirmedMonthly =
+      confirmedTuition &&
+      Number.isFinite(Number(confirmedTuition.monthlyFee)) &&
+      Number(confirmedTuition.monthlyFee) > 0;
+    const hasConfirmedTotal =
+      confirmedTuition &&
+      Number.isFinite(Number(confirmedTuition.totalPaidFee)) &&
+      Number(confirmedTuition.totalPaidFee) >= 0;
+
+    if ('HOC_PHI_THANG' in next) {
+      next.HOC_PHI_THANG = hasConfirmedMonthly
+        ? formatVndDots(confirmedTuition.monthlyFee)
+        : BLANK_TUITION_GAP;
+    }
+    if ('TONG_HOC_PHI_DA_NOP' in next) {
+      next.TONG_HOC_PHI_DA_NOP = hasConfirmedTotal
+        ? formatVndDots(confirmedTuition.totalPaidFee)
+        : BLANK_TUITION_GAP;
     }
   }
 

@@ -157,8 +157,9 @@ export const computeQd50TuitionFields = (formData = {}, profile = null, tuitionP
 
     return {
         SO_THANG_DA_HOC: elapsedMonths > 0 ? String(elapsedMonths) : '',
-        HOC_PHI_THANG: formatVndAmount(monthlyFee),
-        TONG_HOC_PHI_DA_NOP: effectivePaidMonths > 0 ? formatVndAmount(monthlyFee * effectivePaidMonths) : '0',
+        // QĐ 50: 2 mục học phí do Phòng KH-TC xác nhận (không tự ước tính khi SV mới nộp)
+        HOC_PHI_THANG: '',
+        TONG_HOC_PHI_DA_NOP: '',
     };
 };
 

@@ -43,7 +43,10 @@ import {
   resolveStemLoanKind,
 } from '../../shared/utils/stemLoan.js';
 import { getStemLoanConfig } from '../settings/settings.service.js';
-import { applyVayVonDerivedFields } from '../../shared/utils/vayVonFields.js';
+import {
+  applyVayVonDerivedFields,
+  requiresFinanceTuitionConfirmation,
+} from '../../shared/utils/vayVonFields.js';
 import { getMyStudentProfile } from '../users/studentProfile.service.js';
 
 export { warmLibreOffice };
@@ -294,6 +297,90 @@ const assignUploadedSignatureFields = (req, fields) => {
     fields[fieldName] = file.path;
     return [file.path];
   });
+};
+
+/** Lưu bền vững ảnh chữ ký upload (nếu có) để có thể tái tạo PDF sau khi P.KH-TC cập nhật học phí */
+const persistUploadedSignatureFiles = async (req, submissionTag) => {
+  const uploadedFiles = req.files || {};
+  const signatureFields = ['CHU_KY_PH', 'CHU_KY_SV'];
+  const saved = {};
+  const sigDir = path.resolve(process.cwd(), config.upload.dir || './uploads', 'signatures');
+
+  for (const fieldName of signatureFields) {
+    const file = uploadedFiles[fieldName]?.[0];
+    if (!file?.path) continue;
+    const ext = path.extname(file.originalname || file.path || '.png').toLowerCase() || '.png';
+    if (isCloudinaryConfigured()) {
+      const up = await uploadPrivateRawFile(file.path, {
+        folder: 'generated-files/signatures',
+        publicId: `sig-${fieldName.toLowerCase()}-${submissionTag}`,
+        format: ext.replace('.', ''),
+      });
+      saved[fieldName] = up.secure_url;
+    } else {
+      await fs.promises.mkdir(sigDir, { recursive: true });
+      const targetPath = path.join(sigDir, `sig-${fieldName.toLowerCase()}-${submissionTag}${ext}`);
+      await fs.promises.copyFile(file.path, targetPath);
+      saved[fieldName] = targetPath.replace(/\\/g, '/');
+    }
+  }
+
+  return Object.keys(saved).length ? saved : null;
+};
+
+/**
+ * Tái tạo PDF từ mẫu Word gốc + tập trường dữ liệu (dùng lại đúng pipeline chuẩn hóa & ký tay như nộp đơn).
+ */
+export const renderSubmissionFieldsToPdfBuffer = async ({
+  templateUrl,
+  fields = {},
+  savedSignatureFiles = null,
+}) => {
+  const tempDir = path.join(process.cwd(), 'temp');
+  await fs.promises.mkdir(tempDir, { recursive: true });
+  const id = `rebuild_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const docxPath = path.join(tempDir, `${id}.docx`);
+  const tempSigFiles = [];
+  const allowedImagePaths = new Set();
+
+  try {
+    const renderFields = { ...fields };
+    if (savedSignatureFiles && typeof savedSignatureFiles === 'object') {
+      for (const fieldName of ['CHU_KY_PH', 'CHU_KY_SV']) {
+        const ref = savedSignatureFiles[fieldName];
+        if (!ref) continue;
+        const buf = await readStoredFileBuffer(ref);
+        if (!buf?.length) continue;
+        const sigTempPath = path.join(tempDir, `${id}_${fieldName}.png`);
+        await fs.promises.writeFile(sigTempPath, buf);
+        tempSigFiles.push(sigTempPath);
+        allowedImagePaths.add(path.resolve(sigTempPath));
+        renderFields[fieldName] = sigTempPath;
+      }
+    }
+
+    const templateBuffer = await getTemplateBuffer(templateUrl);
+    const doc = prepareDocxtemplater(templateBuffer, renderFields, {}, allowedImagePaths);
+    doc.render(renderFields);
+
+    let docxBuffer = doc.getZip().generate({ type: 'nodebuffer', compression: 'DEFLATE' });
+    docxBuffer = injectRenderedSignatureCaptions(docxBuffer, renderFields);
+    const normalizedDocx = await writeNormalizedDocx(docxBuffer, docxPath);
+
+    let pdfBuffer = await convertDocxToPdfBuffer(docxPath, tempDir, normalizedDocx);
+    if (!pdfBuffer) {
+      await fs.promises.writeFile(docxPath, docxBuffer);
+      pdfBuffer = await convertDocxToPdfBuffer(docxPath, tempDir, docxBuffer);
+    }
+    if (!pdfBuffer) {
+      throw new Error(
+        'Không thể tái tạo bản PDF từ mẫu Word. Kiểm tra LibreOffice trên máy chủ.',
+      );
+    }
+    return pdfBuffer;
+  } finally {
+    await Promise.allSettled([cleanupTempFile(docxPath), ...tempSigFiles.map(cleanupTempFile)]);
+  }
 };
 
 const TRANSPARENT_1X1_PNG = Buffer.from(
@@ -763,6 +850,21 @@ class ConvertFileAndSubmitController {
       }
 
       const persistedAttachments = await persistEvidenceAttachments(req, id);
+      const needsTuitionConfirm =
+        requiresFinanceTuitionConfirmation(loaiDon) || requiresFinanceTuitionConfirmation(fields);
+      const savedSignatureFiles = needsTuitionConfirm
+        ? await persistUploadedSignatureFiles(req, id)
+        : null;
+      const cleanFormSnapshot = needsTuitionConfirm
+        ? Object.fromEntries(
+            Object.entries(fields).filter(
+              ([k, v]) =>
+                k !== 'CHU_KY_SV' &&
+                k !== 'CHU_KY_PH' &&
+                (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'),
+            ),
+          )
+        : null;
 
       const submissionPayload = {
         tenDon: loaiDon?.tenDon || fields.tenDon || '\u0110\u01a1n y\u00eau c\u1ea7u',
@@ -777,6 +879,33 @@ class ConvertFileAndSubmitController {
           : `${loaiDon?.tenDon || 'don'}${finalExtension}`,
         fileMimeType: finalMimeType,
         ...(persistedAttachments.length ? { attachments: persistedAttachments } : {}),
+        ...(cleanFormSnapshot ? { formDataSnapshot: cleanFormSnapshot } : {}),
+        ...(savedSignatureFiles ? { savedSignatureFiles } : {}),
+        tuitionVerification: needsTuitionConfirm
+          ? {
+              required: true,
+              status: 'pending',
+              monthlyFee: null,
+              totalPaidFee: null,
+              monthlyFeeText: '',
+              totalPaidFeeText: '',
+              exportedAt: null,
+              updatedAt: null,
+              updatedBy: null,
+              source: '',
+            }
+          : {
+              required: false,
+              status: 'not_required',
+              monthlyFee: null,
+              totalPaidFee: null,
+              monthlyFeeText: '',
+              totalPaidFeeText: '',
+              exportedAt: null,
+              updatedAt: null,
+              updatedBy: null,
+              source: '',
+            },
       };
 
       let newFile;

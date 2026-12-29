@@ -1,7 +1,9 @@
 import * as workflowService from './workflow.service.js';
+import * as tuitionConfirmationService from './tuitionConfirmation.service.js';
 
 import { successResponse } from '../../shared/utils/apiResponse.js';
 import { auditContextFromReq } from '../auditLogs/auditLog.service.js';
+import { ValidationError } from '../../shared/errors/AppError.js';
 
 export const getDefaultConfig = async (_req, res) => {
   const workflow = await workflowService.getDefaultWorkflow();
@@ -122,4 +124,47 @@ export const returnToStudent = async (req, res) => {
 export const getHistory = async (req, res) => {
   const history = await workflowService.getHistory(req.params.fileId, req.user);
   return successResponse(res, history);
+};
+
+export const exportTuitionExcel = async (req, res) => {
+  const { buffer, fileName, exportedCount } =
+    await tuitionConfirmationService.exportTuitionExcelForFinance(req.user, req.body || {});
+  res.setHeader(
+    'Content-Type',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  res.setHeader('X-Download-Filename', fileName);
+  res.setHeader('X-Export-Count', String(exportedCount));
+  res.setHeader('Access-Control-Expose-Headers', 'X-Download-Filename, X-Export-Count');
+  return res.send(buffer);
+};
+
+export const importTuitionExcel = async (req, res) => {
+  if (!req.file?.buffer) {
+    throw new ValidationError('Vui lòng chọn tệp Excel (.xlsx, .xls hoặc .csv) từ Phòng KH-TC.');
+  }
+  const result = await tuitionConfirmationService.importTuitionExcelFromFinance(
+    req.user,
+    req.file.buffer,
+    auditContextFromReq(req),
+  );
+  const message =
+    result.errorCount === 0
+      ? `Đã cập nhật học phí & tái tạo PDF cho ${result.updatedCount} hồ sơ${
+          result.skippedCount > 0 ? ` (bỏ qua ${result.skippedCount} dòng chưa điền)` : ''
+        }.`
+      : `Đã cập nhật ${result.updatedCount} hồ sơ, bỏ qua ${result.skippedCount}, lỗi ${result.errorCount} dòng.`;
+  return successResponse(res, result, message);
+};
+
+export const updateSubmissionTuition = async (req, res) => {
+  const result = await tuitionConfirmationService.updateSubmissionTuition(req.params.fileId, {
+    monthlyFee: req.body?.monthlyFee,
+    totalPaidFee: req.body?.totalPaidFee,
+    user: req.user,
+    source: 'manual',
+    auditContext: auditContextFromReq(req),
+  });
+  return successResponse(res, result, 'Đã cập nhật học phí và tái tạo bản PDF thành công.');
 };

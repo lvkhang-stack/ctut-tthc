@@ -401,7 +401,8 @@ export default function Detail({
                             {
                                 TRANG_THAI_HOC_TAP: 'dang_hoc',
                                 ...initData,
-                                ...(configuredTuitionText ? { HOC_PHI_THANG: configuredTuitionText } : {}),
+                                HOC_PHI_THANG: '',
+                                TONG_HOC_PHI_DA_NOP: '',
                             },
                             profile,
                             loadedStemConfig,
@@ -566,8 +567,11 @@ export default function Detail({
     const isQd50Form = Boolean(
         loaiDon?.chiTiet?.some((c) => c?.placeHolder === 'TICK_DANG_HOC' || c?.placeHolder === 'TONG_HOC_PHI_DA_NOP'),
     );
+    const isFinanceTuitionForm = Boolean(
+        loaiDon?.chiTiet?.some((c) => c?.placeHolder === 'TONG_HOC_PHI_DA_NOP'),
+    );
     const isTuitionLockedByOffice = Boolean(
-        isQd50Form || (stemLoanKind && stemConfig?.allowStudentEditTuition === false),
+        isQd50Form || isFinanceTuitionForm || (stemLoanKind && stemConfig?.allowStudentEditTuition === false),
     );
 
     const stemY1Condition = formData.STEM_Y1_CONDITION || 'thpt_rank';
@@ -748,6 +752,10 @@ export default function Detail({
             .filter((item) => !signaturePlaceholderFields.has(item.placeHolder.replace(/^%/, '')))
             .filter((item) => !staffOnlyPlaceholderFields.has(item.placeHolder.replace(/^%/, '')))
             .filter((item) => !optionalPlaceholderFields.has(item.placeHolder.replace(/^%/, '')))
+            .filter((item) => !(
+                isFinanceTuitionForm &&
+                (item.placeHolder === 'HOC_PHI_THANG' || item.placeHolder === 'TONG_HOC_PHI_DA_NOP')
+            ))
             .filter((item) => {
                 const combinedDateGroup = getCombinedDateGroup(item.placeHolder);
                 if (combinedDateGroup) {
@@ -2422,26 +2430,49 @@ export default function Detail({
                                         </div>
                                      ) : item.placeHolder === 'HOC_PHI_CON_LAI' || item.placeHolder === 'TONG_HOC_PHI_DA_NOP' || item.placeHolder === 'MA_NGANH_THAY_DOI' || (item.placeHolder === 'HOC_PHI_THANG' && isTuitionLockedByOffice) ? (
                                         <div style={{ width: '100%' }}>
-                                            <div className="detail-readonly-wrap">
-                                                <input
-                                                    type="text"
-                                                    name={item.placeHolder}
-                                                    className="detail-value-box is-readonly"
-                                                    value={formData[item.placeHolder] || ''}
-                                                    readOnly
-                                                    title={
-                                                        item.placeHolder === 'HOC_PHI_THANG'
-                                                            ? 'Mức học phí quy định do Phòng CTCT-QLSV-KN cập nhật vào khoảng tháng 8 hằng năm'
-                                                            : item.placeHolder === 'HOC_PHI_CON_LAI'
-                                                                ? 'Tự tính = Học phí quy định − (Hỗ trợ tài chính + Học bổng + Miễn giảm khác)'
-                                                                : item.placeHolder === 'TONG_HOC_PHI_DA_NOP'
-                                                                    ? 'Hệ thống tự tính theo ngày nhập học (toàn khóa 52 tháng)'
-                                                                    : undefined
-                                                    }
-                                                    style={{ width: '100%', fontWeight: 600 }}
-                                                />
-                                                <i className="fa-solid fa-lock detail-readonly-icon" aria-hidden="true" />
-                                            </div>
+                                            {(() => {
+                                                const isPendingFinanceField =
+                                                    isFinanceTuitionForm &&
+                                                    (item.placeHolder === 'HOC_PHI_THANG' || item.placeHolder === 'TONG_HOC_PHI_DA_NOP');
+                                                return (
+                                                    <>
+                                                        <div className="detail-readonly-wrap">
+                                                            <input
+                                                                type="text"
+                                                                name={item.placeHolder}
+                                                                className="detail-value-box is-readonly"
+                                                                value={
+                                                                    isPendingFinanceField
+                                                                        ? 'Chờ Phòng KH-TC xác nhận'
+                                                                        : (formData[item.placeHolder] || '')
+                                                                }
+                                                                readOnly
+                                                                title={
+                                                                    isPendingFinanceField
+                                                                        ? 'Phòng CTCT-QLSV-KN sẽ tổng hợp danh sách gửi Phòng KH-TC cập nhật số liệu học phí chính xác trước khi trình ký'
+                                                                        : item.placeHolder === 'HOC_PHI_THANG'
+                                                                            ? 'Mức học phí quy định do Phòng CTCT-QLSV-KN cập nhật vào khoảng tháng 8 hằng năm'
+                                                                            : item.placeHolder === 'HOC_PHI_CON_LAI'
+                                                                                ? 'Tự tính = Học phí quy định − (Hỗ trợ tài chính + Học bổng + Miễn giảm khác)'
+                                                                                : undefined
+                                                                }
+                                                                style={{
+                                                                    width: '100%',
+                                                                    fontWeight: isPendingFinanceField ? 500 : 600,
+                                                                    fontStyle: isPendingFinanceField ? 'italic' : 'normal',
+                                                                    color: isPendingFinanceField ? '#64748b' : undefined,
+                                                                }}
+                                                            />
+                                                            <i className="fa-solid fa-lock detail-readonly-icon" aria-hidden="true" />
+                                                        </div>
+                                                        {isPendingFinanceField && item.placeHolder === 'TONG_HOC_PHI_DA_NOP' && (
+                                                            <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#475569' }}>
+                                                                Số liệu học phí sẽ được Phòng CTCT-QLSV-KN phối hợp Phòng KH-TC cập nhật vào Thứ 2 và Thứ 5 hằng tuần trước khi trình ký.
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                );
+                                            })()}
                                             {stemLoanKind && item.placeHolder === 'HOC_PHI_CON_LAI' && (() => {
                                                 const gross = parseVndAmount(formData.HOC_PHI_THANG);
                                                 const support = parseVndAmount(formData.HO_TRO_TAI_CHINH);

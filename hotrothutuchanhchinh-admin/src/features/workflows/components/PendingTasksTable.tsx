@@ -1,8 +1,11 @@
 import { Dropdown, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import {
+  CheckCircleOutlined,
   CheckOutlined,
+  ClockCircleOutlined,
   CloseOutlined,
+  DollarOutlined,
   DownOutlined,
   EditOutlined,
   EyeOutlined,
@@ -38,6 +41,12 @@ export interface PendingDisplayRow {
   daysRemaining?: number | null;
   isOverdue: boolean;
   submittedAt: string;
+  tuitionRequired: boolean;
+  tuitionPendingCount: number;
+  tuitionStatus: 'not_required' | 'pending' | 'updated';
+  tuitionMonthlyFeeText?: string;
+  tuitionTotalPaidFeeText?: string;
+  tuitionExportedAt?: string | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,6 +104,12 @@ export function groupPendingTasks(tasks: PendingTask[]): PendingDisplayRow[] {
     daysRemaining: resolveDaysRemaining(task),
     isOverdue: Boolean(task.isOverdue),
     submittedAt: task.submittedAt,
+    tuitionRequired: Boolean(task.tuitionRequired),
+    tuitionPendingCount: task.tuitionRequired && task.tuitionStatus !== 'updated' ? 1 : 0,
+    tuitionStatus: task.tuitionStatus || 'not_required',
+    tuitionMonthlyFeeText: task.tuitionMonthlyFeeText || '',
+    tuitionTotalPaidFeeText: task.tuitionTotalPaidFeeText || '',
+    tuitionExportedAt: task.tuitionExportedAt || null,
   });
 
   for (const [, rawItems] of batchGroups.entries()) {
@@ -158,6 +173,13 @@ export function groupPendingTasks(tasks: PendingTask[]): PendingDisplayRow[] {
       daysRemaining: minDays,
       isOverdue: items.some((i) => Boolean(i.isOverdue)),
       submittedAt: latestSubmittedAt,
+      tuitionRequired: items.some((i) => Boolean(i.tuitionRequired)),
+      tuitionPendingCount: items.filter((i) => i.tuitionRequired && i.tuitionStatus !== 'updated').length,
+      tuitionStatus: items.some((i) => i.tuitionRequired && i.tuitionStatus !== 'updated')
+        ? 'pending'
+        : items.some((i) => i.tuitionRequired)
+          ? 'updated'
+          : 'not_required',
     });
   }
 
@@ -182,6 +204,7 @@ interface PendingTasksTableProps {
   onProcessBatch: (row: PendingDisplayRow, mode: StaffProcessMode | 'reject') => void;
   onReject: (id: string) => void;
   onReturn: (id: string) => void;
+  onEditTuition?: (task: PendingTask) => void;
 }
 
 const renderDaysRemaining = (row: PendingDisplayRow) => {
@@ -217,6 +240,7 @@ export function PendingTasksTable({
   onProcessBatch,
   onReject,
   onReturn,
+  onEditTuition,
 }: PendingTasksTableProps) {
   const rowSelection: TableProps<PendingDisplayRow>['rowSelection'] | undefined =
     onSelectedRowKeysChange
@@ -254,8 +278,8 @@ export function PendingTasksTable({
       render: (text: string, record: PendingDisplayRow) => (
         <div className="min-w-0 py-0.5">
           <CellText lines={2}>{text}</CellText>
-          {record.attachmentsCount > 0 && !record.isBatch && (
-            <div className="mt-1">
+          <div className="flex flex-wrap gap-1 mt-1 empty:hidden">
+            {record.attachmentsCount > 0 && !record.isBatch && (
               <Tag
                 color="gold"
                 icon={<PaperClipOutlined />}
@@ -264,8 +288,54 @@ export function PendingTasksTable({
               >
                 {record.attachmentsCount} minh chứng
               </Tag>
-            </div>
-          )}
+            )}
+            {record.tuitionRequired && record.tuitionPendingCount > 0 && (
+              <Tooltip
+                title={
+                  record.isBatch
+                    ? `Có ${record.tuitionPendingCount} hồ sơ trong lô đang chờ Phòng KH-TC xác nhận học phí`
+                    : record.tuitionExportedAt
+                      ? 'Đã xuất Excel gửi Phòng KH-TC. Bấm để nhập tay học phí nếu đã có số liệu.'
+                      : 'Cần xuất Excel gửi Phòng KH-TC hoặc bấm vào đây để cập nhật 2 mục học phí trước khi duyệt.'
+                }
+              >
+                <Tag
+                  color="orange"
+                  icon={<ClockCircleOutlined />}
+                  className={`m-0 text-[11px] leading-tight ${!record.isBatch && onEditTuition ? 'cursor-pointer' : ''}`}
+                  onClick={() => {
+                    if (!record.isBatch && onEditTuition) onEditTuition(record.items[0]);
+                  }}
+                >
+                  {record.isBatch
+                    ? `Chờ học phí P.KH-TC (${record.tuitionPendingCount})`
+                    : record.tuitionExportedAt
+                      ? 'Đã gửi P.KH-TC · Chờ số liệu'
+                      : 'Chờ P.KH-TC học phí'}
+                </Tag>
+              </Tooltip>
+            )}
+            {record.tuitionRequired && record.tuitionPendingCount === 0 && (
+              <Tooltip
+                title={
+                  record.isBatch
+                    ? 'Tất cả hồ sơ trong lô đã cập nhật học phí từ Phòng KH-TC'
+                    : `Học phí/tháng: ${record.tuitionMonthlyFeeText || '—'} đ · Tổng đã nộp: ${record.tuitionTotalPaidFeeText || '—'} đ`
+                }
+              >
+                <Tag
+                  color="green"
+                  icon={<CheckCircleOutlined />}
+                  className={`m-0 text-[11px] leading-tight ${!record.isBatch && onEditTuition ? 'cursor-pointer' : ''}`}
+                  onClick={() => {
+                    if (!record.isBatch && onEditTuition) onEditTuition(record.items[0]);
+                  }}
+                >
+                  Đã có học phí P.KH-TC
+                </Tag>
+              </Tooltip>
+            )}
+          </div>
         </div>
       ),
     },
@@ -382,6 +452,9 @@ export function PendingTasksTable({
         }
 
         const singleTask = record.items[0];
+        const waitingTuition = Boolean(
+          singleTask.tuitionRequired && singleTask.tuitionStatus !== 'updated',
+        );
         return (
           <Dropdown.Button
             size="small"
@@ -390,13 +463,29 @@ export function PendingTasksTable({
             onClick={() => onView(singleTask)}
             menu={{
               items: [
+                ...(singleTask.tuitionRequired && onEditTuition
+                  ? [
+                      {
+                        key: 'edit-tuition',
+                        icon: <DollarOutlined />,
+                        label: waitingTuition
+                          ? 'Cập nhật học phí P.KH-TC'
+                          : 'Sửa học phí P.KH-TC',
+                        onClick: () => onEditTuition(singleTask),
+                      },
+                      { type: 'divider' as const },
+                    ]
+                  : []),
                 ...(record.requiresSignature
                   ? []
                   : [
                       {
                         key: 'approve',
                         icon: <CheckOutlined />,
-                        label: 'Xác nhận duyệt',
+                        label: waitingTuition
+                          ? 'Xác nhận duyệt (chờ học phí P.KH-TC)'
+                          : 'Xác nhận duyệt',
+                        disabled: waitingTuition,
                         onClick: () => onProcess(singleTask.submissionId, 'approve'),
                       },
                     ]),

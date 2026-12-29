@@ -676,6 +676,14 @@ const mapInstanceToTask = (instance, workflow) => {
       isOverdue: Boolean(isOverdue),
       instanceStatus: instance.status,
       trangThai: file.trangThai,
+      tuitionRequired: Boolean(file.tuitionVerification?.required),
+      tuitionStatus: file.tuitionVerification?.status || 'not_required',
+      tuitionMonthlyFee: file.tuitionVerification?.monthlyFee ?? null,
+      tuitionTotalPaidFee: file.tuitionVerification?.totalPaidFee ?? null,
+      tuitionMonthlyFeeText: file.tuitionVerification?.monthlyFeeText || '',
+      tuitionTotalPaidFeeText: file.tuitionVerification?.totalPaidFeeText || '',
+      tuitionExportedAt: file.tuitionVerification?.exportedAt || null,
+      tuitionUpdatedAt: file.tuitionVerification?.updatedAt || null,
     };
   }
 
@@ -1560,6 +1568,17 @@ export const approve = async (
   if (!workflow) throw new NotFoundError('Workflow not found');
 
   const currentStep = await assertCanHandle(workflow, instance, user);
+
+  // Chặn duyệt khi biểu mẫu yêu cầu Phòng KH-TC xác nhận học phí nhưng chưa cập nhật
+  if (
+    instance.generatedFileId?.tuitionVerification?.required &&
+    instance.generatedFileId?.tuitionVerification?.status !== 'updated'
+  ) {
+    const code = String(instance.generatedFileId._id || '').slice(-6).toUpperCase();
+    throw new ValidationError(
+      `Hồ sơ ${code} đang chờ Phòng KH-TC xác nhận học phí. Vui lòng xuất/nhập Excel học phí hoặc cập nhật 2 mục học phí trước khi duyệt.`,
+    );
+  }
 
   // Hình thức xử lý do tài khoản nội bộ chọn (approve | sign | handwritten)
   const processAction =

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 
 import * as workflowController from './workflow.controller.js';
 
@@ -11,6 +12,10 @@ import { asyncHandler } from '../../shared/utils/asyncHandler.js';
 import { ROLES } from '../../config/roles.js';
 
 const router = Router();
+const excelUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // Công khai danh sách bước phê duyệt theo biểu mẫu để trang Quy trình / chi tiết hiển thị trước khi đăng nhập
 router.get('/forms/:formId/steps', asyncHandler(workflowController.getFormApprovalSteps));
@@ -46,6 +51,16 @@ router.post('/processed/download-zip', asyncHandler(workflowController.downloadP
 router.get('/assistant-monitor', asyncHandler(workflowController.getAssistantMonitor));
 
 router.post('/bulk/process', asyncHandler(workflowController.bulkProcess));
+
+router.post('/tuition/export-excel', asyncHandler(workflowController.exportTuitionExcel));
+
+router.post(
+  '/tuition/import-excel',
+  excelUpload.single('file'),
+  asyncHandler(workflowController.importTuitionExcel),
+);
+
+router.patch('/:fileId/tuition', asyncHandler(workflowController.updateSubmissionTuition));
 
 router.post('/:fileId/approve', asyncHandler(workflowController.approve));
 

@@ -9,6 +9,7 @@ import type {
   ProcessedTask,
   AssistantMonitorItem,
   StaffProcessMode,
+  TuitionImportResult,
   WorkflowAction,
   WorkflowConfig,
   WorkflowStep,
@@ -175,4 +176,73 @@ export const workflowsApi = {
 
   returnToStudent: (fileId: string, data: WorkflowAction) =>
     axiosInstance.post(`${API_ENDPOINTS.WORKFLOWS}/${fileId}/return`, data),
+
+  exportTuitionExcel: async (params?: { submissionIds?: string[]; onlyPendingTuition?: boolean }) => {
+    try {
+      const response = await axiosInstance.post(
+        `${API_ENDPOINTS.WORKFLOWS}/tuition/export-excel`,
+        params || {},
+        { responseType: 'blob', timeout: 120000 },
+      );
+      const blob = response.data as Blob;
+      const contentType = String(response.headers['content-type'] || blob.type || '');
+      if (contentType.includes('application/json')) {
+        const text = await blob.text();
+        const json = JSON.parse(text) as { message?: string; error?: { message?: string } };
+        throw new Error(json.error?.message || json.message || 'Không thể xuất tệp Excel học phí');
+      }
+      const headerName = String(response.headers['x-download-filename'] || '').trim();
+      const disposition = String(response.headers['content-disposition'] || '');
+      const cdMatch = disposition.match(/filename="?([^"]+)"?/i);
+      const fileName = headerName || cdMatch?.[1] || 'DS_XacNhan_HocPhi_PKHTC.xlsx';
+      const exportedCount = Number(response.headers['x-export-count'] || 0) || 0;
+      return { blob, fileName, exportedCount };
+    } catch (error) {
+      const data = (error as { response?: { data?: unknown } })?.response?.data;
+      if (data instanceof Blob) {
+        const text = await data.text();
+        try {
+          const json = JSON.parse(text) as { message?: string; error?: { message?: string } };
+          throw new Error(json.error?.message || json.message || 'Không thể xuất tệp Excel học phí');
+        } catch (parseErr) {
+          if (parseErr instanceof SyntaxError) {
+            throw new Error('Không thể xuất tệp Excel học phí');
+          }
+          throw parseErr;
+        }
+      }
+      throw error;
+    }
+  },
+
+  importTuitionExcel: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axiosInstance.post<ApiResponse<TuitionImportResult>>(
+      `${API_ENDPOINTS.WORKFLOWS}/tuition/import-excel`,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
+      },
+    );
+  },
+
+  updateSubmissionTuition: (
+    fileId: string,
+    data: { monthlyFee: number | string; totalPaidFee: number | string },
+  ) =>
+    axiosInstance.patch<
+      ApiResponse<{
+        submissionId: string;
+        submissionCode: string;
+        fileUrl: string;
+        tuitionStatus: 'updated';
+        tuitionMonthlyFee: number;
+        tuitionTotalPaidFee: number;
+        tuitionMonthlyFeeText: string;
+        tuitionTotalPaidFeeText: string;
+        tuitionUpdatedAt: string;
+      }>
+    >(`${API_ENDPOINTS.WORKFLOWS}/${fileId}/tuition`, data, { timeout: 120000 }),
 };

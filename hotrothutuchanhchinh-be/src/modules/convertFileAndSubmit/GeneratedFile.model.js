@@ -44,6 +44,28 @@ const GeneratedFileSchema = new mongoose.Schema(
     batchId: { type: String, default: null, index: true },
     /** Cán bộ khởi tạo đợt cấp đồng loạt (nhận thông báo khi lô hoàn tất) */
     issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    /** Lưu dữ liệu trường đã khai để tái tạo PDF khi Phòng KH-TC cập nhật học phí */
+    formDataSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** Lưu đường dẫn ảnh chữ ký SV/PH bền vững (nếu có) để tái tạo PDF không mất chữ ký */
+    savedSignatureFiles: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** Quy trình phối hợp Phòng KH-TC xác nhận học phí (mẫu có HOC_PHI_THANG + TONG_HOC_PHI_DA_NOP) */
+    tuitionVerification: {
+      required: { type: Boolean, default: false, index: true },
+      status: {
+        type: String,
+        enum: ['not_required', 'pending', 'updated'],
+        default: 'not_required',
+        index: true,
+      },
+      monthlyFee: { type: Number, default: null },
+      totalPaidFee: { type: Number, default: null },
+      monthlyFeeText: { type: String, default: '' },
+      totalPaidFeeText: { type: String, default: '' },
+      exportedAt: { type: Date, default: null },
+      updatedAt: { type: Date, default: null },
+      updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      source: { type: String, enum: ['', 'excel', 'manual'], default: '' },
+    },
   },
   { timestamps: true },
 );

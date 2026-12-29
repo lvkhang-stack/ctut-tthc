@@ -106,6 +106,39 @@ export interface PendingTask {
   daysRemaining?: number | null;
   isOverdue?: boolean;
   trangThai?: string;
+  tuitionRequired?: boolean;
+  tuitionStatus?: 'not_required' | 'pending' | 'updated';
+  tuitionMonthlyFee?: number | null;
+  tuitionTotalPaidFee?: number | null;
+  tuitionMonthlyFeeText?: string;
+  tuitionTotalPaidFeeText?: string;
+  tuitionExportedAt?: string | null;
+  tuitionUpdatedAt?: string | null;
+}
+
+export interface TuitionImportRowIssue {
+  row: number;
+  submissionCode?: string;
+  maSV?: string;
+  fullName?: string;
+  reason: string;
+}
+
+export interface TuitionImportResult {
+  updatedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  updated: {
+    row: number;
+    submissionId: string;
+    submissionCode: string;
+    maSV?: string;
+    fullName?: string;
+    tuitionMonthlyFeeText: string;
+    tuitionTotalPaidFeeText: string;
+  }[];
+  skipped: TuitionImportRowIssue[];
+  errors: TuitionImportRowIssue[];
 }
 
 export interface ProcessedTask extends PendingTask {

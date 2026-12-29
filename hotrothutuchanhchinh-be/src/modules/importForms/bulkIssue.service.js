@@ -42,7 +42,10 @@ import {
   evaluateNvqsEligibility,
   resolveNvqsEligibilityKind,
 } from '../../shared/utils/nvqsEligibility.js';
-import { applyVayVonDerivedFields } from '../../shared/utils/vayVonFields.js';
+import {
+  applyVayVonDerivedFields,
+  parseFinanceVndInput,
+} from '../../shared/utils/vayVonFields.js';
 import { getStemLoanConfig } from '../settings/settings.service.js';
 import { buildAccentInsensitiveOrFilter } from '../../shared/utils/vietnameseSearch.js';
 import { writeAuditLog } from '../auditLogs/auditLog.service.js';
@@ -350,7 +353,19 @@ export const buildStudentPlaceholderFields = (
   if (!fields.HO_TEN && sv.fullName) fields.HO_TEN = sv.fullName;
   if (!fields.MSSV && sv.maSV) fields.MSSV = sv.maSV;
 
-  const derived = applyVayVonDerivedFields(fields, { studentProfile: sv, stemConfig });
+  const overrideMonthly = parseFinanceVndInput(fields.HOC_PHI_THANG);
+  const overrideTotal = parseFinanceVndInput(fields.TONG_HOC_PHI_DA_NOP);
+  const confirmedTuition =
+    overrideMonthly != null && !Number.isNaN(overrideMonthly) && overrideMonthly > 0 &&
+    overrideTotal != null && !Number.isNaN(overrideTotal) && overrideTotal >= 0
+      ? { monthlyFee: overrideMonthly, totalPaidFee: overrideTotal }
+      : null;
+
+  const derived = applyVayVonDerivedFields(fields, {
+    studentProfile: sv,
+    stemConfig,
+    confirmedTuition,
+  });
   assignSignatureCaptionFields(derived, {
     user: { fullName: sv.fullName || '', studentId: sv.maSV || '' },
   });
